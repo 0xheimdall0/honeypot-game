@@ -108,3 +108,15 @@
 - Endless brings Spoofers only to players who have met them, fixed when a run starts. One of its networks is now shown as Downdraft, because its old name is needed elsewhere. Records stay.
 - The frequency from region 1 has a second use. What was decided about one place in region 2 is remembered in region 4. Nobody misses anything.
 - Measured with automatic players: about 75 battles through all four regions, about 10 losses, never more than 4 extra wins in a row. The automatic player keeps one squad while it catches up, as a person would. The whole story is still estimated at about 8 hours.
+
+## The whole network, part 3, added while building M5
+
+- Part 3 (0.7.0) brings region 5, Plumb and Wick with two variants each, the last boss, and the end of the story.
+- **Plumb** (hunter) rarely shoots, but very hard, at the strongest enemy anywhere on the field. Its Deadline destroys an enemy with little left. A boss only takes a hit, a mask only comes off, and a hidden enemy can't be hit. **Wick** (ghost) finds everything hidden, far around it. Enemies in its Lamp take more damage.
+- Every family now has three agents.
+- The last boss resists like the other two. How it fights is only in the code and in Help, once it was met.
+- The story ends with one decision and a last page, which can be read again from the map. Both answers are an ending, and neither costs anything. Afterwards the map counts the stars and hidden places still open, and Endless goes on.
+- Someone who finished 0.6.0 goes on by scanning from its last battle. No new save version was needed.
+- Region 5 needs better modules, not only levels: with levels and ranks alone, power ends at about 440, and the last battle recommends 576.
+- A test asked whether a chip is a trap in one place only. Plumb's Counterweight is weak against crowds and strong against tough enemies, so chips are now measured in two places, as variants already were.
+- Measured with automatic players, six runs through all 40 battles: 7.8 to 9.1 hours, 8.5 on average, and never more than 4 extra wins in a row. This counts 4.7 minutes for each battle with everything around it, which nobody has measured yet. The highest threat level of the last battle is won only by a completely finished squad, about half of the time.

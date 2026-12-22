@@ -167,13 +167,14 @@ for (const [from, to] of [['receiver', 'six'], ['pump', 'notebook']] as const) t
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('button', { name: `Look into ${nameOf(to)}` })).toBeVisible();
 });
+for (const id of ['stray', 'six', 'sleeper', 'frost', 'station', 'landing', 'pump']) test(`a place fits the screen: ${id}`, async ({ page }, info) => {
+  await enter(page, id);
+  await fits(page);
+  await shot(page, info, `figure-${id}`);
+  await page.getByRole('button', { name: 'Map', exact: true }).click();
+  await expect(page.locator('.home')).toBeVisible();
+});
 test('a decision is kept, and says what came of it', async ({ page }, info) => {
-  for (const id of ['stray', 'six', 'sleeper', 'frost', 'station', 'landing', 'pump']) {
-    await enter(page, id);
-    await fits(page);
-    await shot(page, info, `figure-${id}`);
-    await page.getByRole('button', { name: 'Map', exact: true }).click();
-  }
   await enter(page, 'masks', { found: ['tine', 'lintel', 'vesper', 'hasp'], squad: ['tine', 'lintel'] });
   await shot(page, info, 'choice');
   await page.getByRole('button', { name: 'Wait until one laughs' }).click();

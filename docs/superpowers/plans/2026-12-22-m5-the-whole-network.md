@@ -212,6 +212,6 @@ Same way of working as part 2. All numbers are starting points for the bots.
 - [x] **Task 2:** The last boss: rules, looks, help entry with a true sentence.
 - [x] **Task 3:** Region 5: 3 networks, 8 battles, 4 places and a hidden one. Both agents before the battles that need them. Every open thread of the story is closed. The story file first, checked against "Clues that must stay true".
 - [x] **Task 4:** The end: one decision, a quiet last page, and a map that says what can still be done. An older choice is remembered. It can be read again.
-- [ ] **Task 5:** Roster, Signals and Help with all 15 agents, 30 variants.
-- [ ] **Task 6:** The whole story with the bots: 8 to 12 hours, at most 4 extra wins in a row everywhere, 40 hours or more for everything (ranks, variants, stars, threat levels). Short table.
+- [x] **Task 5:** Roster, Signals and Help with all 15 agents, 30 variants.
+- [x] **Task 6:** The whole story with the bots: 8 to 12 hours, at most 4 extra wins in a row everywhere, 40 hours or more for everything (ranks, variants, stars, threat levels). Short table.
 - [ ] **Close:** as part 2. The player's go-ahead before 0.7.0 is published.
