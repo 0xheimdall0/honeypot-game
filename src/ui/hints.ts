@@ -5,14 +5,22 @@ type Step = keyof typeof UI_TEXT.hints;
 const learned = new Set<Step>();
 let rerouteShownAt = 0;
 
-/** Marks what the player has just done. Stays learned after a retry. */
-export function learn(state: BattleState, events: BattleEvent[]): void {
+/** What the player already learned in earlier battles. */
+export function recall(seen: readonly string[]): void {
+  learned.clear();
+  rerouteShownAt = 0;
+  for (const s of seen) if (s.startsWith('battle.')) learned.add(s.slice(7) as Step);
+}
+/** Marks what the player has just done, and returns what is new, to store it. */
+export function learn(state: BattleState, events: BattleEvent[]): string[] {
+  const before = new Set(learned);
   for (const e of events) {
     if (e.type === 'deployed') learned.add(state.agents.length > 1 ? 'more' : 'deploy').add('deploy');
     else if (e.type === 'ability') learned.add('ability');
     else if (e.type === 'overclocked') learned.add('overclock');
     else if (e.type === 'rerouted') learned.add('reroute');
   }
+  return [...learned].filter((s) => !before.has(s)).map((s) => `battle.${s}`);
 }
 
 /** The one thing worth saying now, or null. */

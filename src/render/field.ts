@@ -1,10 +1,10 @@
 import { Application, Container, Graphics, GraphicsContext, Sprite, Texture } from 'pixi.js';
-import { ABILITY, AGENTS, BATTLE, ENEMIES, TICKS_PER_SECOND, WORM } from '../content/balance';
+import { ABILITY, BATTLE, ENEMIES, TICKS_PER_SECOND, WORM } from '../content/balance';
 import { agentAt, cableAt, echoNodeAt } from '../sim/abilities';
 import { rangeOf } from '../sim/agents';
-import { fullHp } from '../sim/damage';
-import { isHidden } from '../sim/damage';
+import { fullHp, isHidden } from '../sim/damage';
 import { distance, graphOf } from '../sim/graph';
+import { loadoutOf } from '../sim/loadout';
 import type { AgentId, BattleEvent, BattleState, EnemyKind, EnemyState } from '../sim/types';
 import { advanceSweep } from './sweep';
 import { agentShape, enemyShape, FAMILY, MINE, svg, THREAT, VOID } from './shapes';
@@ -204,7 +204,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       t.view.alpha = e.kind === 'drone' && s.cutWaves.includes(e.wave) ? 0.5 : 1;
 
       const { x, y } = t.view;
-      const full = ENEMIES[e.kind].hp * (1 + BATTLE.hpPerWave * e.wave);
+      const full = ENEMIES[e.kind].hp * (1 + BATTLE.hpPerWave * e.wave) * (s.def.tough ?? 1);
       if (kind !== 'traffic' && kind !== 'drone' && e.hp < full) {
         const top = e.mode === 'attached' ? y - 40 : y - 18;
         bars.push([x - 10, top, (20 * e.hp) / full]);
@@ -242,7 +242,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
     for (const a of s.agents) {
       let view = agentViews.get(a.id);
       if (!view) {
-        view = new Graphics().svg(svg(agentShape(a.id)));
+        view = new Graphics().svg(svg(agentShape(a.id, loadoutOf(s, a.id).rank)));
         view.scale.set(0.85);
         view.position.set(a.x, a.y);
         agentLayer.addChild(view);
@@ -259,7 +259,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       } else {
         arc(under, a.x, a.y, 26, 1, 2.5, color, 0.22);
         arc(under, a.x, a.y, 26, a.hp / fullHp(s, a), 2.5, color);
-        arc(under, a.x, a.y, 30.5, a.shield / ABILITY.unlockShield, 2, FAMILY.hasp);
+        arc(under, a.x, a.y, 30.5, a.shield / (ABILITY.unlockShield * loadoutOf(s, 'hasp').hp * loadoutOf(s, a.id).shield), 2, FAMILY.hasp);
       }
       for (let i = 0; i < a.overclock; i++) over.rect(a.x - a.overclock * 5 + i * 10 + 2, a.y + 32, 6, 6).fill(color);
       if (a.id === selected) under.circle(a.x, a.y, rangeOf(s, a)).fill({ color, alpha: 0.05 }).stroke({ width: 1, color, alpha: 0.5 });
@@ -281,6 +281,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       const left = (seal.until - s.tick) / (ABILITY.sealSeconds * TICKS_PER_SECOND);
       under.moveTo(p.x, p.y).lineTo(q.x, q.y).stroke({ width: 7, color: FAMILY.lintel, alpha: 0.25 + 0.45 * left });
     }
+    for (const { x, y } of s.sweeps ?? []) under.circle(x, y, ABILITY.sweepRadius).fill({ color: FAMILY.vesper, alpha: 0.1 }).stroke({ width: 1, color: FAMILY.vesper, alpha: 0.6 });
     if (s.echo) {
       const n = nodes.get(s.echo.node)!;
       const left = (s.echo.until - s.tick) / (ABILITY.echoSeconds * TICKS_PER_SECOND);
@@ -296,7 +297,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
     if (p.mode !== 'aim') {
       for (const n of nodes.values()) if (n.kind === 'socket' && !s.agents.some((a) => a.node === n.id)) over.circle(n.x, n.y, 23).stroke({ width: 2, color, alpha: n.id === p.node ? 1 : 0.45 });
       const n = p.node ? nodes.get(p.node)! : p;
-      over.circle(n.x, n.y, AGENTS[p.agent].range).fill({ color, alpha: 0.07 }).stroke({ width: 1.5, color, alpha: p.node ? 0.7 : 0.25 });
+      over.circle(n.x, n.y, rangeOf(s, s.agents.find((a) => a.id === p.agent) ?? { id: p.agent, overclock: 0 })).fill({ color, alpha: 0.07 }).stroke({ width: 1.5, color, alpha: p.node ? 0.7 : 0.25 });
       over.circle(n.x, n.y, 8).fill(color);
       return;
     }
@@ -367,7 +368,8 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
         else if (e.type === 'coreHit') {
           const c = graphOf(state.def.network).nodes.get(graphOf(state.def.network).core)!;
           ring(c.x, c.y, 26, 60, THREAT, 0.5, 4);
-        } else if (e.type === 'ability') {
+        } else if (e.type === 'burst') ring(e.x, e.y, 10, e.reach, FAMILY.murmur, 0.4, 4);
+        else if (e.type === 'ability') {
           const color = FAMILY[e.agent];
           if (e.agent === 'tine') {
             const d = distance(e.fromX, e.fromY, e.x, e.y) || 1;

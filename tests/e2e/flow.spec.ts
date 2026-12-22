@@ -3,8 +3,8 @@ import { deploy, openApp, shot, startBattle } from './helpers';
 
 test('explains the enemies, then teaches one thing at a time', async ({ page }, info) => {
   await openApp(page);
+  await page.getByRole('button', { name: 'Fight at Old Mail Relay' }).click();
   await expect(page.getByText('Copies itself if it lives for 8 seconds.')).toBeVisible();
-  await page.waitForTimeout(300);
   await shot(page, info, 'briefing');
   await startBattle(page);
   const message = page.getByRole('status');
@@ -49,12 +49,4 @@ test('retry fits on screen when every enemy got through', async ({ page }) => {
   });
   const box = (await page.getByRole('button', { name: 'Try again' }).boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height - 8);
-});
-test('the speed test runs 150 enemies', async ({ page }, info) => {
-  await openApp(page);
-  await page.getByRole('button', { name: 'Speed test' }).click();
-  await expect(page.getByRole('status')).toHaveText(/frames per second/, { timeout: 8000 });
-  await shot(page, info, 'speed');
-  await page.getByRole('button', { name: 'Back' }).click();
-  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
 });

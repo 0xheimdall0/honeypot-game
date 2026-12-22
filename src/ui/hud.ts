@@ -3,10 +3,16 @@ import { AGENT_TEXT, ENEMY_TEXT, UI_TEXT as T } from '../content/text';
 import type { Input } from '../app/input';
 import type { Loop } from '../app/loop';
 import { agentShape, FAMILY, svg } from '../render/shapes';
-import { rechargeOf } from '../sim/loadout';
+import { CHIP_TEXT, MENU } from '../content/growth-text';
+import { loadoutOf, rechargeOf } from '../sim/loadout';
 import type { AgentId, BattleState } from '../sim/types';
 import { el, setText } from './dom';
 
+/** What overclocking does, also with a core chip. */
+const boostText = (state: BattleState, id: AgentId): string => {
+  const { chip } = loadoutOf(state, id);
+  return chip ? CHIP_TEXT[id][chip].overclock : AGENT_TEXT[id].overclock;
+};
 const RING = 2 * Math.PI * 29;
 
 export interface Hud {
@@ -17,7 +23,7 @@ export interface Hud {
   dialAt(target: EventTarget | null): AgentId | null;
 }
 
-export function createHud(state: BattleState, loop: Loop, input: Input): Hud {
+export function createHud(state: BattleState, loop: Loop, input: Input, onLeave: () => void): Hud {
   const wave = el('span', { class: 'title' });
   const next = el('span', { class: 'next' });
   const message = el('p', { class: 'message', role: 'status' });
@@ -25,6 +31,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input): Hud {
   const pause = el('button', { class: 'icon pause', type: 'button' });
   const speed = el('button', { class: 'icon speed', type: 'button', ariaLabel: T.speed });
   const boost = el('button', { class: 'boost', type: 'button' }, el('b'), el('span'));
+  const leave = el('button', { class: 'plain leave', type: 'button', textContent: MENU.leave, onclick: onLeave });
   let said = { text: '', until: 0 };
 
   pause.onclick = () => loop.setPaused(!loop.paused);
@@ -35,7 +42,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input): Hud {
 
   const dials = state.def.agents.map((id) => {
     const face = el('span', { class: 'face' });
-    face.innerHTML = svg(`<circle r="29" class="track"/><circle r="29" class="charge" transform="rotate(-90)" stroke-dasharray="${RING}"/><g transform="scale(.82)">${agentShape(id)}</g>`, 64);
+    face.innerHTML = svg(`<circle r="29" class="track"/><circle r="29" class="charge" transform="rotate(-90)" stroke-dasharray="${RING}"/><g transform="scale(.82)">${agentShape(id, loadoutOf(state, id).rank)}</g>`, 64);
     const label = el('span', { class: 'label' });
     const button = el('button', { class: 'dial', type: 'button', ariaLabel: AGENT_TEXT[id].name }, face, label);
     button.dataset['agent'] = id;
@@ -44,7 +51,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input): Hud {
   });
 
   const root = el('div', { class: 'hud' },
-    el('header', {}, el('div', { class: 'wave' }, wave, ' ', el('span', { class: 'title quiet', textContent: T.of(state.def.waves.length) })), next, message),
+    el('header', {}, el('div', { class: 'wave' }, wave, ' ', el('span', { class: 'title quiet', textContent: T.of(state.def.waves.length) })), next, message, leave),
     el('div', { class: 'row' }, el('div', { class: 'bandwidth' }, el('span', { textContent: T.bandwidth }), bandwidth), boost, pause, speed),
     el('nav', { class: 'dock' }, ...dials.map((d) => d.button)));
 
@@ -75,6 +82,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input): Hud {
 
       setText(bandwidth, String(Math.floor(state.bandwidth)));
       pause.classList.toggle('on', loop.paused);
+      leave.hidden = !loop.paused;
       pause.ariaLabel = loop.paused ? T.resume : T.pause;
       setText(speed, `${loop.speed}x`);
 
@@ -83,7 +91,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input): Hud {
       if (chosen) {
         const cost = BATTLE.overclockCost[chosen.overclock];
         setText(boost.children[0] as HTMLElement, cost === undefined ? T.maxed : T.overclock(cost));
-        setText(boost.children[1] as HTMLElement, cost === undefined ? AGENT_TEXT[chosen.id].name : AGENT_TEXT[chosen.id].overclock);
+        setText(boost.children[1] as HTMLElement, cost === undefined ? AGENT_TEXT[chosen.id].name : boostText(state, chosen.id));
         boost.disabled = cost === undefined;
         boost.style.setProperty('--family', FAMILY[chosen.id]);
         boost.classList.toggle('poor', cost === undefined || state.bandwidth < cost);

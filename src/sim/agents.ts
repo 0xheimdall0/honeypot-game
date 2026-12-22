@@ -7,7 +7,7 @@ import { hasChip, hasRank, hasSet, loadoutOf } from './loadout';
 import { random } from './rng';
 import type { AgentState, BattleEvent, BattleState, EnemyState } from './types';
 
-export const rangeOf = (state: BattleState, a: AgentState): number =>
+export const rangeOf = (state: BattleState, a: Pick<AgentState, 'id' | 'overclock'>): number =>
   AGENTS[a.id].range * (a.id === 'vesper' ? POWER.vesperRange[a.overclock]! : 1) * (a.id === 'tine' && hasChip(state, 'tine', 'a') ? CHIP.longShot.range : 1) * loadoutOf(state, a.id).range;
 /** Damage of one shot, before what depends on the target. */
 export const agentDamage = (state: BattleState, a: AgentState): number =>

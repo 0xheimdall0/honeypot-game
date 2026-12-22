@@ -1,0 +1,37 @@
+import { giveFile, takeFile } from '../app/files';
+import { newSeed } from '../app/seed';
+import { MENU as T } from '../content/growth-text';
+import { el } from './dom';
+import { homePage } from './home';
+import { action, confirm, page, topBar, type Menu, type Screen } from './menu';
+
+export const VERSION = `Honeypot ${__APP_VERSION__}, build ${__BUILD_NUMBER__}`;
+
+const importSave = (menu: Menu): void => takeFile((text) => void menu.store.importText(text).then((result) => {
+  if (result === 'ok') menu.go(homePage(menu));
+  menu.say(result === 'ok' ? T.imported : result === 'newer' ? T.importNewer : T.importBad);
+}));
+const startOver = (menu: Menu, back: Screen): Screen => confirm(menu, T.startOverTitle, T.startOverText, T.startOver, back, () => void menu.store.startOver(newSeed()).then(() => menu.go(homePage(menu))));
+
+export const settingsPage = (menu: Menu): Screen => {
+  const self: Screen = () => {
+    const row = (label: string, text: string, onclick: () => void): HTMLElement => el('li', {}, action(label, onclick, true), el('p', { class: 'quiet', textContent: text }));
+    return page('settings', topBar(menu, [T.network, homePage(menu)]),
+      el('h1', { textContent: T.settings }),
+      el('ul', { class: 'scroll' },
+        row(T.export, T.exportText, () => void giveFile(menu.store.exportText()).then((done) => done && menu.say(T.exported))),
+        row(T.import, T.importText, () => importSave(menu)),
+        row(T.startOver, T.startOverText, () => menu.go(startOver(menu, self)))),
+      el('p', { id: 'version', class: 'quiet', textContent: VERSION }));
+  };
+  return self;
+};
+/** Shown instead of the game when the save can't be used. */
+export const problemPage = (menu: Menu): Screen => {
+  const self: Screen = () => {
+    const newer = menu.store.problem === 'newer';
+    return page('ask', el('div', { class: 'middle' }, el('h1', { textContent: newer ? T.newerTitle : T.damagedTitle }), el('p', { textContent: newer ? T.newerText : T.damagedText })),
+      el('div', { class: 'foot' }, action(T.import, () => importSave(menu)), action(T.startOver, () => menu.go(startOver(menu, self)), true)));
+  };
+  return self;
+};

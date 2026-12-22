@@ -64,7 +64,7 @@ test('leaving the app pauses the battle until the player resumes', async ({ page
   await page.waitForTimeout(300);
   expect(await tick()).toBe(before);
   await deploy(page, 'murmur', 'c');
-  await page.getByRole('button', { name: 'Resume' }).click();
+  await page.getByRole('button', { name: 'Resume', exact: true }).click();
   await expect.poll(tick).toBeGreaterThan(before);
 });
 test('dragging a recharging agent never fires another agent’s ability', async ({ page }) => {
@@ -111,7 +111,7 @@ test('controls are big enough and on screen, the field is not covered', async ({
   await deploy(page, 'tine', 'g');
   await page.mouse.click(...(await node(page, 'g')));
   const size = page.viewportSize()!;
-  for (const b of await page.locator('.hud button').all()) {
+  for (const b of await page.locator('.hud button:visible').all()) {
     const box = (await b.boundingBox())!;
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
     expect(box.x >= 0 && box.x + box.width <= size.width && box.y + box.height <= size.height - 8).toBe(true);

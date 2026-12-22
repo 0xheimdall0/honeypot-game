@@ -1,4 +1,5 @@
-import { zoneOf } from '../content/zones';
+import { BATTLE } from '../content/balance';
+import { zoneOf, type Challenge } from '../content/zones';
 import { createBattle } from '../sim/battle';
 import { random } from '../sim/rng';
 import type { BattleDef, BattleState } from '../sim/types';
@@ -25,3 +26,14 @@ export const checkpoint = (save: Save, state: BattleState): Result => edit(save,
 });
 /** The stored battle, as a copy that can be played. */
 export const resumeBattle = (save: Save): BattleState | null => save.battle && copy(save.battle.state);
+
+const MET: Record<Challenge, (state: BattleState) => boolean> = {
+  noCopies: (s) => s.stats.wormCopies === 0,
+  noLocks: (s) => !s.stats.locks,
+  noneDown: (s) => !s.stats.downs,
+  fourAgents: (s) => s.agents.length <= 4,
+};
+export function starsOf(zone: string, state: BattleState): [boolean, boolean, boolean] {
+  const won = state.phase === 'won';
+  return [won, won && state.core === BATTLE.core, won && MET[zoneOf(zone).challenge](state)];
+}
