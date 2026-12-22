@@ -1,6 +1,7 @@
-import { GROWTH, POWER_WEIGHTS as W, SET_BONUS } from '../content/balance';
+import { FAMILY_BONUS, GROWTH, POWER_WEIGHTS as W, SET_BONUS } from '../content/balance';
 import type { Loadout } from '../sim/loadout';
 import type { AgentId } from '../sim/types';
+import { FAMILY_OF } from './agents';
 import { mainValue, moduleOf } from './modules';
 import type { Module, Save, SetId, StatId } from './types';
 
@@ -10,6 +11,10 @@ export function setOf(modules: readonly (Module | undefined)[]): Loadout['set'] 
   for (const [id, pieces] of count) if (pieces >= 2) return { id, pieces: pieces as 2 | 3 };
   return null;
 }
+
+/** What an agent gets from others of its family in the squad. */
+export const familyBonus = (save: Save, agent: AgentId) =>
+  save.squad.includes(agent) ? FAMILY_BONUS[save.squad.filter((a) => FAMILY_OF[a] === FAMILY_OF[agent]).length] : undefined;
 
 /** Adds up level, rank, modules and set. `modules` lets a screen try something on. */
 export function loadout(save: Save, agent: AgentId, modules = save.agents[agent].modules.map((id) => moduleOf(save, id))): Loadout {
@@ -22,12 +27,13 @@ export function loadout(save: Save, agent: AgentId, modules = save.agents[agent]
   }
   const set = setOf(modules);
   if (set) plus[SET_BONUS[set.id].stat] += SET_BONUS[set.id].value;
+  const team = familyBonus(save, agent);
   const grown = (1 + GROWTH.perLevel * (level - 1)) * (1 + GROWTH.perRank * (rank - 1));
   return {
-    damage: grown * (1 + plus.damage / 100),
-    hp: grown * (1 + plus.hp / 100),
+    damage: grown * (1 + plus.damage / 100) * (1 + (team?.damage ?? 0) / 100),
+    hp: grown * (1 + plus.hp / 100) * (1 + (team?.hp ?? 0) / 100),
     range: 1 + plus.range / 100,
-    recharge: 1 / (1 + plus.recharge / 100),
+    recharge: 1 / (1 + (plus.recharge + (team?.recharge ?? 0)) / 100),
     shield: 1 + plus.shield / 100,
     refund: Math.floor(plus.refund),
     level, rank, chip, set,

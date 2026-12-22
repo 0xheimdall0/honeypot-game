@@ -6,6 +6,7 @@ import type { AgentId, BattleState } from '../sim/types';
 import { edit, FAMILY_OF, no } from './agents';
 import { SETS } from './intercept';
 import { emptyLoot, rollRarity } from './loot';
+import { metEnemies } from './met';
 import { rollModule } from './modules';
 import { isOpen } from './news';
 import { loadout } from './power';
@@ -21,15 +22,16 @@ export function isDeepOpen(save: Save, id: string): boolean {
   return i >= 0 && isOpen(save, 'endless') && (i === 0 || bestWave(save, DEEP[i - 1]!.id) >= E.next);
 }
 
-const waves = (deep: Deep, seed: number, from: number) => Array.from({ length: E.block }, (_, i) => waveOf(deep, seed, from + i));
+const waves = (deep: Deep, seed: number, from: number, rootkits?: boolean) => Array.from({ length: E.block }, (_, i) => waveOf(deep, seed, from + i, rootkits));
 export const startRun = (save: Save, network: string): Result => {
   const deep = deepOf(network);
   if (!deep || !isDeepOpen(save, network)) return no('dark');
   if (save.run) return no('waiting');
   return edit(save, (s) => {
     const seed = Math.floor(random(s) * 2147483647);
-    const state = createBattle({ network: deep.network, waves: waves(deep, seed, 0), agents: [...s.squad], tough: E.tough, loadouts: Object.fromEntries(s.squad.map((a) => [a, loadout(s, a)])) }, seed);
-    s.run = { network, seed, state, modifiers: [], before: bestWave(s, network), offer: null, loot: 1 };
+    const rootkits = metEnemies(s).includes('rootkit');
+    const state = createBattle({ network: deep.network, waves: waves(deep, seed, 0, rootkits), agents: [...s.squad], tough: E.tough, loadouts: Object.fromEntries(s.squad.map((a) => [a, loadout(s, a)])) }, seed);
+    s.run = { network, seed, state, modifiers: [], before: bestWave(s, network), offer: null, loot: 1, ...(rootkits ? { rootkits } : {}) };
   });
 };
 /** Stores the run as it is now, at the start of a wave. */
@@ -99,7 +101,7 @@ export const choose = (save: Save, id: ModifierId): Result => edit(save, (s) => 
   state.core = Math.min(BATTLE.core, state.core + (m.core ?? 0));
   run.loot *= m.loot ?? 1;
   // Waves that are over leave only their number behind.
-  def.waves = [...def.waves.map(() => []), ...waves(deep, run.seed, from)];
+  def.waves = [...def.waves.map(() => []), ...waves(deep, run.seed, from, run.rootkits)];
   Object.assign(state, { phase: 'playing', wave: from, waveStart: state.tick, clearAt: -1, spawned: def.waves[from]!.map(() => 0), cutWaves: [] });
   run.modifiers.push(id);
   run.offer = null;

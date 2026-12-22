@@ -83,3 +83,17 @@
 - Endless runs in blocks of 5 waves. Loot is paid after each block, together with the choice of three, so closing the app never loses or doubles it. A run has its own place next to a story battle.
 - An average squad after region 2 holds 19 to 23 waves. The next network opens at 10.
 - Endless is a link on the map, and its main button once the story has nothing left, so the row below stays at five.
+
+## The whole network, part 1, added while building M5
+
+- M5 is three releases. Part 1 (0.5.0) brings region 3, Sleet, Cinder, Moth and Rime with two variants each, and the Rootkit.
+- A new agent joins 3 levels below the average of the strongest agents, as many as fit in a squad, with matching ranks. Taking the chosen squad instead would give free levels to a squad of one. Reset goes back to that point and returns only what was paid.
+- Two of a family in the squad: 6% more damage and integrity for both. All three (from part 2 on): 15%, and abilities 10% sooner.
+- The squad has a 6th place after the fourth battle of region 3.
+- From the sixth agent on, screens show only the squad. A tap on a place, or on "All", opens every agent by family. With up to five agents nothing changed.
+- **Rootkit:** its cable trembles, but only a Ghost finds it. Until Moth is found, Vesper is the only one, so this is the one case where an agent can be required. Everyone has Vesper by then.
+- Changed after building, because two sides were nearly the same as Sluice: **Smoke** slows by 40%, singes a little, and nobody can lock or copy in it. **Glaze** ices a cable, and everyone on it stops once.
+- Changed after measuring: Freeze lasts 3.2 seconds, Crack and Light are a little weaker, and Moth's chip Glow keeps half of its trace. In the same battles the eight new variants are within 13% of the agent itself.
+- What was decided about one place in region 1 is remembered in region 3. Nobody misses anything, whatever they chose.
+- Endless brings Rootkits only to players who have met them. That is fixed when a run starts.
+- Measured with automatic players: about 49 battles through all three regions, about 3 losses, never more than 4 extra wins in a row. At the recommended power a relaxed player wins 80 to 100% of the battles in region 3. The whole story is still estimated at 8 to 9 hours; regions 4 and 5 in it are a sketch.

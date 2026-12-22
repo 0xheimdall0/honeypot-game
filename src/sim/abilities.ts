@@ -1,9 +1,11 @@
-import { ABILITY, MARK, RANK, SET3, TICKS_PER_SECOND, VARIANT } from '../content/balance';
+import { ABILITY, CHILL, MARK, RANK, SET3, TICKS_PER_SECOND, VARIANT } from '../content/balance';
+import { freeze } from './effects';
 import { free, fullHp, hitEnemy, isActive, mark, removeDead, reveal } from './damage';
 import { routes, distance, graphOf } from './graph';
 import { hasRank, hasSet, loadoutOf, rechargeOf } from './loadout';
 import type { AgentId, AgentState, BattleEvent, BattleState, EnemyState, VariantId } from './types';
 
+const secs = (n: number): number => Math.floor(n * TICKS_PER_SECOND);
 const near = <T>(items: readonly T[], away: (item: T) => number, reach: number): T | undefined => {
   let best: T | undefined;
   let least = reach;
@@ -40,9 +42,36 @@ export const agentAt = (state: BattleState, x: number, y: number): AgentState | 
 export function sweep(state: BattleState, x: number, y: number, events: BattleEvent[]): void {
   for (const e of state.enemies) {
     if (e.kind === 'traffic' || distance(x, y, e.x, e.y) > ABILITY.sweepRadius) continue;
-    reveal(e, events);
+    reveal(e, events, true);
     mark(state, e, state.tick + ABILITY.sweepSeconds * TICKS_PER_SECOND);
   }
+}
+
+/** Sets a cable on fire. From rank 3 also those that lead into it, seen from the Core. */
+function ignite(state: BattleState, x: number, y: number, heat: number, seconds: number): boolean {
+  const cable = cableAt(state, x, y);
+  if (cable === undefined) return false;
+  const hurt = ABILITY.flareHurt * heat * loadoutOf(state, 'cinder').damage;
+  const until = state.tick + secs(seconds);
+  const burns = (state.burns ??= []);
+  burns.push({ cable, until, hurt });
+  if (hasRank(state, 'cinder', RANK.ability)) for (const i of graphOf(state.def.network).at.get(outer(state, cable).far)!) if (i !== cable) burns.push({ cable: i, until, hurt: hurt * RANK.flareSpread });
+  return true;
+}
+/** The two ends of a cable. `far` is the one farther from the Core. */
+function outer(state: BattleState, cable: number): { far: string; near: string } {
+  const { left } = routes({ ...state, echo: null, seals: [], agents: [] });
+  const { a, b } = graphOf(state.def.network).cables[cable]!;
+  return (left.get(a) ?? Infinity) > (left.get(b) ?? Infinity) ? { far: a, near: b } : { far: b, near: a };
+}
+const hail = (state: BattleState) => ({ until: state.tick + secs(ABILITY.hailSeconds + (hasRank(state, 'sleet', RANK.ability) ? RANK.hailMore : 0)), hurt: ABILITY.hailHurt * loadoutOf(state, 'sleet').damage, reach: ABILITY.hailRadius });
+/** The enemy closest to a point that the swarm can cling to. */
+function cling(state: BattleState, x: number, y: number, events: BattleEvent[], gain?: number): boolean {
+  const target = near(state.enemies.filter((e) => e.kind !== 'traffic'), (e) => distance(x, y, e.x, e.y), ABILITY.swarmReach);
+  if (!target) return false;
+  reveal(target, events, true);
+  target.swarm = { until: state.tick + secs(ABILITY.swarmSeconds), hurt: gain ? 0 : ABILITY.swarmHurt * loadoutOf(state, 'moth').damage, jumps: hasRank(state, 'moth', RANK.ability) ? RANK.swarmJumps : 1, ...(gain ? { gain } : {}) };
+  return true;
 }
 
 type Ability = (state: BattleState, agent: AgentState, x: number, y: number, events: BattleEvent[]) => boolean;
@@ -94,9 +123,18 @@ const abilities: Record<AgentId, Ability> = {
     if (hasRank(state, 'vesper', RANK.ability)) (state.sweeps ??= []).push({ x, y, until: state.tick + RANK.sweepStays * TICKS_PER_SECOND });
     return true;
   },
+  cinder: (state, _agent, x, y) => ignite(state, x, y, 1, ABILITY.flareSeconds),
+  sleet(state, _agent, x, y) {
+    (state.storms ??= []).push({ x, y, ...hail(state) });
+    return true;
+  },
+  rime(state, _agent, x, y) {
+    for (const e of state.enemies) if (e.kind !== 'traffic' && distance(x, y, e.x, e.y) <= ABILITY.freezeRadius) freeze(state, e, ABILITY.freezeSeconds);
+    return true;
+  },
+  moth: (state, _agent, x, y, events) => cling(state, x, y, events),
 };
 
-const secs = (n: number): number => Math.floor(n * TICKS_PER_SECOND);
 const burstOf = (state: BattleState) => (hasRank(state, 'murmur', RANK.ability) ? { burst: RANK.burst * loadoutOf(state, 'murmur').damage } : {});
 const lance = (state: BattleState): number => ABILITY.lanceDamage * loadoutOf(state, 'tine').damage;
 /** Everything on a line from the agent, or in a fan when it gets wider with `spread`. */
@@ -157,7 +195,7 @@ const others: Record<VariantId, Ability> = {
     const until = state.tick + secs(VARIANT.vigil.seconds + (hasRank(state, 'vesper', RANK.ability) ? VARIANT.vigil.more : 0));
     for (const e of state.enemies) {
       if (e.kind === 'traffic') continue;
-      reveal(e, events);
+      reveal(e, events, true);
       mark(state, e, until, MARK.bonus * VARIANT.vigil.bonus);
     }
     return true;
@@ -165,7 +203,7 @@ const others: Record<VariantId, Ability> = {
   needle(state, _agent, x, y, events) {
     const target = near(state.enemies.filter((e) => e.kind !== 'traffic'), (e) => distance(x, y, e.x, e.y), VARIANT.needle.reach);
     if (!target) return false;
-    reveal(target, events);
+    reveal(target, events, true);
     mark(state, target, state.tick + secs(hasRank(state, 'vesper', RANK.ability) ? 9999 : VARIANT.needle.seconds), MARK.bonus * VARIANT.needle.bonus);
     return true;
   },
@@ -192,6 +230,49 @@ const others: Record<VariantId, Ability> = {
     }
     return needy.length > 0;
   },
+  kiln: (state, _agent, x, y) => ignite(state, x, y, VARIANT.kiln.heat, VARIANT.kiln.seconds),
+  smoke(state, _agent, x, y) {
+    const cable = cableAt(state, x, y);
+    if (cable === undefined) return false;
+    (state.burns ??= []).push({ cable, until: state.tick + secs(VARIANT.smoke.seconds + (hasRank(state, 'cinder', RANK.ability) ? VARIANT.smoke.more : 0)), hurt: ABILITY.flareHurt * VARIANT.smoke.heat * loadoutOf(state, 'cinder').damage, smoke: true });
+    return true;
+  },
+  squall(state, _agent, x, y) {
+    const cable = cableAt(state, x, y);
+    if (cable === undefined) return false;
+    const { nodes, cables } = graphOf(state.def.network);
+    const ends = outer(state, cable);
+    const [from, to] = [nodes.get(ends.near)!, nodes.get(ends.far)!];
+    const pace = VARIANT.squall.speed / TICKS_PER_SECOND / cables[cable]!.length;
+    (state.storms ??= []).push({ x: from.x, y: from.y, ...hail(state), dx: (to.x - from.x) * pace, dy: (to.y - from.y) * pace });
+    return true;
+  },
+  icicle(state, _agent, x, y) {
+    const at = state.tick + secs(VARIANT.icicle.wait);
+    (state.storms ??= []).push({ x, y, at, until: at, hurt: VARIANT.icicle.damage * loadoutOf(state, 'sleet').damage, reach: VARIANT.icicle.reach });
+    return true;
+  },
+  glaze(state, _agent, x, y) {
+    const cable = cableAt(state, x, y);
+    if (cable === undefined) return false;
+    (state.ice ??= []).push({ cable, until: state.tick + secs(VARIANT.glaze.seconds) });
+    return true;
+  },
+  shatter(state, _agent, x, y, events) {
+    for (const e of state.enemies) {
+      if (e.kind === 'traffic' || distance(x, y, e.x, e.y) > ABILITY.freezeRadius) continue;
+      const cold = e.chill && e.chill.until > state.tick ? e.chill.share / CHILL.max : 0;
+      if (!hasRank(state, 'rime', RANK.ability)) delete e.chill;
+      hitEnemy(state, e, (VARIANT.shatter.least + (VARIANT.shatter.most - VARIANT.shatter.least) * cold) * loadoutOf(state, 'rime').damage, events);
+    }
+    removeDead(state);
+    return true;
+  },
+  beacon(state, _agent, x, y) {
+    (state.lights ??= []).push({ x, y, until: state.tick + secs(VARIANT.beacon.seconds + (hasRank(state, 'moth', RANK.ability) ? VARIANT.beacon.more : 0)), hurt: 0 });
+    return true;
+  },
+  siphon: (state, _agent, x, y, events) => cling(state, x, y, events, VARIANT.siphon.perSecond),
   bulwark(state) {
     const share = hasRank(state, 'hasp', RANK.ability) ? VARIANT.bulwark.better : VARIANT.bulwark.share;
     for (const a of state.agents) if (a.offlineWhy === null) a.shield = Math.max(a.shield, share * ABILITY.unlockShield * loadoutOf(state, 'hasp').hp * loadoutOf(state, a.id).shield);

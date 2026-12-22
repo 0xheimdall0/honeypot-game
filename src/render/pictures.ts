@@ -56,6 +56,26 @@ export const PICTURES: Record<string, string> = {
     + line('M22 92H92V238H22Z', 3) + line('M32 110H80M32 126H72M32 142H82M32 158H66M32 174H80M32 190H74', 2.5, 0.8) + `<path d="M32 214H82" stroke="${warm}" stroke-width="4" stroke-linecap="round"/>`
     + line('M42 92L57 66L72 92', 2) + line('M24 372V300H92V372M24 322H92M52 311H64', 3) + line('M40 300V282H60V300M60 286Q70 286 66 296H60', 2.5)
     + line('M264 372V236M250 236H278M264 258L250 246M264 270L280 256', 3),
+  // A window in a glasshouse. Behind it a room, a lamp that is on, and somebody small on it.
+  pane: rings(206, 176)
+    + line('M30 400V150Q30 28 150 28Q270 28 270 150V400', 5) + line('M42 400V152Q42 40 150 40Q258 40 258 152V400', 2, 0.6)
+    + line('M150 40V400M42 160H258M42 276H258', 3, 0.8)
+    + `<path d="M176 204L142 372H254V320L236 204Z" fill="${warm}" opacity="0.15"/><path d="M182 158H230L242 204H170Z" fill="${warm}" opacity="0.9"/>` + line('M206 48V158', 2.5)
+    + `<path d="M206 150C196 132 180 134 178 146C180 156 194 158 206 152C218 158 232 156 234 146C232 134 216 132 206 150Z" fill="${FAMILY.vesper}"/><path d="M204 138L198 126M208 138L214 126" stroke="${FAMILY.vesper}" stroke-width="2.5" stroke-linecap="round"/>`
+    + line('M56 372H250M70 372V316H136V372M80 316V286H126V316', 3) + line('M88 296H118M88 304H108', 2, 0.6) + line('M70 334H136M96 326H110', 2, 0.6)
+    + line('M54 74L92 120L78 158M92 120L150 98M92 120L118 176L84 226M118 176L150 190', 2, 0.85) + line('M258 238L226 262L236 300M226 262L186 252M226 262L206 320L236 352', 2, 0.6)
+    + line('M10 30L22 52M8 90H22M10 150L22 142M8 220H20M10 290L22 300M8 360H20M290 30L278 52M292 90H278M290 150L278 142M292 220H280M290 290L278 300M292 360H280', 2, 0.5)
+    + line('M52 250q14 -18 6 -40M60 262q18 -4 22 -22M168 398q6 -20 -4 -32M176 398q16 -8 14 -24', 2.5, 0.7),
+  // A desk that belongs to someone else, a cup, and a door with a count on it.
+  cutting: rings(92, 206)
+    + line('M0 344H300M0 344L0 400M54 344L36 400M118 344L110 400M182 344L190 400M246 344L266 400', 2, 0.5)
+    + line('M190 344V64H284V344', 5) + line('M202 344V76H272V344', 2, 0.7) + line('M212 216h12', 5) + tally(218, 118, 5) + tally(258, 118, 1)
+    + line('M14 246H172M14 256H172M26 256V344M160 256V344M108 256V344M108 298H160M130 276h8M130 320h8', 4)
+    + `<circle cx="92" cy="180" r="52" fill="#03070b" stroke="${MINE}" stroke-width="4"/><circle cx="92" cy="180" r="38" fill="none" stroke="${MINE}" stroke-width="2" opacity="0.7"/><circle cx="92" cy="180" r="13" fill="${MINE}"/>` + line('M70 246L78 230M114 246L106 230', 4)
+    + line('M142 246V218H164V246M164 224Q176 224 174 233Q172 241 164 240', 3) + line('M148 210q-5 -7 0 -13t0 -13M158 210q-5 -7 0 -13t0 -13', 2, 0.6)
+    + line('M40 344V300H88V344M46 300V270H82V300', 3, 0.8)
+    + line('M16 28H128V98H16ZM72 28V98M16 63H128', 3) + line('M26 92q8 -20 20 -8t16 -10M84 54q10 -14 18 -4t16 -8', 2, 0.6)
+    + line('M150 40H176M150 52H170M150 64H176M150 76H166', 2.5, 0.6),
 };
 
 const violet = FAMILY.murmur;
@@ -72,6 +92,12 @@ export const FIGURES: Record<string, string> = {
   // Six counts, and a gap.
   six: rings(150, 130) + [0, 1, 2, 3, 4, 5].map((i) => line(`M${36 + i * 33} ${130 - [26, 40, 32, 46, 30, 38][i]!}V${130 + [26, 40, 32, 46, 30, 38][i]!}`, 7)).join('')
     + `<path d="M246 104V156" stroke="${MINE}" stroke-width="3" stroke-dasharray="6 7" stroke-linecap="round"/>` + line('M20 226H280', 2, 0.5) + [0, 1, 2, 3, 4, 5].map((i) => line(`M${36 + i * 33} 220v12`, 2, 0.8)).join(''),
+  // A door of glass with ice in its corners, and two words on it.
+  frost: rings(150, 130) + line('M52 252V14H248V252', 5) + line('M66 252V28H234V252', 2, 0.7) + line('M221 186v22', 5)
+    + [[66, 28, 1, 1], [234, 28, -1, 1], [66, 248, 1, -1], [234, 248, -1, -1]].map(([x, y, a, b]) => line([[46, 8], [40, 26], [26, 38], [9, 44]].map(([dx, dy]) => `M${x} ${y}l${dx! * a!} ${dy! * b!}`).join('') + `M${x! + 26 * a!} ${y! + 5 * b!}l${4 * a!} ${12 * b!}M${x! + 23 * a!} ${y! + 15 * b!}l${12 * a!} ${-2 * b!}M${x! + 15 * a!} ${y! + 22 * b!}l${-2 * a!} ${12 * b!}`, 2, 0.75)).join('')
+    + line('M108 114V88L124 114V88M134 88H150V114H134ZM160 88H178M169 88V114', 4)
+    + line('M90 160V134H104V147H90L104 160M128 134H114V160H128M114 147H126M138 160L146 134L154 160M141 151H151M164 134V160Q180 160 180 147Q180 134 164 134M190 134L198 146L206 134M198 146V160', 4)
+    + line('M112 118v14M166 118v22M196 164v18M94 164v10', 2, 0.5),
   // Asleep in its box.
   sleeper: rings(150, 150) + line('M66 126H234V222H66ZM66 126L46 98M234 126L254 98M46 98H112M254 98H188', 4) + solid('M112 98h76v62h-76z', 0.95)
     + `<path d="M124 124q8 7 16 0M160 124q8 7 16 0" fill="none" stroke="#03070b" stroke-width="4" stroke-linecap="round"/>` + line('M150 98V78', 3) + `<circle cx="150" cy="72" r="6" fill="${warm}"/>`

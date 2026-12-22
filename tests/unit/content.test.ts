@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { AGENTS, ENEMIES } from '../../src/content/balance';
 import { MAP } from '../../src/content/map';
 import { NETWORKS } from '../../src/content/networks';
-import { nameOf, PLACES } from '../../src/content/story';
+import { lineOf, nameOf, PLACES } from '../../src/content/story';
 import { AGENT_TEXT, ENEMY_TEXT } from '../../src/content/text';
 import { enemiesOf, ZONES } from '../../src/content/zones';
 import type { EnemyKind, NetworkDef } from '../../src/sim/types';
@@ -43,6 +43,25 @@ it('new enemies come one or two at a time, never all at once', () => {
     for (const k of fresh) met.add(k);
   }
   expect(met.size).toBe(Object.keys(ENEMIES).length - 2); // traffic, and the controller that comes with the botnet
+});
+it('someone new is met alone, before anyone else joins in', () => {
+  const met = new Set<EnemyKind>();
+  for (const zone of ZONES.slice(1)) {
+    const fresh = enemiesOf(zone).filter((k) => !met.has(k) && !enemiesOf(ZONES[0]!).includes(k) && k !== 'traffic');
+    if (fresh[0] === 'rootkit') expect(new Set(zone.waves[0]!.map((g) => g.kind))).toEqual(new Set(['rootkit']));
+    for (const k of fresh) met.add(k);
+  }
+  expect(met.has('rootkit')).toBe(true);
+});
+it('a place remembers what was decided elsewhere, and has a line for whoever never went there', () => {
+  for (const [id, { recalls, line }] of Object.entries(PLACES)) {
+    if (!recalls) continue;
+    const { options } = MAP.find((n) => n.id === recalls.place)!;
+    expect(Object.keys(recalls.lines)).toEqual(options);
+    expect(new Set([lineOf(id, {}), ...options!.map((o) => lineOf(id, { [recalls.place]: o }))]).size).toBe(3);
+    expect(lineOf(id, {})).toBe(line);
+  }
+  expect(lineOf('home', { constructor: 'x' })).toBe(PLACES['home']!.line);
 });
 it('has words for everything', () => {
   for (const id of Object.keys(AGENTS) as (keyof typeof AGENTS)[]) expect(AGENT_TEXT[id].name && AGENTS[id].cost).toBeTruthy();

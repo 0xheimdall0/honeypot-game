@@ -3,7 +3,7 @@ import { INTERCEPT } from '../content/balance';
 import { ENDLESS_TEXT, INTERCEPT_TEXT, MENU as T, NEWS_TEXT, SET_TEXT } from '../content/growth-text';
 import { HELP_TEXT } from '../content/help';
 import { MAP, type MapNode } from '../content/map';
-import { afterOf, MAP_TEXT as M, nameOf, PLACES, REGIONS } from '../content/story';
+import { afterOf, lineOf as firstLine, MAP_TEXT as M, nameOf, REGIONS } from '../content/story';
 import { AGENT_TEXT } from '../content/text';
 import { baseOf, levelOf } from '../content/zones';
 import { rewardFor } from '../economy/loot';
@@ -42,7 +42,7 @@ export const heard = (menu: Menu, opened?: SystemId): void => {
 /** While the light goes round, nothing else can be started. */
 let scanning = false;
 
-const lineOf = (save: Save, id: string): string => (isCleared(save, id) ? afterOf(id, save.map.choices[id]) : PLACES[id]!.line);
+const lineOf = (save: Save, id: string): string => (isCleared(save, id) ? afterOf(id, save.map.choices[id]) : firstLine(id, save.map.choices));
 
 /** A battle by name, with its threat level when it isn't the first. */
 export const placeName = (zone: string): string => `${nameOf(baseOf(zone))}${levelOf(zone) > 1 ? `, ${T.levelOfZone(levelOf(zone)).toLowerCase()}` : ''}`;

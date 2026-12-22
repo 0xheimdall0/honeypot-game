@@ -5,19 +5,20 @@ import { isOpen } from '../economy/news';
 import { canReplay, openLevels, replay } from '../economy/replay';
 import { lootList } from './panels';
 import { winsToRare, zoneSave } from '../economy/loot';
-import type { AgentId, EnemyKind } from '../sim/types';
+import type { EnemyKind } from '../sim/types';
 import type { Step } from '../economy/next';
-import { agentPower, squadPower } from '../economy/power';
+import { squadPower } from '../economy/power';
 import type { Family } from '../economy/types';
 import { enemyIcon } from './enemy';
 import { agentPage } from './agent';
 import { el } from './dom';
-import { action, fragmentIcon, glyph, page, plain, squad, topBar, type Menu, type Screen } from './menu';
+import { action, fragmentIcon, glyph, page, plain, topBar, type Menu, type Screen } from './menu';
 import { modulePage } from './modules';
 import { MAP_TEXT, nameOf } from '../content/story';
 import { nodeOf, setSquad, slots } from '../economy/map';
 import { suggestSquad } from '../economy/squad';
 import { homePage } from './map';
+import { team } from './roster';
 import { placePage } from './place';
 
 const fragmentsOf = (zone: Zone): [Family, number][] => Object.entries(zone.drops.fragments) as [Family, number][];
@@ -69,13 +70,13 @@ function levels(menu: Menu, id: string): HTMLElement | null {
 }
 
 /** Before a battle: who comes, how strong they are, and exactly what can drop. */
-export const zonePage = (menu: Menu, id: string): Screen => () => {
+export const zonePage = (menu: Menu, id: string): Screen => {
+  const self: Screen = () => {
   const { save } = menu.store;
   const zone = zoneOf(id);
   const kinds = enemiesOf(zone);
   const best = suggestSquad(save, zone);
   const differs = !save.battle && [...best].sort().join() !== [...save.squad].sort().join();
-  const toggle = (a: AgentId): void => void menu.act((s) => setSquad(s, s.squad.includes(a) ? s.squad.filter((x) => x !== a) : [...s.squad, a]));
   const own = squadPower(save);
   const stars = zoneSave(save, id).stars;
   const { drops } = zone;
@@ -98,7 +99,9 @@ export const zonePage = (menu: Menu, id: string): Screen => () => {
       el('p', { class: 'quiet', textContent: `${T.sets(drops.sets.map((x) => SET_TEXT[x].name).join(', ').replace(/, ([^,]+)$/, ' and $1'))}. ${T.luck(winsToRare(save, id))}` })),
     el('div', { class: 'foot' },
       !save.battle && el('div', { class: 'choose' }, el('p', { class: 'quiet', textContent: T.squad(save.squad.length, slots(save)) }), differs && plain(T.suggested, () => void menu.act((s) => setSquad(s, best)))),
-      !save.battle && squad(menu, null, toggle, (a) => `${AGENT_TEXT[a].name} ${agentPower(save, a)}`, save.squad),
+      !save.battle && team(menu, self, zone),
       save.battle ? action(T.resume(save.battle.state.wave + 1), menu.resume) : action('Start', () => menu.fight(id)),
       isOpen(save, 'replay') && canReplay(save, id) && el('div', { class: 'links' }, plain(T.replay(save.replays), () => replayPage(menu, id)))));
+  };
+  return self;
 };

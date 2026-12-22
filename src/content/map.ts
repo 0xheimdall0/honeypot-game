@@ -1,7 +1,7 @@
 import type { AgentId } from '../sim/types';
 
 export type NodeKind = 'home' | 'battle' | 'image' | 'signal' | 'circuit' | 'choice';
-export type RegionId = 1 | 2;
+export type RegionId = 1 | 2 | 3;
 /** How a hidden place is found: its strange echo is touched, its neighbour is scanned twice, or another frequency is tuned in. */
 export type Secret = 'echo' | 'rescan' | 'tune';
 export interface MapNode {
@@ -24,6 +24,7 @@ export interface MapNode {
 const battle = (id: string, region: RegionId, x: number, y: number, ...links: string[]): MapNode => ({ id, region, x, y, kind: 'battle', links });
 const FIRST = { cycles: 500, scrap: 15 };
 const SECOND = { cycles: 1800, scrap: 45 };
+const THIRD = { cycles: 3000, scrap: 60 };
 const SECRET = { cycles: 1200, scrap: 60 };
 
 /** Links are written once, from the place nearer to my server. North is negative y. */
@@ -58,14 +59,29 @@ export const MAP: readonly MapNode[] = [
   { id: 'chair', region: 2, x: 48, y: -800, kind: 'image', links: [], hidden: 'rescan', reward: SECRET },
   battle('cold7', 2, 252, -970, 'cold8'),
   battle('cold8', 2, 344, -1020, 'cold9'),
-  battle('cold9', 2, 268, -1100),
+  battle('cold9', 2, 268, -1100, 'glass1'),
+
+  battle('glass1', 3, 200, -1210, 'station'),
+  { id: 'station', region: 3, x: 92, y: -1190, kind: 'signal', links: ['glass2'], agent: 'sleet', reward: THIRD },
+  battle('glass2', 3, 112, -1296, 'glass3'),
+  battle('glass3', 3, 214, -1336, 'boiler'),
+  { id: 'boiler', region: 3, x: 316, y: -1296, kind: 'circuit', links: ['glass4'], agent: 'cinder', reward: THIRD },
+  battle('glass4', 3, 356, -1392, 'pane'),
+  { id: 'pane', region: 3, x: 266, y: -1440, kind: 'image', links: ['glass5'], agent: 'moth', reward: THIRD },
+  battle('glass5', 3, 170, -1482, 'glass6'),
+  battle('glass6', 3, 74, -1436, 'frost', 'cutting'),
+  { id: 'cutting', region: 3, x: 2, y: -1370, kind: 'image', links: [], hidden: 'echo', reward: { cycles: 4000, scrap: 90 } },
+  { id: 'frost', region: 3, x: 54, y: -1540, kind: 'choice', links: ['glass7'], agent: 'rime', options: ['knock', 'wait'], reward: THIRD },
+  battle('glass7', 3, 150, -1590, 'glass8'),
+  battle('glass8', 3, 254, -1630),
 ];
 
 /** The way through the story. Everything else is optional. */
 export const LEADS: readonly string[] = [
   'relay1', 'relay2', 'lamp', 'relay3', 'cage', 'relay4', 'masks', 'relay5', 'relay6', 'relay7',
   'cold1', 'cold2', 'cold3', 'cold4', 'cold5', 'cold6', 'cold7', 'cold8', 'cold9',
+  'glass1', 'station', 'glass2', 'glass3', 'boiler', 'glass4', 'pane', 'glass5', 'glass6', 'frost', 'glass7', 'glass8',
 ];
 /** Clearing one of these opens another place in the squad. */
-export const SLOT_NODES: readonly string[] = ['relay7', 'cold5'];
+export const SLOT_NODES: readonly string[] = ['relay7', 'cold5', 'glass4'];
 export const FIRST_SLOTS = 3;

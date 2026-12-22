@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { MAP } from '../../src/content/map';
+import { LEADS, MAP } from '../../src/content/map';
 import { nameOf } from '../../src/content/story';
 import { home, openApp, save, shot, spot, still, WON, withSave } from './helpers';
 
@@ -84,7 +84,7 @@ test('the map rests when nothing moves, also with reduced motion', async ({ page
   });
   expect(drawn).toBe(0);
 });
-test('looks right in both regions', async ({ page }, info) => {
+test('looks right in every region', async ({ page }, info) => {
   const cleared = ['home', 'relay1', 'sorting', 'relay2', 'lamp', 'relay3', 'cage', 'relay4', 'stray', 'masks', 'relay5'];
   const zones = Object.fromEntries(cleared.filter((id) => id.startsWith('relay')).map((id, i) => [id, { wins: 1, stars: [true, i % 2 === 0, i % 3 === 0] as [boolean, boolean, boolean], dry: 0 }]));
   await withSave(page, { seen: [...MET, 'practice.vesper', 'practice.hasp', 'practice.murmur'], found: ['tine', 'lintel', 'vesper', 'hasp', 'murmur'], zones, map: { cleared, scanned: cleared, uncovered: [], choices: { stray: 'free' } } });
@@ -98,6 +98,18 @@ test('looks right in both regions', async ({ page }, info) => {
   await still(page);
   await shot(page, info, 'map-region2');
   await expect(page.locator(home)).toContainText('Cold Storage');
+  const all = [...LEADS.slice(0, LEADS.indexOf('glass7')), 'stray'];
+  await withSave(page, { map: { cleared: ['home', ...all], scanned: ['home', ...all], uncovered: ['well'], choices: { stray: 'free' } } });
+  await still(page);
+  await expect(page.locator(home)).toContainText('The Glasshouse');
+  await expect(page.locator(home)).toContainText('1 thing still hidden here');
+  await shot(page, info, 'map-region3');
+  await button(page, 'A strange echo').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-place=cutting]')).toBeVisible();
+  await expect(page.locator(home)).toContainText('The small program sits at the door');
+  await still(page);
+  await shot(page, info, 'map-region3-found');
 });
 test('a place chosen with the keyboard during a scan does not lock the page', async ({ page }) => {
   await withSave(page, START);

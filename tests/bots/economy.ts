@@ -4,14 +4,14 @@ import { AGENT_IDS, FAMILIES, FAMILY_OF, levelCost, levelUp, newGame, rankCost, 
 import { autoEquip, bestModules } from '../../src/economy/auto';
 import { battleFor, startBattle, starsOf } from '../../src/economy/battles';
 import { rewardFor, rollRarity } from '../../src/economy/loot';
-import { clear, lead, nodeOf, scan, winNode } from '../../src/economy/map';
+import { clear, found, lead, nodeOf, scan, winNode } from '../../src/economy/map';
 import { recycle, rollModule, upgradeCost, upgradeModule, whyKeep, moduleOf } from '../../src/economy/modules';
 import { agentPower, squadPower } from '../../src/economy/power';
 import { suggestSquad } from '../../src/economy/squad';
 import type { Family, Result, Save, SetId } from '../../src/economy/types';
 import { createBattle, step } from '../../src/sim/battle';
 import { random } from '../../src/sim/rng';
-import { casual, LAYOUTS_ON } from './players';
+import { casual, layoutsFor } from './players';
 
 /** A guess, not a measurement: 3.3 minutes per battle now, about 4 in later regions, and 1 minute for loot, upgrades and the map. */
 const BATTLE_MINUTES = 3.7;
@@ -27,13 +27,15 @@ export function spend(save: Save): { save: Save; upgrades: number } {
     if (r.ok) s = r.save;
     return r.ok;
   };
-  for (const a of s.found) {
+  // With more agents than places, only those that go to battle grow.
+  const mine = s.found.length > 5 ? s.squad : s.found;
+  for (const a of mine) {
     while (s.fragments[FAMILY_OF[a]] >= (rankCost(s.agents[a].rank) ?? Infinity)) if (apply(rankUp(s, a))) upgrades++;
     const set = (x: Save) => bestModules(x, a).power - agentPower(x, a);
     if (set(s) > 0) apply(autoEquip(s, a));
   }
   for (;;) {
-    const a = [...s.found].sort((x, y) => s.agents[x].level - s.agents[y].level)[0]!;
+    const a = [...mine].sort((x, y) => s.agents[x].level - s.agents[y].level)[0]!;
     if (s.cycles < (levelCost(s.agents[a].level) ?? Infinity)) break;
     apply(levelUp(s, a));
     if (s.agents[a].level === GROWTH.chipLevel && apply(setChip(s, a, a === 'vesper' || a === 'tine' ? 'b' : 'a'))) upgrades++;
@@ -112,7 +114,7 @@ export function playMap(seed: number): Journey {
       const ratio = squadPower(save) / target.power;
       take(startBattle(save, target.id));
       const state = createBattle(battleFor(save, target.id), seed * 131 + battles);
-      const layouts = Object.values(LAYOUTS_ON[target.network.id]!).map((l) => l.filter(([id]) => save.squad.includes(id)));
+      const layouts = layoutsFor(target.network, save.squad);
       const bot = casual(layouts[battles % layouts.length]!);
       while (state.phase === 'playing') step(state, bot(state));
       const won = state.phase as string === 'won';
@@ -137,20 +139,22 @@ export function playMap(seed: number): Journey {
 }
 const summary = (save: Save, battles: number, losses: number, extra: number[], gaps: number[], powerAt: number[]): Journey => ({
   battles, losses, extra, gaps, powerAt, hours: (battles * (BATTLE_MINUTES + BETWEEN_MINUTES)) / 60, power: squadPower(save),
-  level: Math.round(AGENT_IDS.reduce((n, a) => n + save.agents[a].level, 0) / 5), ranks: AGENT_IDS.reduce((n, a) => n + save.agents[a].rank, 0) / 5,
+  level: Math.round(save.squad.reduce((n, a) => n + save.agents[a].level, 0) / save.squad.length), ranks: save.squad.reduce((n, a) => n + save.agents[a].rank, 0) / save.squad.length,
 });
 
+/** The battle before which the sixth place opens. */
+const SIXTH = 20;
 const SETS: SetId[] = ['overflow', 'packetLoss', 'zeroTrust', 'fork', 'handshake', 'coldStart'];
-/** A sketch of the 40 zones of the whole story, to see where these numbers lead. The first 16 are the real ones. */
+/** A sketch of the 40 zones of the whole story, to see where these numbers lead. The first 24 are the real ones. */
 export const STORY: { power: number; drops: Zone['drops'] }[] = Array.from({ length: 40 }, (_, i) => {
   if (ZONES[i]) return ZONES[i]!;
   const last = ZONES.at(-1)!;
   const n = i - ZONES.length + 1;
   const share = Math.min(1, i / 39);
   return {
-    power: Math.round(last.power * (1 + 0.0345 * n)),
+    power: Math.round(last.power * (1 + 0.031 * n)),
     drops: {
-      cycles: Math.round(last.drops.cycles * 1.062 ** n), scrap: Math.round(last.drops.scrap * 1.035 ** n), fragments: { [FAMILIES[i % 5]!]: 6 } as Partial<Record<Family, number>>,
+      cycles: Math.round(last.drops.cycles * 1.062 ** n),  scrap: Math.round(last.drops.scrap * 1.035 ** n), fragments: { [FAMILIES[i % 5]!]: 6 } as Partial<Record<Family, number>>,
       sets: [SETS[i % 6]!, SETS[(i + 2) % 6]!], odds: [Math.round(42 - 24 * share), 37, Math.round(17 + 15 * share), 100 - 37 - Math.round(42 - 24 * share) - Math.round(17 + 15 * share)],
     },
   };
@@ -159,14 +163,20 @@ export const STORY: { power: number; drops: Zone['drops'] }[] = Array.from({ len
 export const winChance = (ratio: number): number => Math.max(0.05, Math.min(0.98, 0.93 + (ratio - 0.95) * 1.1));
 
 export function playStory(seed: number): Journey {
-  // The estimate takes all five along from the start.
-  let save: Save = { ...newGame(seed), found: [...AGENT_IDS], squad: [...AGENT_IDS] };
+  // The estimate takes the first five along from the start. A sixth joins them in region 3.
+  const five = AGENT_IDS.slice(0, 5);
+  let save: Save = { ...newGame(seed), found: five, squad: [...five] };
   const rng = { rng: seed * 7919 };
   const watch = stepWatch(save);
   const extra: number[] = [];
   const powerAt: number[] = [];
   let battles = 0, losses = 0;
   STORY.forEach((zone, i) => {
+    if (i === SIXTH) {
+      const s = structuredClone(save);
+      found(s, 'sleet');
+      save = { ...s, squad: [...five, 'sleet'] };
+    }
     let again = 0, longest = 0;
     for (let won = false; !won && battles < 1500;) {
       const ratio = squadPower(save) / zone.power;

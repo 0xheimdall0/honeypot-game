@@ -34,6 +34,10 @@ export const AGENTS: Record<AgentId, AgentNumbers> = {
   murmur: { cost: 50, hp: 220, damage: 10, every: 0.6, range: 90, recharge: 22 },
   hasp: { cost: 60, hp: 120, damage: 6, every: 0.6, range: 95, recharge: 16 },
   vesper: { cost: 60, hp: 100, damage: 9, every: 0.5, range: 110, recharge: 18 },
+  cinder: { cost: 70, hp: 220, damage: 12, every: 0.5, range: 75, recharge: 18 },
+  sleet: { cost: 60, hp: 100, damage: 6, every: 0.4, range: 105, recharge: 18 },
+  rime: { cost: 60, hp: 110, damage: 8, every: 0.6, range: 105, recharge: 18 },
+  moth: { cost: 60, hp: 100, damage: 5, every: 0.5, range: 110, recharge: 18 },
 };
 
 /** One value per overclock level, 0 to 3. */
@@ -43,6 +47,8 @@ export const POWER = {
   murmurLure: [0.5, 0.4, 0.3, 0.2],
   haspSlow: [0.35, 0.42, 0.5, 0.6],
   vesperRange: [1, 1.15, 1.3, 1.45],
+  /** How much slower each hit of Rime makes an enemy. */
+  rimeChill: [0.1, 0.13, 0.16, 0.2],
 };
 
 export const ABILITY = {
@@ -57,8 +63,24 @@ export const ABILITY = {
   unlockReach: 50,
   sweepRadius: 70,
   sweepSeconds: 6,
+  flareSeconds: 5,
+  /** Per second, like all that lasts. */
+  flareHurt: 26,
+  hailRadius: 60,
+  hailSeconds: 3,
+  hailHurt: 40,
+  freezeRadius: 65,
+  freezeSeconds: 3.2,
+  swarmReach: 50,
+  swarmSeconds: 6,
+  swarmHurt: 34,
+  swarmJump: 90,
 };
 export const HASP_SHIELD = { perSecond: 4, max: 60 };
+/** `max` from Rime alone, `most` together with Hasp. A boss stands still for `boss` of the time. */
+export const CHILL = { max: 0.5, most: 0.7, seconds: 2.5, boss: 1 / 3 };
+export const TRACE = { seconds: 4, perSecond: 9 };
+export const SLEET_TARGETS = 3;
 export const MARK = { bonus: 0.3, shotSeconds: 2 };
 
 interface EnemyNumbers {
@@ -77,6 +99,7 @@ export const ENEMIES: Record<EnemyKind, EnemyNumbers> = {
   ransomware: { hp: 130, speed: 22, damage: 8, core: 3, reward: 12 },
   spyware: { hp: 75, speed: 27, damage: 4, core: 2, reward: 8 },
   bomb: { hp: 90, speed: 22, damage: 5, core: 4, reward: 10 },
+  rootkit: { hp: 95, speed: 23, damage: 14, core: 3, reward: 12 },
   collector: { hp: 1500, speed: 9, damage: 30, core: 20, reward: 60 },
   traffic: { hp: 1, speed: 25, damage: 0, core: 0, reward: 0 },
 };
@@ -99,6 +122,8 @@ export const GROWTH = {
   levelCost: { base: 30, step: 12, curve: 1, steep: 0.24 },
   rankCost: [10, 20, 40, 70],
   chipLevel: 15,
+  /** An agent that is found later starts this many levels below the squad's average. */
+  joinBehind: 3,
   maxBuilds: 5,
 };
 
@@ -152,6 +177,14 @@ export const VARIANT = {
   static: { seconds: 3.5, reach: 70, perSecond: 22 },
   skeleton: { hp: 0.5 },
   bulwark: { share: 0.4, better: 0.7 },
+  kiln: { heat: 4, seconds: 5 / 3 },
+  smoke: { slow: 0.4, seconds: 6, more: 3, heat: 0.4 },
+  squall: { speed: 45 },
+  icicle: { wait: 1.5, reach: 38, damage: 230, hold: 1 },
+  glaze: { seconds: 8, hold: 1.5 },
+  shatter: { least: 35, most: 145 },
+  beacon: { reach: 75, seconds: 6, more: 4 },
+  siphon: { perSecond: 5 },
 };
 /** What threat levels 2 and 3 change, next to level 1. `rarer`: this share of the common modules becomes something better. */
 export const THREAT = [
@@ -170,6 +203,11 @@ export const SET_BONUS = {
   handshake: { stat: 'shield', value: 20 },
   coldStart: { stat: 'hp', value: 15 },
 } as const;
+/** Agents of one family in the same squad, in percent, for each of them. By how many there are. */
+export const FAMILY_BONUS: Record<number, { damage: number; hp: number; recharge: number }> = {
+  2: { damage: 6, hp: 6, recharge: 0 },
+  3: { damage: 15, hp: 15, recharge: 10 },
+};
 /** How much each part counts in the power number. */
 export const POWER_WEIGHTS = { damage: 0.5, hp: 0.35, range: 0.3, recharge: 0.25, shield: 0.08, refund: 0.001, extra: 0.04 };
 
@@ -185,6 +223,14 @@ export const CHIP = {
   guardian: { shield: 2, max: 2, slow: 0.5 },
   spotlight: { bonus: 0.8 },
   lantern: { bonus: 0.5, damage: 0.5 },
+  embers: { seconds: 3, share: 0.6 },
+  hearth: { hold: 1, burn: 0.5 },
+  downpour: { targets: 6, damage: 0.6 },
+  focus: { damage: 2.6 },
+  blackIce: { reach: 45, share: 0.5 },
+  thaw: { perSecond: 6 },
+  gnaw: { most: 3 },
+  glow: { reach: 1.5, trace: 0.5 },
 };
 /** Better abilities at rank 3, new passives at rank 5. */
 export const RANK = {
@@ -203,6 +249,14 @@ export const RANK = {
   droneHp: 0.5,
   lockSeconds: 4,
   markReward: 1,
+  flareSpread: 0.5,
+  hailMore: 2,
+  hitMore: 0.05,
+  hitMost: 10,
+  frozenMore: 0.2,
+  stopSeconds: 1,
+  swarmJumps: 2,
+  traceReach: 40,
 };
 /** Three pieces of a set. */
 export const SET3 = {

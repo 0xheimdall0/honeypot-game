@@ -1,23 +1,34 @@
 import { GROWTH } from '../content/balance';
+import { FIRST_SLOTS, SLOT_NODES } from '../content/map';
 import type { AgentId } from '../sim/types';
 import type { AgentSave, Chip, Family, Reason, Result, Save } from './types';
 
-export const AGENT_IDS: readonly AgentId[] = ['lintel', 'tine', 'murmur', 'hasp', 'vesper'];
+export const AGENT_IDS: readonly AgentId[] = ['lintel', 'tine', 'murmur', 'hasp', 'vesper', 'cinder', 'sleet', 'rime', 'moth'];
 export const FAMILIES: readonly Family[] = ['firewall', 'hunter', 'decoy', 'crypto', 'ghost'];
-export const FAMILY_OF: Record<AgentId, Family> = { lintel: 'firewall', tine: 'hunter', murmur: 'decoy', hasp: 'crypto', vesper: 'ghost' };
-export const SAVE_VERSION = 3;
+export const FAMILY_OF: Record<AgentId, Family> = { lintel: 'firewall', tine: 'hunter', murmur: 'decoy', hasp: 'crypto', vesper: 'ghost', cinder: 'firewall', sleet: 'hunter', rime: 'crypto', moth: 'ghost' };
+export const SAVE_VERSION = 4;
 
-export const newAgent = (): AgentSave => ({ level: 1, rank: 1, chip: null, modules: [null, null, null], builds: [], spentCycles: 0, spentFragments: 0 });
+export const newAgent = (): AgentSave => ({ level: 1, rank: 1, chip: null, modules: [null, null, null], builds: [], spentCycles: 0, spentFragments: 0, joined: { level: 1, rank: 1 } });
 export function newGame(seed: number): Save {
   return {
     version: SAVE_VERSION, rng: seed | 0, cycles: 0, scrap: 0,
     fragments: { firewall: 0, hunter: 0, decoy: 0, crypto: 0, ghost: 0 },
-    agents: { lintel: newAgent(), tine: newAgent(), murmur: newAgent(), hasp: newAgent(), vesper: newAgent() },
+    agents: Object.fromEntries(AGENT_IDS.map((id) => [id, newAgent()])) as Save['agents'],
     modules: [], nextModule: 1, zones: {}, reroll: null, battle: null, seen: [],
     map: { cleared: ['home'], scanned: [], uncovered: [], choices: {} }, found: ['tine', 'lintel'], squad: ['tine', 'lintel'],
     signals: 0, replays: 0, track: null, variants: { owned: [], worn: {}, dry: 0 },
     away: { since: 0 }, run: null, records: {},
   };
+}
+
+/** Where an agent starts that is found now: a little behind the strongest who fit in a squad, so it is useful and there is still something to do. Who is in the squad right now doesn't matter: a squad of one would bring free levels. */
+export function joinAs(save: Save): AgentSave['joined'] {
+  const most = FIRST_SLOTS + SLOT_NODES.filter((id) => save.map.cleared.includes(id)).length;
+  const mean = (of: 'level' | 'rank'): number => {
+    const best = save.found.map((a) => save.agents[a][of]).sort((a, b) => b - a).slice(0, most);
+    return best.reduce((sum, n) => sum + n, 0) / best.length;
+  };
+  return { level: Math.max(1, Math.round(mean('level')) - GROWTH.joinBehind), rank: Math.floor(mean('rank')) };
 }
 
 export const no = (reason: Reason): Result => ({ ok: false, reason });
@@ -58,11 +69,11 @@ export const setChip = (save: Save, agent: AgentId, chip: Chip): Result => edit(
   if (s.agents[agent].level < GROWTH.chipLevel) return 'level';
   s.agents[agent].chip = chip;
 });
-/** Gives back every Cycle and fragment. Modules and saved builds stay. */
+/** Gives back every Cycle and fragment that was spent. Modules and saved builds stay. */
 export const resetAgent = (save: Save, agent: AgentId): Result => edit(save, (s) => {
   const a = s.agents[agent];
   s.cycles += a.spentCycles;
   s.fragments[FAMILY_OF[agent]] += a.spentFragments;
-  Object.assign(a, { level: 1, rank: 1, chip: null, spentCycles: 0, spentFragments: 0 });
-  if (s.track?.kind === 'rank' && s.track.agent === agent && s.fragments[FAMILY_OF[agent]] >= rankCost(1)!) s.track = null;
+  Object.assign(a, { ...a.joined, chip: null, spentCycles: 0, spentFragments: 0 });
+  if (s.track?.kind === 'rank' && s.track.agent === agent && s.fragments[FAMILY_OF[agent]]   >= (rankCost(a.rank) ?? Infinity)) s.track = null;
 });

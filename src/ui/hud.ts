@@ -61,7 +61,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input, onLeave:
   const root = el('div', { class: lesson ? 'hud lesson-hud' : 'hud' },
     el('header', {}, el('div', { class: 'wave' }, wave, ' ', !endless && el('span', { class: 'title quiet', textContent: T.of(state.def.waves.length) })), next, message, el('div', { class: 'ways' }, help, leave)), card,
     el('div', { class: 'row' }, el('div', { class: 'bandwidth' }, el('span', { textContent: T.bandwidth }), bandwidth), boost, pause, speed),
-    el('nav', { class: 'dock' }, ...dials.map((d) => d.button)));
+    el('nav', { class: dials.length > 5 ? 'dock six' : 'dock' }, ...dials.map((d) => d.button)));
 
   const seconds = (until: number): number => Math.ceil((until - state.tick) / TICKS_PER_SECOND);
 
@@ -118,7 +118,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input, onLeave:
         const aimed = input.pointing?.agent === d.id;
         const wait = a ? Math.max(0, a.abilityReadyAt - state.tick) : 0;
         const status = !a ? (state.bandwidth >= AGENTS[d.id].cost ? 'offer' : 'poor') : a.lockedBy ? 'locked' : a.offlineWhy ? 'off' : wait ? 'wait' : 'ready';
-        const label = !a ? T.deploy(AGENTS[d.id].cost)
+        const label = !a ? (dials.length > 5 ? String(AGENTS[d.id].cost) : T.deploy(AGENTS[d.id].cost)) // the word doesn't fit six times
           : a.lockedBy ? T.locked
           : a.offlineWhy === 'down' ? T.down(seconds(a.offlineUntil))
           : a.offlineWhy ? T.moving

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { zoneOf, ZONES } from '../../../src/content/zones';
-import { AGENT_IDS, newGame } from '../../../src/economy/agents';
+import { AGENT_IDS, FAMILY_OF, newGame } from '../../../src/economy/agents';
 import { battleFor, resumeBattle, startBattle, starsOf } from '../../../src/economy/battles';
 import { setSquad, winNode } from '../../../src/economy/map';
 import { squadPower } from '../../../src/economy/power';
@@ -17,6 +17,12 @@ it('the suggestion is always a squad that can be chosen', () => {
 it('suggests who handles what comes', () => {
   expect(suggestSquad(all, zoneOf('relay3'))).toContain('vesper'); // Trojans
   expect(suggestSquad(all, zoneOf('relay4'))).toContain('hasp'); // ransomware
+});
+it('brings a Ghost when there are Rootkits, and somebody new for what is still open', () => {
+  const zone = { ...zoneOf('relay1'), waves: [[{ at: 0, kind: 'rootkit' as const, count: 3, gap: 1, entry: 'in' }, { at: 0, kind: 'worm' as const, count: 9, gap: 1, entry: 'in' }]] };
+  const squad = suggestSquad(all, zone);
+  expect(squad.some((a) => FAMILY_OF[a] === 'ghost')).toBe(true);
+  expect(squad.some((a) => FAMILY_OF[a] === 'hunter')).toBe(true);
 });
 it('only the squad goes to battle, as strong as it has grown', () => {
   const s = structuredClone(all);

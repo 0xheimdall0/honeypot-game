@@ -1,6 +1,6 @@
 import { SIGNALS } from '../content/puzzles';
 import { MENU as G, number } from '../content/growth-text';
-import { afterOf, MAP_TEXT as M, PLACE_TEXT as T, PLACES } from '../content/story';
+import { afterOf, lineOf, MAP_TEXT as M, PLACE_TEXT as T, PLACES } from '../content/story';
 import { AGENT_TEXT } from '../content/text';
 import { clear, isCleared, nodeOf, uncover } from '../economy/map';
 import { practiced } from '../economy/next';
@@ -25,7 +25,7 @@ export const placePage = (menu: Menu, id: string): Screen => () => {
   const node = nodeOf(id)!;
   const { store } = menu;
   const again = isCleared(store.save, id);
-  const line = el('p', { class: 'line', textContent: place.ask ?? place.line });
+  const line = el('p', { class: 'line', textContent: place.ask ?? lineOf(id, store.save.map.choices) });
   const help = el('p', { class: 'quiet', role: 'status' });
   const foot = el('div', { class: 'foot' });
   const bar = (): HTMLElement => topBar(menu, [G.network, homePage(menu, id)]);

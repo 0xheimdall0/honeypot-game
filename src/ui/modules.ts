@@ -8,8 +8,9 @@ import { agentPower, loadout, powerOf } from '../economy/power';
 import type { Module, Rarity, Save, SetId, Slot } from '../economy/types';
 import type { AgentId } from '../sim/types';
 import { el } from './dom';
+import { others } from './roster';
 import { homePage } from './map';
-import { action, confirm, holdButton, mainText, moduleName, page, plain, plug, squad, topBar, trackLink, type Menu, type Screen } from './menu';
+import { action, confirm, holdButton, mainText, moduleName, page, plain, plug, topBar, trackLink, type Menu, type Screen } from './menu';
 
 interface Filter {
   slot: Slot | null;
@@ -123,7 +124,7 @@ export function modulePage(menu: Menu, id: number, back: Screen, agent: AgentId 
             menu.act((s) => recycle(s, [id]));
             menu.go(back);
           })))),
-        squad(menu, who, (a) => { who = a; menu.refresh(); }));
+        others(menu, who, (a) => { who = a; menu.go(self); }, [T.back, self]));
 
     return page('detail', topBar(menu, [T.back, back]),
       el('div', { class: 'scroll' },

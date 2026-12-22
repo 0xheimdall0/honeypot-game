@@ -156,7 +156,8 @@ describe('a save from the published 0.2.0', () => {
   it('keeps everything that was earned', async () => {
     const s = await now();
     expect([old.version, s.version]).toEqual([1, SAVE_VERSION]);
-    for (const key of ['agents', 'modules', 'nextModule', 'zones', 'cycles', 'scrap', 'seen', 'rng'] as const) expect(s[key], key).toEqual(old[key]);
+    for (const key of ['modules', 'nextModule', 'zones', 'cycles', 'scrap', 'seen', 'rng'] as const) expect(s[key], key).toEqual(old[key]);
+    expect(s.agents).toMatchObject(old.agents);
     expect(s.found.length).toBe(5);
     expect([s.squad.length, new Set(s.squad).size]).toEqual([3, 3]);
   });

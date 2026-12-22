@@ -11,7 +11,7 @@ import type { AgentSave, Family, Module, Save } from './types';
 type Data = Record<string, unknown>;
 type Steps = Record<number, (save: Data) => Data>;
 /** `MIGRATIONS[n]` turns a save of version n into version n + 1. */
-export const MIGRATIONS: Steps = { 1: toMap, 2: toReturn };
+export const MIGRATIONS: Steps = { 1: toMap, 2: toReturn, 3: toNetwork };
 
 /** What the zones of 0.2.0 paid, for a battle that was still going on. */
 const OLD_DROPS: Record<string, Partial<Record<Family, number>>> = { relay1: { hunter: 6 }, relay2: { firewall: 6 }, relay3: { ghost: 6 }, relay4: { crypto: 6 }, relay5: { decoy: 6 }, relay6: { hunter: 3, firewall: 3, crypto: 3 } };
@@ -41,6 +41,12 @@ function toReturn(save: Data): Data {
   return { ...save, signals: stars, replays: 0, track: null, variants: { owned: [], worn: {}, dry: 0 }, away: { since: 0 }, run: null, records: {} };
 }
 
+/** 0.5.0 brings agents that join later, and remember how far they had grown then. */
+function toNetwork(save: Data): Data {
+  if (!object(save['agents'])) return save;
+  return { ...save, agents: Object.fromEntries(Object.entries(save['agents']).map(([id, a]) => [id, object(a) ? { ...a, joined: { level: 1, rank: 1 } } : a])) };
+}
+
 export function migrate(data: Data, steps: Steps = MIGRATIONS, target = SAVE_VERSION): Data {
   let save = data;
   for (let v = Number(save['version']); v < target; v++) save = { ...(steps[v]?.(save) ?? save), version: v + 1 };
@@ -52,7 +58,7 @@ const object = (v: unknown): v is Data => typeof v === 'object' && v !== null &&
 const threeSlots = (v: unknown): boolean => Array.isArray(v) && v.length === 3 && v.every((id) => id === null || count(id));
 
 function goodAgent(a: AgentSave): boolean {
-  return object(a) && count(a.level, GROWTH.maxLevel) && a.level >= 1 && count(a.rank, GROWTH.rankCost.length + 1) && a.rank >= 1 && [null, 'a', 'b'].includes(a.chip)
+  return object(a) && count(a.level, GROWTH.maxLevel) && a.level >= 1 && count(a.rank, GROWTH.rankCost.length + 1) && a.rank >= 1 && object(a.joined) && count(a.joined.level, a.level) && a.joined.level >= 1 && count(a.joined.rank, a.rank) && a.joined.rank >= 1 && [null, 'a', 'b'].includes(a.chip)
     && threeSlots(a.modules) && count(a.spentCycles) && count(a.spentFragments) && Array.isArray(a.builds) && a.builds.every((b) => typeof b.name === 'string' && threeSlots(b.modules));
 }
 const goodExtra = (e: Module['extras'][number]): boolean => object(e) && STATS.includes(e.stat) && Number.isFinite(e.value);

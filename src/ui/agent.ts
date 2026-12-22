@@ -13,9 +13,10 @@ import { agentShape, FAMILY, MINE, VOID } from '../render/shapes';
 import type { AgentId } from '../sim/types';
 import { el } from './dom';
 import { homePage } from './map';
-import { action, confirm, glyph, holdButton, page, plain, plug, squad, topBar, trackLink, type Menu, type Screen } from './menu';
+import { action, confirm, glyph, holdButton, page, plain, plug, topBar, trackLink, type Menu, type Screen } from './menu';
 import { moduleList, modulePage } from './modules';
 import { lessonPage } from './practice';
+import { others } from './roster';
 
 /** The agent inside its level ring: 40 ticks, with a long one where the core chip opens. */
 function portrait(save: Save, id: AgentId, burst: boolean): HTMLElement {
@@ -103,10 +104,10 @@ export const agentPage = (menu: Menu, id: AgentId): Screen => {
         open.modules && plain(T.builds, () => menu.go(buildsPage(menu, id))),
         plain(T.about, () => menu.go(lessonPage(menu, id, [words.name, self]))),
         plain(T.reset, () => (own.spentCycles + own.spentFragments === 0 ? menu.say(T.resetNothing)
-          : menu.go(confirm(menu, T.resetTitle(words.name), T.resetText(own.spentCycles, own.spentFragments), T.reset, self, () => { menu.act((s) => resetAgent(s, id)); menu.go(self); }))))),
+          : menu.go(confirm(menu, T.resetTitle(words.name), T.resetText(own.spentCycles, own.spentFragments, own.joined.level), T.reset, self, () => { menu.act((s) => resetAgent(s, id)); menu.go(self); }))))),
       el('div', { class: 'foot' },
         cost === null ? el('p', { class: 'quiet full', textContent: T.levelMax }) : holdButton(T.levelUp(cost), () => menu.act((s) => levelUp(seen(s, 'system.levels'), id))),
-        squad(menu, id, (a) => menu.go(agentPage(menu, a)))));
+        others(menu, id, (a) => menu.go(agentPage(menu, a)), [words.name, self])));
     view.style.setProperty('--family', FAMILY[id]);
     view.style.setProperty('--on-family', VOID);
     return view;

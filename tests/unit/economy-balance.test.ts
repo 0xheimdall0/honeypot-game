@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AWAY, INTERCEPT } from '../../src/content/balance';
 import { VARIANTS } from '../../src/content/variants';
+import { ZONES } from '../../src/content/zones';
 import { playRun } from '../bots/runs';
 import { AGENT_IDS } from '../../src/economy/agents';
 import type { SetId } from '../../src/economy/types';
@@ -31,9 +32,11 @@ it('the first rank 5 takes 20 to 25 wins in one zone', () => {
 });
 it('the whole map, with real battles, can be finished without long waits', () => {
   const run = playMap(1);
-  expect(run.extra).toHaveLength(16);
-  expect(Math.max(...run.extra)).toBeLessThanOrEqual(2);
-  expect(run.battles).toBeLessThanOrEqual(45);
+  expect(run.extra).toHaveLength(ZONES.length);
+  expect(Math.max(...run.extra.slice(0, 16))).toBeLessThanOrEqual(2);
+  expect(Math.max(...run.extra)).toBeLessThanOrEqual(4);
+  expect(run.battles).toBeLessThanOrEqual(70);
+  expect(run.losses).toBeLessThanOrEqual(10);
   // Another side of an agent: 20% each time, or for certain on the last of `sure` draws.
   const draws = (1 - 0.8 ** INTERCEPT.sure) / 0.2;
   const battles = (draws * INTERCEPT.cost) / (run.signals! / run.battles);

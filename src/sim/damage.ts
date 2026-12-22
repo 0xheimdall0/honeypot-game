@@ -1,13 +1,14 @@
-import { AGENTS, BATTLE, BOMB, CHIP, COLLECTOR, ENEMIES, MARK, RANK, SET3, TICKS_PER_SECOND } from '../content/balance';
+import { ABILITY, AGENTS, BATTLE, BOMB, CHIP, COLLECTOR, ENEMIES, MARK, RANK, SET3, TICKS_PER_SECOND } from '../content/balance';
 import { distance } from './graph';
 import { hasChip, hasRank, hasSet, loadoutOf } from './loadout';
-import type { AgentState, BattleEvent, BattleState, EnemyState } from './types';
+import type { AgentState, BattleEvent, BattleState, EnemyState, Swarm } from './types';
 
 export const isActive = (a: AgentState): boolean => a.offlineWhy === null && a.lockedBy === 0;
-export const isHidden = (e: EnemyState): boolean => e.kind === 'traffic' || (e.kind === 'trojan' && !e.revealed);
+export const isHidden = (e: EnemyState): boolean => e.kind === 'traffic' || ((e.kind === 'trojan' || e.kind === 'rootkit') && !e.revealed);
 
-export function reveal(e: EnemyState, events: BattleEvent[]): void {
-  if (e.kind !== 'trojan' || e.revealed) return;
+/** A Trojan gives itself away to anyone it meets. A Rootkit is found only by a `ghost`. */
+export function reveal(e: EnemyState, events: BattleEvent[], ghost = false): void {
+  if (e.revealed || !(e.kind === 'trojan' || (e.kind === 'rootkit' && ghost))) return;
   e.revealed = true;
   events.push({ type: 'revealed', enemy: e.id, kind: e.kind, x: e.x, y: e.y });
 }
@@ -15,7 +16,8 @@ export function reveal(e: EnemyState, events: BattleEvent[]): void {
 export function hitEnemy(state: BattleState, e: EnemyState, amount: number, events: BattleEvent[]): void {
   if (e.kind === 'traffic' || e.hp <= 0) return;
   const marked = e.markedUntil > state.tick;
-  e.hp -= amount * (marked ? 1 + (e.mark ?? MARK.bonus) : 1);
+  const cold = (e.frozen ?? 0) > state.tick && hasRank(state, 'rime', RANK.ability) && state.agents.some((a) => a.id === 'rime');
+  e.hp -= amount * (marked ? 1 + (e.mark ?? MARK.bonus) : 1) * (cold ? 1 + RANK.frozenMore : 1);
   if (e.hp > 0) return;
   state.stats.kills++;
   state.bandwidth += ENEMIES[e.kind].reward;
@@ -24,6 +26,7 @@ export function hitEnemy(state: BattleState, e: EnemyState, amount: number, even
   const locked = state.agents.find((a) => a.lockedBy === e.id);
   if (locked) free(state, locked, events);
   if (e.loot) state.bandwidth += e.loot;
+  if (e.swarm && e.swarm.until > state.tick) jump(state, e, e.swarm, events);
   events.push({ type: 'killed', enemy: e.id, kind: e.kind, x: e.x, y: e.y });
   for (const c of state.enemies) {
     if (c.kind !== 'collector' || c === e || c.hp <= 0 || distance(c.x, c.y, e.x, e.y) > COLLECTOR.reach) continue;
@@ -33,6 +36,17 @@ export function hitEnemy(state: BattleState, e: EnemyState, amount: number, even
     events.push({ type: 'collected', x: e.x, y: e.y, toX: c.x, toY: c.y });
   }
   if (e.kind === 'bomb') explode(state, e, events);
+}
+
+/** The swarm goes on to whoever is nearest. */
+function jump(state: BattleState, from: EnemyState, swarm: Swarm, events: BattleEvent[]): void {
+  const next = state.enemies.filter((o) => o.kind !== 'traffic' && o.hp > 0 && !o.swarm && distance(o.x, o.y, from.x, from.y) <= ABILITY.swarmJump)
+    .sort((a, b) => distance(a.x, a.y, from.x, from.y) - distance(b.x, b.y, from.x, from.y));
+  for (const o of next.slice(0, swarm.jumps)) {
+    o.swarm = { ...swarm };
+    reveal(o, events, true);
+    events.push({ type: 'jumped', x: from.x, y: from.y, toX: o.x, toY: o.y });
+  }
 }
 
 /** How much tougher an enemy is than its numbers, from its wave and its zone. */

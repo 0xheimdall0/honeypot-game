@@ -1,4 +1,4 @@
-import { BATTLE, BOMB, BOTNET_CUT, CHIP, ENEMIES, POWER, RANK, SET3, SPYWARE, TICKS_PER_SECOND, WORM } from '../content/balance';
+import { BATTLE, BOMB, BOTNET_CUT, CHILL, CHIP, ENEMIES, POWER, RANK, SET3, SPYWARE, TICKS_PER_SECOND, VARIANT, WORM } from '../content/balance';
 import { agentDamage, rangeOf } from './agents';
 import { explode, hitAgent, hitEnemy, isActive, mark, reveal, scaleOf } from './damage';
 import { distance, graphOf, isSealed, otherEnd, type Routes } from './graph';
@@ -16,6 +16,8 @@ export function spawn(state: BattleState, kind: EnemyKind, entry: string): Enemy
   return e;
 }
 
+/** What a copy doesn't take over. */
+const FRESH = { swarm: undefined, traces: undefined, ember: undefined, hits: 0 };
 const isCut = (state: BattleState, e: EnemyState): boolean => e.kind === 'drone' && state.cutWaves.includes(e.wave);
 const damageOf = (state: BattleState, e: EnemyState): number => ENEMIES[e.kind].damage * (isCut(state, e) ? BOTNET_CUT : 1) * (state.def.tough ?? 1);
 /** How much Hasp slows an enemy at a point. */
@@ -23,7 +25,17 @@ export function slowAt(state: BattleState, hasp: AgentState | undefined, x: numb
   if (!hasp || distance(hasp.x, hasp.y, x, y) > rangeOf(state, hasp)) return 0;
   return POWER.haspSlow[hasp.overclock]! * (hasChip(state, 'hasp', 'b') ? CHIP.guardian.slow : 1) + (hasChip(state, 'hasp', 'a') ? CHIP.deepFreeze.slow : 0);
 }
+/** Hasp's slowing and Rime's chill add up, but only so far. */
+function slowed(state: BattleState, hasp: AgentState | undefined, e: EnemyState): number {
+  const own = slowAt(state, hasp, e.x, e.y);
+  const chill = e.chill && e.chill.until > state.tick ? e.chill.share : 0;
+  return chill ? Math.min(Math.max(CHILL.most, own), own + chill) : own;
+}
+const inSmoke = (state: BattleState, cable: number): boolean => state.burns?.some((b) => b.smoke && b.cable === cable && b.until > state.tick) ?? false;
+/** How many enemies an agent keeps at its socket. */
 function holdOf(state: BattleState, a: AgentState): number {
+  if (a.id === 'cinder') return hasChip(state, 'cinder', 'b') ? CHIP.hearth.hold : 0;
+  if (a.id !== 'lintel') return 0;
   if (hasChip(state, 'lintel', 'b')) return CHIP.threshold.hold;
   return POWER.lintelHold[a.overclock]! * (hasChip(state, 'lintel', 'a') ? CHIP.keystone.hold : 1);
 }
@@ -65,12 +77,12 @@ function arrive(state: BattleState, e: EnemyState, events: BattleEvent[]): void 
     if (hasSet(state, a.id, 'zeroTrust')) mark(state, e, state.tick + SET3.zeroTrust.seconds * TICKS_PER_SECOND);
     if (a.id === 'murmur' && e.kind === 'drone' && hasRank(state, 'murmur', RANK.passive)) e.hp *= RANK.droneHp;
   }
-  if (e.kind === 'ransomware' && !e.spent && a.lockedBy === 0) {
+  if (e.kind === 'ransomware' && !e.spent && a.lockedBy === 0 && !inSmoke(state, e.cable)) {
     a.lockedBy = e.id;
     e.mode = 'attached';
     state.stats.locks = (state.stats.locks ?? 0) + 1;
     events.push({ type: 'locked', agent: a.id });
-  } else if (a.id === 'lintel' && e.kind !== 'collector' && a.lockedBy === 0 && heldBy(state, a) < holdOf(state, a)) {
+  } else if (e.kind !== 'collector' && a.lockedBy === 0 && heldBy(state, a) < holdOf(state, a)) {
     e.mode = 'held';
   } else {
     hitAgent(state, a, damageOf(state, e), events);
@@ -82,18 +94,19 @@ const heldBy = (state: BattleState, a: AgentState): number => state.enemies.filt
 export function stepEnemies(state: BattleState, routes: Routes, turned: boolean, events: BattleEvent[]): void {
   const graph = graphOf(state.def.network);
   const hasp = state.agents.find((a) => a.id === 'hasp' && isActive(a));
+  const noCopies = hasRank(state, 'cinder', RANK.passive);
   let worms = state.enemies.filter((e) => e.kind === 'worm').length;
   const copies: EnemyState[] = [];
 
   for (const e of state.enemies) {
     if (e.hp <= 0) continue; // destroyed earlier in this tick
     e.age++;
-    if (e.kind === 'worm' && e.mode !== 'held' && e.age > WORM.copyAfter * TICKS_PER_SECOND) {
+    if (e.kind === 'worm' && e.mode !== 'held' && !(noCopies && (e.burning ?? 0) > state.tick) && !(e.mode === 'move' && inSmoke(state, e.cable)) && e.age > WORM.copyAfter * TICKS_PER_SECOND) {
       e.age = 0;
       if (worms < BATTLE.maxWorms) {
         worms++;
         state.stats.wormCopies++;
-        copies.push({ ...e, id: state.nextId++, hp: ENEMIES.worm.hp * WORM.copyHp * scaleOf(state, e), pos: Math.max(0, e.pos - 8), lane: random(state) * 2 - 1, markedUntil: 0 });
+        copies.push({ ...e, id: state.nextId++, hp: ENEMIES.worm.hp * WORM.copyHp * scaleOf(state, e), ...FRESH, pos: Math.max(0, e.pos - 8), lane: random(state) * 2 - 1, markedUntil: 0 });
         events.push({ type: 'copied', enemy: e.id, kind: e.kind, x: e.x, y: e.y });
       }
     }
@@ -111,13 +124,13 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
 
     if (e.mode === 'attached') {
       const agent = state.agents.find((a) => a.lockedBy === e.id);
-      if (agent && e.age % TICKS_PER_SECOND === 0) hitAgent(state, agent, damageOf(state, e), events);
+      if (agent && (e.frozen ?? 0) <= state.tick && e.age % TICKS_PER_SECOND === 0) hitAgent(state, agent, damageOf(state, e), events);
       continue;
     }
     if (e.mode === 'held') {
-      const lintel = state.agents.find((a) => a.id === 'lintel' && a.node === e.from && isActive(a));
-      if (lintel) {
-        if (e.age % TICKS_PER_SECOND === 0) hitAgent(state, lintel, damageOf(state, e), events);
+      const holder = state.agents.find((a) => a.node === e.from && isActive(a) && holdOf(state, a) > 0);
+      if (holder) {
+        if ((e.frozen ?? 0) <= state.tick && e.age % TICKS_PER_SECOND === 0) hitAgent(state, holder, damageOf(state, e), events);
         continue;
       }
       e.mode = 'node';
@@ -142,9 +155,11 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
       [e.from, e.to] = [e.to, e.from];
       e.pos = length - e.pos;
     }
+    if ((e.frozen ?? 0) > state.tick) continue;
 
     let speed = ENEMIES[e.kind].speed * (isCut(state, e) ? BOTNET_CUT : 1) * (state.def.speed ?? 1);
-    if (e.kind !== 'traffic') speed *= 1 - slowAt(state, hasp, e.x, e.y);
+    if (e.kind !== 'traffic') speed *= 1 - slowed(state, hasp, e);
+    if (inSmoke(state, e.cable) && e.kind !== 'traffic') speed *= 1 - VARIANT.smoke.slow;
     if (seal?.slow && e.kind !== 'traffic') speed *= 1 - seal.slow;
     e.pos += speed / TICKS_PER_SECOND;
     if (e.pos >= length) arrive(state, e, events);

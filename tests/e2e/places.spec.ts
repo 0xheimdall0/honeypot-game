@@ -8,8 +8,8 @@ import { save, shot, spot, still, withSave } from './helpers';
 
 /** Everything is open up to region 2, and these places are the only ones left. */
 const only = (...open: string[]) => {
-  const cleared = MAP.map((n) => n.id).filter((id) => !open.includes(id) && !['six', 'chair', 'well'].includes(id));
-  return { map: { cleared, scanned: cleared, uncovered: open.filter((id) => ['chair', 'well', 'six'].includes(id)), choices: {} } };
+  const cleared = MAP.map((n) => n.id).filter((id) => !open.includes(id) && !['six', 'chair', 'well', 'cutting'].includes(id));
+  return { map: { cleared, scanned: cleared, uncovered: open.filter((id) => ['chair', 'well', 'six', 'cutting'].includes(id)), choices: {} } };
 };
 const enter = async (page: Page, id: string, patch = {}) => {
   await withSave(page, { ...only(id), ...patch });
@@ -71,7 +71,10 @@ for (const id of Object.keys(IMAGES)) {
     await expect(page.getByText(afterOf(id, undefined))).toBeVisible();
     expect((await save(page)).map.cleared).toContain(id);
     await page.waitForTimeout(500);
+    await fits(page);
     await shot(page, info, `${id}-done`);
+    const agent = MAP.find((n) => n.id === id)!.agent;
+    if (agent) return expect((await save(page)).found).toContain(agent);
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.locator('.home')).toBeVisible();
   });
@@ -89,7 +92,8 @@ for (const [id, { rows }] of Object.entries(CIRCUITS)) {
       for (let n = 0; n < need && !(await page.locator('.done').count()); n++) await pieces.nth(i).click();
     }
     await expect(page.getByText(afterOf(id, undefined))).toBeVisible();
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(500);
+    await fits(page);
     await shot(page, info, `${id}-done`);
   });
 }
@@ -137,7 +141,7 @@ test('the receiver can be visited again, and has more to say', async ({ page }, 
   await expect(page.getByRole('button', { name: `Look into ${nameOf('six')}` })).toBeVisible();
 });
 test('a decision is kept, and says what came of it', async ({ page }, info) => {
-  for (const id of ['stray', 'six', 'sleeper']) {
+  for (const id of ['stray', 'six', 'sleeper', 'frost', 'station']) {
     await enter(page, id);
     await fits(page);
     await shot(page, info, `figure-${id}`);

@@ -30,6 +30,28 @@ It is not evil and not a villain. It is lonely by design, and it does not know t
 | 4 Undertow | everything drains towards one place | The attacks are invited. The routes always lead to whoever is home. Ines Varga's notes |
 | 5 The Keeper's Room | one warm light in the dark | The truth, and the choice |
 
+### Region 3 in detail: The Glasshouse
+
+The caretaker builds copies of my server from memory, and practises being visited. Each one is closer than the last. It is embarrassed about it, not sinister.
+
+| Place | What it gives | Ties to |
+|---|---|---|
+| `glass1` Front Room, `glass2` Second Front Room | My own server, mirrored and slightly wrong. The network is Old Mail Relay the other way round | region 1 |
+| `station` Weather Station (signal) | **Sleet**. The snow promised eleven years ago | `receiver` |
+| `glass3` Potting Shed | The copies are grown one after another, each more like mine | |
+| `boiler` Boiler Room (circuit) | **Cinder** knows a room it has never been in | the agents come from defenders |
+| `glass4` Long Table | Somebody lays the table every evening | `chair` |
+| `pane` Broken Pane (image) | **Moth** remembers the lamp on the other side | the agents, `chair` |
+| `glass5` Relay 7, Again | The word with one more letter: `tay` | `relay7` |
+| `glass6` Rehearsal Room | Eleven recorded steps that come in and never leave. One for each year | |
+| `frost` Frosted Door (choice) | **Rime**. "Not ready", written so that I can read it. It hides what it was building | |
+| `glass7` Winter Garden | Ice flowers that turn to the visitor | |
+| `glass8` The Best Copy | It has a scratch I made yesterday. It is watching now, and it looks closely | the empty folder with today's date |
+| `cutting` The First Copy (image, hidden, by its echo) | The oldest copy belongs to the sixth defender | the six folders |
+
+`stray` is remembered at `cutting`: its key opens that door. Freed, it waits there for me. Kept, that is the way it was always facing. Never met: the door stands open, so nothing is lost.
+Rootkits fit the region: something that hides under a surface that looks right.
+
 ### The end (region 5)
 
 The last battle is not against the caretaker. It opens every door at once, because the player has reached it and it thinks they will leave now. After it, one choice:

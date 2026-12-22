@@ -4,7 +4,7 @@ export const VOID = '#03070b';
 export const MINE = '#d3e9f7';
 export const QUIET = '#8ba3b3';
 export const THREAT = '#ff4f5e';
-export const FAMILY: Record<AgentId, string> = { lintel: '#ffb454', tine: '#dbe96a', murmur: '#b9a2ff', hasp: '#58d6bd', vesper: '#6fa8ff' };
+export const FAMILY: Record<AgentId, string> = { lintel: '#ffb454', tine: '#dbe96a', murmur: '#b9a2ff', hasp: '#58d6bd', vesper: '#6fa8ff', cinder: '#ffb454', sleet: '#dbe96a', rime: '#58d6bd', moth: '#6fa8ff' };
 
 /** What each rank adds to an agent. The first entry is rank 2. */
 const GROWN: Record<AgentId, (fill: string, line: (w: number) => string) => [string, string, string, string]> = {
@@ -43,6 +43,34 @@ const GROWN: Record<AgentId, (fill: string, line: (w: number) => string) => [str
     `<path d="M-2 -24A24 24 0 0 0 -2 24" ${line(1.8)}/>`,
     `<path d="M18 0H24M12 7H20" ${line(2.2)}/><circle cx="16" cy="15" r="2" ${fill}/>`,
   ],
+  // The fire grows: sparks, a stand, more flames, a ring of heat.
+  cinder: (_, line) => [
+    `<path d="M-18 -8V-13M18 -8V-13" ${line(2.2)}/>`,
+    `<path d="M-10 22H10" ${line(2.5)}/>`,
+    `<path d="M-18 -18V-21M18 -18V-21M0 -23V-26" ${line(2.4)}/>`,
+    `<path d="M-23 4V14L-15 22M23 4V14L15 22" ${line(2.2)}/>`,
+  ],
+  // It rains harder.
+  sleet: (_, line) => [
+    `<path d="M22 -6L18 5" ${line(2.4)}/>`,
+    `<path d="M-22 6L-18 -5" ${line(2.4)}/>`,
+    `<path d="M-15 24H-5M3 24H13" ${line(2.2)}/>`,
+    `<path d="M-20 -23H20" ${line(2.6)}/>`,
+  ],
+  // The crystal grows from its tips.
+  rime: (_, line) => [
+    `<circle cx="0" cy="0" r="8.5" ${line(1.8)}/>`,
+    `<path d="M-5 -23L0 -26L5 -23M-5 23L0 26L5 23" ${line(2.2)}/>`,
+    `<path d="M17 -16L23 -13V-7M-17 -16L-23 -13V-7M17 16L23 13V7M-17 16L-23 13V7" ${line(2.2)}/>`,
+    `<path d="M-11 0H-19M11 0H19" ${line(2.6)}/>`,
+  ],
+  // Eyes on the wings, longer feelers, a tail, dust.
+  moth: (fill, line) => [
+    `<circle cx="-11" cy="-5" r="2.6" fill="${VOID}"/><circle cx="11" cy="-5" r="2.6" fill="${VOID}"/>`,
+    `<path d="M-7 -21L-12 -24M7 -21L12 -24" ${line(2)}/>`,
+    `<path d="M-4 19L-7 25M4 19L7 25" ${line(2.2)}/>`,
+    `<path d="M-24 -14V-8M24 -14V-8" ${line(2.2)}/><circle cx="-18" cy="17" r="1.8" ${fill}/><circle cx="18" cy="17" r="1.8" ${fill}/>`,
+  ],
 };
 
 /** The other sides. Each has its own outline, in the color of its family. */
@@ -56,6 +84,14 @@ const SIDES: Record<VariantId, (fill: string, line: (w: number) => string) => st
   chorus: (fill, line) => `<circle cx="-9" cy="-3" r="9" ${fill}/><circle cx="9" cy="-3" r="9" ${line(3)}/><path d="M-17 13Q0 23 17 13" ${line(3)}/>`,
   static: (fill, line) => `<path d="M-16 -8A18 18 0 0 1 8 -16M16 8A18 18 0 0 1 -8 16" ${line(3)}/><path d="M4 -13L-9 3H-1L-4 13L9 -3H1Z" ${fill}/>`,
   skeleton: (fill, line) => `<circle cx="0" cy="-10" r="8" ${line(4.5)}/><path d="M-2.5 -2H2.5V20H-2.5ZM2.5 8H10V12H2.5ZM2.5 15H8V19H2.5Z" ${fill}/>`,
+  kiln: (fill, line) => `<path d="M-15 19V-4A15 15 0 0 1 15 -4V19Z" ${line(4)}/><path d="M-6 17Q-10 6 0 -6Q10 6 6 17Z" ${fill}/>`,
+  smoke: (fill, line) => `<path d="M-15 19H15V13H-15Z" ${fill}/><path d="M-9 9Q-16 2 -9 -5T-9 -19M0 9Q-7 2 0 -5T0 -19M9 9Q2 2 9 -5T9 -19" ${line(3.4)}/>`,
+  squall: (fill, line) => `<path d="M-19 -9H8A6 6 0 1 0 3 -16M-19 1H13A6 6 0 1 1 8 8" ${line(3.6)}/><path d="M-14 8L-10 8L-13 19L-17 19ZM-4 9L0 9L-3 20L-7 20Z" ${fill}/>`,
+  icicle: (fill) => `<path d="M-17 -19H17V-12H10L0 21L-10 -12H-17Z" ${fill}/>`,
+  glaze: (_, line) => `<path d="M-20 13L-8 -13H20L8 13Z" ${line(3.6)}/><path d="M-6 5L1 -6M4 5L11 -6" ${line(3)}/>`,
+  shatter: (fill) => `<path d="M-2 -20L4 -4L-7 -1L-3 20L-18 6L-15 -11Z" ${fill}/><path d="M6 -18L18 -7L9 -3ZM10 2L18 0L13 16L1 19Z" ${fill}/>`,
+  beacon: (fill, line) => `<path d="M-5 -6H5L9 20H-9Z" ${fill}/><circle cx="0" cy="-13" r="4.5" ${fill}/><path d="M-9 -13L-20 -18M-9 -10L-20 -6M9 -13L20 -18M9 -10L20 -6" ${line(3)}/>`,
+  siphon: (fill, line) => `<path d="M-17 -19H17L4 -2V8H-4V-2Z" ${fill}/><circle cx="0" cy="16" r="3.5" ${line(2.6)}/>`,
   bulwark: (fill, line) => `<path d="M0 -19L17 -12V4L0 19L-17 4V-12Z" ${line(4)}/><path d="M-5 -6H5V3L0 8L-5 3Z" ${fill}/>`,
 };
 /** Ranks of a variant: a mark at each corner, so its outline stays its own. */
@@ -73,6 +109,10 @@ export function agentShape(id: AgentId, rank = 1, variant?: VariantId): string {
     murmur: `<circle cx="0" cy="-8" r="9.5" ${fill}/><circle cx="-10" cy="9" r="8" ${line(3)}/><circle cx="10" cy="9" r="8" ${line(3)}/>`,
     hasp: `<path d="M6 -17H-17V6H-9V-9H6Z" ${fill}/><path d="M-6 17H17V-6H9V9H-6Z" ${fill}/><rect x="-3.5" y="-3.5" width="7" height="7" ${fill}/>`,
     vesper: `<path d="M4 -19A19 19 0 1 0 4 19A23 23 0 0 1 4 -19Z" ${fill}/><path d="M2 -7H12" ${line(3)}/><path d="M2 0H18" ${line(3)}/><path d="M2 7H12" ${line(3)}/>`,
+    cinder: `<path d="M-19 5H19L12 19H-12Z" ${fill}/><path d="M-12 2Q-17 -5 -9 -13Q-8 -5 -4 -7Q-5 -14 1 -21Q3 -13 7 -10Q10 -12 10 -15Q17 -6 12 2Z" ${fill}/>`,
+    sleet: `<path d="M-13 -19H-6L-13 2H-20ZM2 -11H9L-1 18H-8ZM14 -19H20L14 0H8ZM15 6H20L16 19H11Z" ${fill}/>`,
+    rime: `<path d="M0 -20V20M-17.3 -10L17.3 10M-17.3 10L17.3 -10" ${line(4.5)}/><path d="M-6 -17L0 -11L6 -17M-6 17L0 11L6 17" ${line(2.8)}/>`,
+    moth: `<path d="M-3 -9L-20 -17L-17 4L-10 5L-13 15L-3 9ZM3 -9L20 -17L17 4L10 5L13 15L3 9Z" ${fill}/><path d="M0 -12V16" ${line(3.4)}/><path d="M-1 -13L-7 -21M1 -13L7 -21" ${line(2)}/>`,
   }[id];
   return base + GROWN[id](fill, line).slice(0, rank - 1).join('');
 }
@@ -90,6 +130,7 @@ export function enemyShape(kind: EnemyKind): string {
     spyware: `<path d="M-13 0Q0 -13 13 0Q0 13 -13 0Z" ${hollow} stroke-width="2.5"/><circle cx="0" cy="0" r="4" ${fill}/>`,
     bomb: `<circle cx="0" cy="1" r="9" ${fill}/><path d="M0 -8V-13H5" fill="none" stroke="${THREAT}" stroke-width="2.5"/><path d="M-4 1H4M0 -3V5" fill="none" stroke="${VOID}" stroke-width="2.5"/>`,
     collector: `<path d="M-17 -10L-7 -17H7L17 -10V10L7 17H-7L-17 10Z" ${hollow} stroke-width="3"/><path d="M-9 -3H9L5 7H-5Z" ${fill}/>`,
+    rootkit: `<path d="M-11 -8H11M-11 0H11M-11 8H11" ${hollow} stroke-width="3.5"/><path d="M-5 -13V13" ${hollow} stroke-width="3.5"/><circle cx="6" cy="0" r="3.5" ${fill}/>`,
     traffic: `<circle cx="0" cy="0" r="5.5" fill="${VOID}" stroke="${QUIET}" stroke-width="2"/>`,
   }[kind];
 }
