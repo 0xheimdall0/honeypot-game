@@ -123,3 +123,7 @@
 - Fixed after the review: Hasp no longer refills the shield of an agent that is locked. With high levels and a low rank it could refill faster than ransomware drains, and such a battle never ended. Hasp's Unlock and its rank 3 still end locks.
 - Fixed after the review: the last boss takes no aimed ability while it can't be hurt, a short strong mark no longer ends a longer weak one, and range counts for Plumb's power only with Short Line, because it reaches the whole field already.
 - Until the last page was read once, it is the main button on the map, so closing the app early doesn't hide it.
+
+## After 0.7.0
+
+- Fixed: a double tap in a puzzle could zoom the whole app in. Capacitor only stops pinching, so the page itself now forbids zooming, on every screen. The iPhone's own Zoom in Accessibility still works.
