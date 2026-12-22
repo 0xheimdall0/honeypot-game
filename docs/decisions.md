@@ -36,3 +36,12 @@
 - First agents, working names: Lintel (firewall), Tine (hunter), Murmur (decoy), Hasp (crypto), Vesper (ghost).
 - Each rank adds a doorway to Lintel. The other agents will grow in their own way.
 - The first release tag comes only after this branch is merged into `main` and pushed: the release job reads its files from `main`.
+
+## Battle rules added while building M1 (found with the automatic players)
+
+- Ransomware drains the agent it locks. Otherwise it could lock everyone, Hasp included, and the battle would never end.
+- Worms held by Lintel don't copy themselves. Otherwise Lintel made worms worse.
+- Each wave is 9.5% tougher than the one before.
+- The first enemies arrive after 5 seconds, so there is time to place an agent.
+- Orders given while paused happen at once, so the player sees them.
+- Tapping an agent's button, then a target, works like dragging.

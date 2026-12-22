@@ -1,0 +1,379 @@
+import { Application, Container, Graphics, GraphicsContext, Sprite, Texture } from 'pixi.js';
+import { ABILITY, AGENTS, BATTLE, ENEMIES, TICKS_PER_SECOND, WORM } from '../content/balance';
+import { agentAt, cableAt, echoNodeAt } from '../sim/abilities';
+import { rangeOf } from '../sim/agents';
+import { isHidden } from '../sim/damage';
+import { distance, graphOf } from '../sim/graph';
+import type { AgentId, BattleEvent, BattleState, EnemyKind, EnemyState } from '../sim/types';
+import { advanceSweep } from './sweep';
+import { agentShape, enemyShape, FAMILY, MINE, svg, THREAT, VOID } from './shapes';
+
+const TURN = Math.PI * 2;
+const TOP = -Math.PI / 2;
+const FIELD = { width: 384, height: 476, left: -12, top: -16 };
+
+/** What the player is pointing at. Drawn over the field. */
+export type Pointing =
+  | { mode: 'deploy' | 'move'; agent: AgentId; x: number; y: number; node: string | null }
+  | { mode: 'aim'; agent: AgentId; x: number; y: number }
+  | null;
+
+interface Effect {
+  age: number;
+  life: number;
+  draw(g: Graphics, left: number): void;
+}
+interface Token {
+  view: Graphics;
+  kind: EnemyKind;
+  fromX: number;
+  fromY: number;
+  x: number;
+  y: number;
+}
+
+/** The fading light behind the sweep. A little noise hides banding on black. */
+function trailTexture(): Texture {
+  const size = 512;
+  const trail = 1.9;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext('2d')!;
+  const image = context.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = x + 0.5 - size / 2;
+      const dy = y + 0.5 - size / 2;
+      const behind = (TURN - Math.atan2(dy, dx)) % TURN;
+      const reach = Math.max(0, 1 - Math.hypot(dx, dy) / (size / 2));
+      const light = behind < trail ? (1 - behind / trail) ** 2.2 * reach ** 0.6 * 34 : 0;
+      const i = (y * size + x) * 4;
+      image.data[i] = image.data[i + 1] = image.data[i + 2] = 255; // white, tinted by the sprite
+      image.data[i + 3] = light > 0 ? light + Math.random() : 0;
+    }
+  }
+  context.putImageData(image, 0, 0);
+  return Texture.from(canvas);
+}
+
+export type Field = Awaited<ReturnType<typeof createField>>;
+
+export async function createField(host: HTMLElement, reducedMotion: MediaQueryList) {
+  const app = new Application();
+  await app.init({ resizeTo: host, background: VOID, antialias: true, autoDensity: true, resolution: Math.min(window.devicePixelRatio, 3) });
+  host.append(app.canvas);
+
+  const contexts = new Map<EnemyKind, GraphicsContext>();
+  const contextOf = (kind: EnemyKind): GraphicsContext => {
+    if (!contexts.has(kind)) contexts.set(kind, new GraphicsContext().svg(svg(enemyShape(kind))));
+    return contexts.get(kind)!;
+  };
+
+  const world = new Container();
+  const ground = new Graphics();
+  const sweep = new Sprite(trailTexture());
+  sweep.anchor.set(0.5);
+  sweep.tint = MINE;
+  const under = new Graphics();
+  const enemyLayer = new Container();
+  const agentLayer = new Container();
+  const over = new Graphics();
+  world.addChild(ground, sweep, under, enemyLayer, agentLayer, over);
+  app.stage.addChild(world);
+
+  const agentViews = new Map<AgentId, Graphics>();
+  const tokens = new Map<number, Token>();
+  const spare: Graphics[] = [];
+  let effects: Effect[] = [];
+  let state: BattleState | null = null;
+  let lastTick = -1;
+  let angle = 0;
+  let scale = 1;
+  /** Space the controls need above and below the field, in pixels. */
+  let room = { top: 0, bottom: 0 };
+
+  const layout = (): void => {
+    const { width, height } = app.screen;
+    const free = height - room.top - room.bottom;
+    scale = Math.min(width / FIELD.width, free / FIELD.height);
+    world.scale.set(scale);
+    world.position.set((width - FIELD.width * scale) / 2 - FIELD.left * scale, room.top + (free - FIELD.height * scale) / 2 - FIELD.top * scale);
+    if (state) drawGround(state);
+  };
+
+  const drawGround = (s: BattleState): void => {
+    const { nodes, cables, core } = graphOf(s.def.network);
+    const c = nodes.get(core)!;
+    ground.clear();
+    for (let r = 58; r < 640; r += 62) ground.circle(c.x, c.y, r).stroke({ width: 1, color: MINE, alpha: 0.17 * (1 - r / 700) });
+    for (const { a, b } of cables) {
+      const p = nodes.get(a)!;
+      const q = nodes.get(b)!;
+      ground.moveTo(p.x, p.y).lineTo(q.x, q.y).stroke({ width: 1.5, color: MINE, alpha: 0.42 });
+    }
+    for (const n of nodes.values()) {
+      if (n.kind === 'entry') {
+        ground.circle(n.x, n.y, 4).fill(THREAT);
+        // Starting with moveTo keeps the arc from joining the shape before it.
+        ground.moveTo(n.x + Math.cos(0.35) * 13, n.y + Math.sin(0.35) * 13).arc(n.x, n.y, 13, 0.35, Math.PI - 0.35).stroke({ width: 2, color: THREAT });
+      } else if (n.kind === 'relay') {
+        ground.circle(n.x, n.y, 4.5).fill(VOID).stroke({ width: 1.5, color: MINE });
+      } else if (n.kind === 'socket') {
+        ground.circle(n.x, n.y, 18).fill(VOID);
+        for (let i = 0; i < 4; i++) {
+          const a = (i * TURN) / 4 + 0.95;
+          ground.moveTo(n.x + Math.cos(a) * 18, n.y + Math.sin(a) * 18).arc(n.x, n.y, 18, a, a + 1.25).stroke({ width: 1.5, color: MINE });
+        }
+        ground.moveTo(n.x - 5, n.y).lineTo(n.x + 5, n.y).moveTo(n.x, n.y - 5).lineTo(n.x, n.y + 5).stroke({ width: 1.5, color: MINE });
+      }
+    }
+    sweep.position.set(c.x, c.y);
+    sweep.width = sweep.height = 1080;
+  };
+
+  const arc = (g: Graphics, x: number, y: number, r: number, part: number, width: number, color: string, alpha = 1): void => {
+    if (part <= 0) return;
+    if (part >= 1) g.circle(x, y, r);
+    else g.moveTo(x, y - r).arc(x, y, r, TOP, TOP + TURN * part);
+    g.stroke({ width, color, alpha });
+  };
+  const add = (life: number, draw: Effect['draw']): void => void effects.push({ age: 0, life, draw });
+  const ring = (x: number, y: number, from: number, to: number, color: string, life = 0.35, width = 2): void =>
+    add(life, (g, left) => g.circle(x, y, to + (from - to) * left).stroke({ width, color, alpha: left }));
+
+  /** Where an enemy is drawn: beside its cable, or gathered around the agent that holds it. */
+  const placeOf = (e: EnemyState): [number, number] => {
+    const { nodes } = graphOf(state!.def.network);
+    if (e.mode === 'held' || e.mode === 'node') {
+      const a = e.id * 2.4;
+      return [e.x + Math.cos(a) * 27, e.y + Math.sin(a) * 27];
+    }
+    if (e.mode === 'attached') return [e.x, e.y];
+    const p = nodes.get(e.from)!;
+    const q = nodes.get(e.to)!;
+    const length = distance(p.x, p.y, q.x, q.y) || 1;
+    const aside = e.lane * (e.kind === 'drone' ? 8 : 4);
+    return [e.x - ((q.y - p.y) / length) * aside, e.y + ((q.x - p.x) / length) * aside];
+  };
+
+  const drawEnemies = (s: BattleState, blend: number): void => {
+    const alive = new Set<number>();
+    const ticked = s.tick !== lastTick;
+    const { nodes } = graphOf(s.def.network);
+    for (const e of s.enemies) {
+      alive.add(e.id);
+      const kind = isHidden(e) ? 'traffic' : e.kind;
+      let t = tokens.get(e.id);
+      if (!t) {
+        const view = spare.pop() ?? new Graphics();
+        view.context = contextOf(kind);
+        view.visible = true;
+        enemyLayer.addChild(view);
+        const [x, y] = placeOf(e);
+        t = { view, kind, fromX: x, fromY: y, x, y };
+        tokens.set(e.id, t);
+      } else if (ticked) {
+        t.fromX = t.view.x;
+        t.fromY = t.view.y;
+        [t.x, t.y] = placeOf(e);
+      }
+      if (t.kind !== kind) {
+        t.kind = kind;
+        t.view.context = contextOf(kind);
+      }
+      t.view.position.set(t.fromX + (t.x - t.fromX) * blend, t.fromY + (t.y - t.fromY) * blend);
+      const p = nodes.get(e.from)!;
+      const q = nodes.get(e.to)!;
+      t.view.rotation = kind === 'worm' && e.mode === 'move' ? Math.atan2(q.y - p.y, q.x - p.x) : 0;
+      t.view.visible = e.mode !== 'attached';
+      if (e.mode === 'attached') {
+        // A cage around the agent, so the agent stays readable.
+        for (const bar of [-14, 0, 14]) over.moveTo(e.x + bar, e.y - 30).lineTo(e.x + bar, e.y - 22).moveTo(e.x + bar, e.y + 22).lineTo(e.x + bar, e.y + 30);
+        over.rect(e.x - 30, e.y - 30, 60, 60).stroke({ width: 3, color: THREAT });
+      }
+      t.view.alpha = e.kind === 'drone' && s.cutWaves.includes(e.wave) ? 0.5 : 1;
+
+      const { x, y } = t.view;
+      const full = ENEMIES[e.kind].hp * (1 + BATTLE.hpPerWave * e.wave);
+      if (kind !== 'traffic' && kind !== 'drone' && e.hp < full) {
+        const top = e.mode === 'attached' ? y - 40 : y - 18;
+        over.rect(x - 10, top, 20, 2.5).fill({ color: THREAT, alpha: 0.3 }).rect(x - 10, top, (20 * e.hp) / full, 2.5).fill(THREAT);
+      }
+      if (e.markedUntil > s.tick) for (const side of [-1, 1]) over.moveTo(x + side * 11, y - 11).lineTo(x + side * 15, y - 11).lineTo(x + side * 15, y + 11).lineTo(x + side * 11, y + 11).stroke({ width: 1.5, color: FAMILY.vesper });
+      // A closing ring warns that a worm is about to copy itself.
+      const copying = (e.age / TICKS_PER_SECOND - WORM.copyAfter + 3) / 3;
+      if (kind === 'worm' && e.mode !== 'held' && copying > 0) arc(over, x, y, 17, copying, 1.5, THREAT, 0.8);
+    }
+    for (const [id, t] of tokens) {
+      if (alive.has(id)) continue;
+      t.view.visible = false;
+      enemyLayer.removeChild(t.view);
+      spare.push(t.view);
+      tokens.delete(id);
+    }
+    lastTick = s.tick;
+  };
+
+  const drawAgents = (s: BattleState, selected: AgentId | null): void => {
+    for (const a of s.agents) {
+      let view = agentViews.get(a.id);
+      if (!view) {
+        view = new Graphics().svg(svg(agentShape(a.id)));
+        view.scale.set(0.85);
+        view.position.set(a.x, a.y);
+        agentLayer.addChild(view);
+        agentViews.set(a.id, view);
+      }
+      view.position.set(view.x + (a.x - view.x) * 0.25, view.y + (a.y - view.y) * 0.25);
+      const color = FAMILY[a.id];
+      const off = a.offlineWhy !== null;
+      view.alpha = off ? 0.3 : a.lockedBy ? 0.45 : 1;
+      under.circle(a.x, a.y, 26).fill(VOID);
+      if (off) {
+        const total = (a.offlineWhy === 'down' ? BATTLE.rebootSeconds : BATTLE.rerouteOffline) * TICKS_PER_SECOND;
+        arc(under, a.x, a.y, 26, 1 - (a.offlineUntil - s.tick) / total, 2.5, color, 0.4);
+      } else {
+        arc(under, a.x, a.y, 26, 1, 2.5, color, 0.22);
+        arc(under, a.x, a.y, 26, a.hp / AGENTS[a.id].hp, 2.5, color);
+        arc(under, a.x, a.y, 30.5, a.shield / ABILITY.unlockShield, 2, FAMILY.hasp);
+      }
+      for (let i = 0; i < a.overclock; i++) over.rect(a.x - a.overclock * 5 + i * 10 + 2, a.y + 32, 6, 6).fill(color);
+      if (a.id === selected) under.circle(a.x, a.y, rangeOf(a)).fill({ color, alpha: 0.05 }).stroke({ width: 1, color, alpha: 0.5 });
+    }
+  };
+
+  const drawCore = (s: BattleState): void => {
+    const c = graphOf(s.def.network).nodes.get(graphOf(s.def.network).core)!;
+    under.circle(c.x, c.y, 22).fill(VOID).stroke({ width: 2, color: MINE }).circle(c.x, c.y, 7).fill(MINE);
+    arc(under, c.x, c.y, 28, 1, 4, MINE, 0.15);
+    arc(under, c.x, c.y, 28, s.core / BATTLE.core, 4, MINE);
+  };
+
+  const drawAbilities = (s: BattleState): void => {
+    const { nodes, cables } = graphOf(s.def.network);
+    for (const seal of s.seals) {
+      const p = nodes.get(cables[seal.cable]!.a)!;
+      const q = nodes.get(cables[seal.cable]!.b)!;
+      const left = (seal.until - s.tick) / (ABILITY.sealSeconds * TICKS_PER_SECOND);
+      under.moveTo(p.x, p.y).lineTo(q.x, q.y).stroke({ width: 7, color: FAMILY.lintel, alpha: 0.25 + 0.45 * left });
+    }
+    if (s.echo) {
+      const n = nodes.get(s.echo.node)!;
+      const left = (s.echo.until - s.tick) / (ABILITY.echoSeconds * TICKS_PER_SECOND);
+      arc(over, n.x, n.y, 36, left, 3, FAMILY.murmur);
+      over.circle(n.x, n.y, 41).stroke({ width: 1, color: FAMILY.murmur, alpha: 0.6 });
+    }
+  };
+
+  const drawPointing = (s: BattleState, p: Pointing): void => {
+    if (!p) return;
+    const color = FAMILY[p.agent];
+    const { nodes, cables } = graphOf(s.def.network);
+    if (p.mode !== 'aim') {
+      for (const n of nodes.values()) if (n.kind === 'socket' && !s.agents.some((a) => a.node === n.id)) over.circle(n.x, n.y, 23).stroke({ width: 2, color, alpha: n.id === p.node ? 1 : 0.45 });
+      const n = p.node ? nodes.get(p.node)! : p;
+      over.circle(n.x, n.y, AGENTS[p.agent].range).fill({ color, alpha: 0.07 }).stroke({ width: 1.5, color, alpha: p.node ? 0.7 : 0.25 });
+      over.circle(n.x, n.y, 8).fill(color);
+      return;
+    }
+    const agent = s.agents.find((a) => a.id === p.agent);
+    if (!agent) return;
+    over.circle(p.x, p.y, 5).fill(color);
+    if (p.agent === 'tine') {
+      const d = distance(agent.x, agent.y, p.x, p.y) || 1;
+      const ux = (p.x - agent.x) / d;
+      const uy = (p.y - agent.y) / d;
+      const w = ABILITY.lanceHalfWidth;
+      const ex = agent.x + ux * ABILITY.lanceLength;
+      const ey = agent.y + uy * ABILITY.lanceLength;
+      over.poly([agent.x - uy * w, agent.y + ux * w, ex - uy * w, ey + ux * w, ex + uy * w, ey - ux * w, agent.x + uy * w, agent.y - ux * w]).fill({ color, alpha: 0.16 });
+      over.moveTo(agent.x, agent.y).lineTo(ex, ey).stroke({ width: 1.5, color, alpha: 0.8 });
+    } else if (p.agent === 'vesper') {
+      over.circle(p.x, p.y, ABILITY.sweepRadius).fill({ color, alpha: 0.13 }).stroke({ width: 2, color });
+    } else if (p.agent === 'lintel') {
+      const cable = cableAt(s, p.x, p.y);
+      if (cable === undefined) return;
+      const a = nodes.get(cables[cable]!.a)!;
+      const b = nodes.get(cables[cable]!.b)!;
+      over.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 7, color, alpha: 0.6 });
+    } else {
+      const target = p.agent === 'murmur' ? nodes.get(echoNodeAt(s, p.x, p.y) ?? '') : agentAt(s, p.x, p.y);
+      if (target) over.circle(target.x, target.y, 36).stroke({ width: 3, color });
+    }
+  };
+
+  app.renderer.on('resize', layout);
+
+  return {
+    app,
+    setRoom(top: number, bottom: number): void {
+      room = { top, bottom };
+      layout();
+    },
+    /** Starts showing another battle. */
+    show(next: BattleState): void {
+      state = next;
+      lastTick = -1;
+      effects = [];
+      for (const t of tokens.values()) t.view.destroy();
+      tokens.clear();
+      for (const v of agentViews.values()) v.destroy();
+      agentViews.clear();
+      layout();
+    },
+    toField: (x: number, y: number): [number, number] => [(x - world.x) / scale, (y - world.y) / scale],
+    toScreen: (x: number, y: number): [number, number] => [x * scale + world.x, y * scale + world.y],
+    get scale(): number {
+      return scale;
+    },
+    react(events: BattleEvent[]): void {
+      if (!state) return;
+      const agent = (id: AgentId) => state!.agents.find((a) => a.id === id)!;
+      for (const e of events) {
+        if (e.type === 'shot') {
+          const { x, y } = agent(e.agent);
+          const heavy = e.agent === 'tine';
+          add(heavy ? 0.16 : 0.1, (g, left) => g.moveTo(x, y).lineTo(e.x, e.y).stroke({ width: heavy ? 2.5 : 1.2, color: FAMILY[e.agent], alpha: left * 0.9 }));
+        } else if (e.type === 'killed') ring(e.x, e.y, 3, e.kind === 'drone' ? 9 : 20, THREAT, 0.3);
+        else if (e.type === 'revealed') ring(e.x, e.y, 30, 10, THREAT, 0.45, 3);
+        else if (e.type === 'copied') ring(e.x, e.y, 6, 26, THREAT, 0.4, 3);
+        else if (e.type === 'deployed' || e.type === 'online' || e.type === 'freed') ring(agent(e.agent).x, agent(e.agent).y, 12, 44, FAMILY[e.agent], 0.4);
+        else if (e.type === 'overclocked') ring(agent(e.agent).x, agent(e.agent).y, 50, 26, FAMILY[e.agent], 0.4, 3);
+        else if (e.type === 'locked' || e.type === 'down') ring(agent(e.agent).x, agent(e.agent).y, 50, 26, THREAT, 0.5, 3);
+        else if (e.type === 'coreHit') {
+          const c = graphOf(state.def.network).nodes.get(graphOf(state.def.network).core)!;
+          ring(c.x, c.y, 26, 60, THREAT, 0.5, 4);
+        } else if (e.type === 'ability') {
+          const color = FAMILY[e.agent];
+          if (e.agent === 'tine') {
+            const d = distance(e.fromX, e.fromY, e.x, e.y) || 1;
+            const ex = e.fromX + ((e.x - e.fromX) / d) * ABILITY.lanceLength;
+            const ey = e.fromY + ((e.y - e.fromY) / d) * ABILITY.lanceLength;
+            add(0.4, (g, left) => g.moveTo(e.fromX, e.fromY).lineTo(ex, ey).stroke({ width: ABILITY.lanceHalfWidth * 2 * left, color, alpha: 0.35 + left * 0.5 }));
+          } else if (e.agent === 'vesper') {
+            add(0.6, (g, left) => {
+              const a = (1 - left) * TURN;
+              g.circle(e.x, e.y, ABILITY.sweepRadius).fill({ color, alpha: left * 0.16 }).stroke({ width: 2, color, alpha: left });
+              g.moveTo(e.x, e.y).lineTo(e.x + Math.cos(a) * ABILITY.sweepRadius, e.y + Math.sin(a) * ABILITY.sweepRadius).stroke({ width: 2, color, alpha: left });
+            });
+          } else ring(e.x, e.y, 8, 46, color, 0.4, 3);
+        }
+      }
+    },
+    draw(blend: number, realMs: number, pointing: Pointing, selected: AgentId | null): void {
+      if (!state) return;
+      if (!reducedMotion.matches) angle = advanceSweep(angle, realMs);
+      sweep.rotation = angle;
+      host.dataset['angle'] = angle.toFixed(4);
+      under.clear();
+      over.clear();
+      drawAbilities(state);
+      drawCore(state);
+      drawAgents(state, selected);
+      drawEnemies(state, blend);
+      drawPointing(state, pointing);
+      effects = effects.filter((e) => (e.age += realMs / 1000) < e.life);
+      for (const e of effects) e.draw(over, 1 - e.age / e.life);
+    },
+  };
+}

@@ -6,14 +6,17 @@ Design: `docs/spec.md`. `docs/decisions.md` overrides it. Current milestone: **M
 ## Commands
 - `pnpm dev`: play in the browser
 - `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`: run all three before a commit, in parallel
+- `pnpm balance`: automatic players and their results. `node tests/bots/watch.mjs`: screenshots of a bot's battle
 - `pnpm build && pnpm exec cap sync ios`: refresh the iPhone project
 - Release: raise `version` in `package.json`, push tag `vX.Y.Z`. See `docs/install-iphone.md`
 
 ## Structure
 - `src/render/`, `src/ui/`: display only, no rules
-- `src/sim/`, `src/economy/`: pure code, no graphics (from M1 and M2)
-- `src/content/`: game data, never engine code (from M1)
-- `tests/unit` Vitest, `tests/e2e` Playwright at iPhone sizes
+- `src/sim/`: battle rules, pure code. `createBattle`, `step`, `applyOrder`. Only exact math, enforced by a test
+- `src/app/`: time loop and touch. Orders go through `loop.queue`
+- `src/content/`: game data and all numbers (`balance.ts`) and words (`text.ts`)
+- `src/economy/`: from M2
+- `tests/bots`: automatic players. `tests/unit` Vitest, `tests/e2e` Playwright at iPhone sizes
 - `design/`: still screens, never shipped
 
 ## Conventions

@@ -24,7 +24,7 @@ export const OLD_MAIL_RELAY: BattleDef = {
     ],
   },
   waves: [
-    [{ at: 0, kind: 'worm', count: 4, gap: 3, entry: 'west' }],
+    [{ at: 5, kind: 'worm', count: 4, gap: 3, entry: 'west' }],
     [
       { at: 0, kind: 'worm', count: 4, gap: 2.5, entry: 'east' },
       { at: 6, kind: 'worm', count: 3, gap: 2.5, entry: 'west' },

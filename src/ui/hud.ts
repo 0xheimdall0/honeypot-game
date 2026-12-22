@@ -1,0 +1,111 @@
+import { AGENTS, BATTLE, TICKS_PER_SECOND } from '../content/balance';
+import { AGENT_TEXT, ENEMY_TEXT, UI_TEXT as T } from '../content/text';
+import type { Input } from '../app/input';
+import type { Loop } from '../app/loop';
+import { agentShape, FAMILY, svg } from '../render/shapes';
+import type { AgentId, BattleState } from '../sim/types';
+import { el, setText } from './dom';
+
+const RING = 2 * Math.PI * 29;
+
+export interface Hud {
+  root: HTMLElement;
+  /** Shows a short message for two seconds. */
+  say(text: string): void;
+  update(hint: string | null): void;
+  dialAt(target: EventTarget | null): AgentId | null;
+}
+
+export function createHud(state: BattleState, loop: Loop, input: Input): Hud {
+  const wave = el('span', { class: 'title' });
+  const next = el('span', { class: 'next' });
+  const message = el('p', { class: 'message', role: 'status' });
+  const bandwidth = el('strong');
+  const pause = el('button', { class: 'icon pause', type: 'button' });
+  const speed = el('button', { class: 'icon speed', type: 'button', ariaLabel: T.speed });
+  const boost = el('button', { class: 'boost', type: 'button' }, el('b'), el('span'));
+  let said = { text: '', until: 0 };
+
+  pause.onclick = () => loop.setPaused(!loop.paused);
+  speed.onclick = () => loop.setSpeed(loop.speed === 1 ? 2 : 1);
+  boost.onclick = () => {
+    if (input.selected) loop.queue({ type: 'overclock', agent: input.selected });
+  };
+
+  const dials = state.def.agents.map((id) => {
+    const face = el('span', { class: 'face' });
+    face.innerHTML = svg(`<circle r="29" class="track"/><circle r="29" class="charge" transform="rotate(-90)" stroke-dasharray="${RING}"/><g transform="scale(.82)">${agentShape(id)}</g>`, 64);
+    const label = el('span', { class: 'label' });
+    const button = el('button', { class: 'dial', type: 'button', ariaLabel: AGENT_TEXT[id].name }, face, label);
+    button.dataset['agent'] = id;
+    button.style.setProperty('--family', FAMILY[id]);
+    return { id, button, label, charge: face.querySelector<SVGCircleElement>('.charge')!, shown: '' };
+  });
+
+  const root = el('div', { class: 'hud' },
+    el('header', {}, el('div', { class: 'wave' }, wave, ' ', el('span', { class: 'title quiet', textContent: T.of(state.def.waves.length) })), next, message),
+    el('div', { class: 'row' }, el('div', { class: 'bandwidth' }, el('span', { textContent: T.bandwidth }), bandwidth), boost, pause, speed),
+    el('nav', { class: 'dock' }, ...dials.map((d) => d.button)));
+
+  const seconds = (until: number): number => Math.ceil((until - state.tick) / TICKS_PER_SECOND);
+
+  return {
+    root,
+    say(text) {
+      said = { text, until: performance.now() + 2000 };
+    },
+    dialAt(target) {
+      return ((target as Element | null)?.closest?.<HTMLElement>('.dial')?.dataset['agent'] as AgentId | undefined) ?? null;
+    },
+    update(hint) {
+      setText(wave, T.wave(state.wave + 1));
+      const names = state.def.waves[state.wave + 1]?.map((g) => g.kind).filter((k, i, all) => all.indexOf(k) === i && k !== 'traffic' && k !== 'controller').map((k) => ENEMY_TEXT[k].name);
+      setText(next, input.aiming ? T.slowed : !names ? T.lastWave : names.length > 2 ? T.nextMany : T.next(names.join(', ')));
+      next.classList.toggle('slow', input.aiming);
+      if (input.aiming) next.style.color = FAMILY[input.pointing!.agent];
+      else next.style.color = '';
+
+      const armed = input.pointing;
+      const text = performance.now() < said.until ? said.text
+        : armed?.mode === 'aim' ? AGENT_TEXT[armed.agent].aim
+        : armed?.mode === 'deploy' ? T.pickSocket(AGENT_TEXT[armed.agent].name)
+        : loop.paused ? T.paused : hint ?? '';
+      setText(message, text);
+
+      setText(bandwidth, String(Math.floor(state.bandwidth)));
+      pause.classList.toggle('on', loop.paused);
+      pause.ariaLabel = loop.paused ? T.resume : T.pause;
+      setText(speed, `${loop.speed}x`);
+
+      const chosen = state.agents.find((a) => a.id === input.selected);
+      boost.classList.toggle('shown', !!chosen);
+      if (chosen) {
+        const cost = BATTLE.overclockCost[chosen.overclock];
+        setText(boost.children[0] as HTMLElement, cost === undefined ? T.maxed : T.overclock(cost));
+        setText(boost.children[1] as HTMLElement, cost === undefined ? AGENT_TEXT[chosen.id].name : AGENT_TEXT[chosen.id].overclock);
+        boost.style.setProperty('--family', FAMILY[chosen.id]);
+        boost.classList.toggle('poor', cost === undefined || state.bandwidth < cost);
+      }
+
+      for (const d of dials) {
+        const a = state.agents.find((a) => a.id === d.id);
+        const aimed = input.pointing?.agent === d.id;
+        const wait = a ? Math.max(0, a.abilityReadyAt - state.tick) : 0;
+        const status = !a ? (state.bandwidth >= AGENTS[d.id].cost ? 'offer' : 'poor') : a.lockedBy ? 'locked' : a.offlineWhy ? 'off' : wait ? 'wait' : 'ready';
+        const label = !a ? T.deploy(AGENTS[d.id].cost)
+          : a.lockedBy ? T.locked
+          : a.offlineWhy === 'down' ? T.down(seconds(a.offlineUntil))
+          : a.offlineWhy ? T.moving
+          : aimed ? T.aiming
+          : wait ? T.seconds(seconds(a.abilityReadyAt)) : AGENT_TEXT[d.id].ability;
+        const charge = a ? 1 - wait / (AGENTS[d.id].recharge * TICKS_PER_SECOND) : 0;
+        const key = `${status} ${label} ${aimed} ${input.selected === d.id} ${charge.toFixed(2)}`;
+        if (key === d.shown) continue;
+        d.shown = key;
+        d.button.className = `dial ${status}${aimed ? ' aimed' : ''}${input.selected === d.id ? ' selected' : ''}`;
+        setText(d.label, label);
+        d.charge.style.strokeDashoffset = String(RING * (1 - charge));
+      }
+    },
+  };
+}

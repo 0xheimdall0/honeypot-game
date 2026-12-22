@@ -17,7 +17,7 @@ export const BATTLE = {
   rebootSeconds: 10,
   maxWorms: 60,
   /** Each wave is this much tougher than the one before. */
-  hpPerWave: 0.085,
+  hpPerWave: 0.095,
 };
 
 interface AgentNumbers {

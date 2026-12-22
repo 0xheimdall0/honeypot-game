@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const iphone = { ...devices['iPhone 15'], baseURL: 'http://127.0.0.1:4173' };
+const iphone = { ...devices['iPhone 15'], baseURL: 'http://127.0.0.1:4173', deviceScaleFactor: 1 }; // sharp pixels only slow the tests down
 
 export default defineConfig({
   testDir: 'tests/e2e',
