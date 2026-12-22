@@ -67,6 +67,41 @@ test('leaving the app pauses the battle until the player resumes', async ({ page
   await page.getByRole('button', { name: 'Resume' }).click();
   await expect.poll(tick).toBeGreaterThan(before);
 });
+test('dragging a recharging agent never fires another agent’s ability', async ({ page }) => {
+  await page.evaluate(() => (window.honeypot.state.bandwidth = 500));
+  await deploy(page, 'tine', 'g');
+  await deploy(page, 'lintel', 'i');
+  await page.evaluate(() => (window.honeypot.state.agents.find((a) => a.id === 'lintel')!.abilityReadyAt = 99999));
+  await page.mouse.click(...(await dial(page, 'tine')));
+  expect(await page.evaluate(() => window.honeypot.input.aiming)).toBe(true);
+  const [x, y] = await dial(page, 'lintel');
+  await drag(page, [x, y], [x + 60, y - 120]);
+  expect(await page.evaluate(() => [window.honeypot.input.aiming, window.honeypot.state.agents.find((a) => a.id === 'tine')!.abilityReadyAt])).toEqual([false, 0]);
+});
+test('letting go at the very edge of the screen cancels an aim', async ({ page }) => {
+  await deploy(page, 'tine', 'g');
+  await drag(page, await dial(page, 'tine'), [0, 500]);
+  expect(await page.evaluate(() => window.honeypot.state.agents[0]!.abilityReadyAt)).toBe(0);
+});
+test('enemies walk past a node without twitching', async ({ page }) => {
+  const jumps = await page.evaluate(() => {
+    const { state, loop, field } = window.honeypot;
+    const last = new Map<number, [number, number]>();
+    let biggest = 0;
+    for (let i = 0; i < 1200; i++) {
+      state.core = 20;
+      loop.advance(1000 / 30);
+      field.draw(1, 16, null, null);
+      for (const [id, x, y] of field.positions()) {
+        const p = last.get(id);
+        if (p) biggest = Math.max(biggest, Math.hypot(x - p[0], y - p[1]));
+        last.set(id, [x, y]);
+      }
+    }
+    return biggest;
+  });
+  expect(jumps).toBeLessThan(12);
+});
 test('says why an order is refused', async ({ page }) => {
   await page.evaluate(() => (window.honeypot.state.bandwidth = 10));
   await page.mouse.click(...(await dial(page, 'tine')));

@@ -41,6 +41,15 @@ test('losing says what got through and gives one tip, retry is one tap', async (
   await expect(page.locator('.hud')).toBeVisible();
   await expect(page.locator('.panel')).toHaveCount(0);
 });
+test('retry fits on screen when every enemy got through', async ({ page }) => {
+  await startBattle(page);
+  await page.evaluate(() => {
+    Object.assign(window.honeypot.state.stats.coreDamage, { trojan: 4, worm: 4, drone: 4, controller: 3, ransomware: 3 });
+    window.honeypot.state.core = 0;
+  });
+  const box = (await page.getByRole('button', { name: 'Try again' }).boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height - 8);
+});
 test('the speed test runs 150 enemies', async ({ page }, info) => {
   await openApp(page);
   await page.getByRole('button', { name: 'Speed test' }).click();

@@ -109,13 +109,13 @@ export class Input {
   }
 
   private beginDrag(agent: AgentId, from: 'dock' | 'field'): void {
+    this.pointing = null;
     const deployed = this.state.agents.find((a) => a.id === agent);
     if (from === 'field') {
       if (deployed) this.pointing = { mode: 'move', agent, x: deployed.x, y: deployed.y, node: null };
     } else if (!deployed) {
       this.pointing = this.state.bandwidth >= AGENTS[agent].cost ? { mode: 'deploy', agent, x: 0, y: 0, node: null } : this.refuse({ type: 'deploy', agent, node: this.freeSocket() });
     } else this.arm(agent);
-    if (this.pointing?.mode === 'aim' && this.pointer) this.pointer.aim = [this.pointing.x, this.pointing.y];
   }
 
   private tapDial(agent: AgentId): void {
@@ -140,6 +140,7 @@ export class Input {
     }
     const [x, y] = this.suggest(agent);
     this.pointing = { mode: 'aim', agent, x, y };
+    if (this.pointer) this.pointer.aim = [x, y];
   }
 
   /** A useful first target, so a short drag is enough. */

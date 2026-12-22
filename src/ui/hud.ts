@@ -83,6 +83,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input): Hud {
         const cost = BATTLE.overclockCost[chosen.overclock];
         setText(boost.children[0] as HTMLElement, cost === undefined ? T.maxed : T.overclock(cost));
         setText(boost.children[1] as HTMLElement, cost === undefined ? AGENT_TEXT[chosen.id].name : AGENT_TEXT[chosen.id].overclock);
+        boost.disabled = cost === undefined;
         boost.style.setProperty('--family', FAMILY[chosen.id]);
         boost.classList.toggle('poor', cost === undefined || state.bandwidth < cost);
       }

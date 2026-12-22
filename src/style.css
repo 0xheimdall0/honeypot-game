@@ -86,3 +86,12 @@ h1, .title { font: 500 34px/1 Gemunu, sans-serif; }
 .tip { padding-left: 14px; border-left: 3px solid var(--mine); font-size: 17px; }
 .lost h1 { color: var(--threat); }
 .broken { position: absolute; inset: 40% 32px auto; }
+@media (max-height: 700px) {
+  .panel { gap: 8px; }
+  .panel h1 { font-size: 36px; }
+  .panel li { padding: 2px 0; }
+  .stars li { padding: 1px 0; }
+  .panel .enemy { width: 32px; height: 32px; }
+  .panel li b { font-size: 19px; }
+  .tip { font-size: 15px; }
+}

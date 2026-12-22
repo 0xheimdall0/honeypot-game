@@ -54,6 +54,20 @@ describe('abilities', () => {
     runUntil(s, () => s.phase === 'won');
     expect(s.core).toBe(16);
   });
+  it('Echo never sends enemies into the real Core, and turns back those almost there', () => {
+    for (const [from, echo] of [['j', 'h'], ['h', 'j'], ['i', 'h']] as const) {
+      const s = battle({ ...OLD_MAIL_RELAY, waves: [[{ at: 0, kind: 'traffic', count: 40, gap: 0.01, entry: 'west' }]] });
+      run(s, 20);
+      const g = s.def.network.cables.findIndex(([a, b]) => a === from && b === 'core');
+      s.enemies.forEach((e, i) => Object.assign(e, i % 2 ? { from, mode: 'node', pos: 0 } : { from, to: 'core', cable: g, mode: 'move', pos: 60 }));
+      s.echo = { node: echo, until: s.tick + 180 };
+      for (let i = 0; i < 170; i++) {
+        run(s, 1);
+        if (i > 1) expect(s.enemies.filter((e) => e.to === 'core' && e.mode === 'move'), `${from} to ${echo}`).toEqual([]);
+      }
+      expect(s.enemies).toHaveLength(40);
+    }
+  });
   it('Unlock frees and shields one agent', () => {
     const s = battle(line(one('ransomware')));
     applyOrder(s, { type: 'deploy', agent: 'murmur', node: 'a' });

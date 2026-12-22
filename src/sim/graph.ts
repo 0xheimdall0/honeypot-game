@@ -64,10 +64,10 @@ export function routes(state: BattleState): Routes {
     for (const [id, d] of left) if (!done.has(id) && (here === undefined || d < left.get(here)!)) here = id;
     if (here === undefined) return { left, cost };
     done.add(here);
-    // The way to a false Core never leads through the real one.
-    if (here === graph.core && here !== target) continue;
     for (const i of graph.at.get(here)!) {
       const id = otherEnd(graph.cables[i]!, here);
+      // The real Core is never on the way to a false one.
+      if (id === graph.core && id !== target) continue;
       const d = left.get(here)! + cost[i]!;
       if (d < (left.get(id) ?? Infinity)) left.set(id, d);
     }

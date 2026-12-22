@@ -18,6 +18,15 @@ describe('enemies', () => {
     run(s, 600);
     expect(s.enemies).toHaveLength(1);
   });
+  it('a released worm gets its full 8 seconds again', () => {
+    const s = battle(line(one('worm')));
+    applyOrder(s, { type: 'deploy', agent: 'lintel', node: 'a' });
+    agent(s, 'lintel').nextShot = 99999;
+    run(s, 500);
+    applyOrder(s, { type: 'reroute', agent: 'lintel', node: 'b' });
+    run(s, 200);
+    expect(s.stats.wormCopies).toBe(0);
+  });
   it('there are never more than 60 worms', () => {
     const s = battle(line(one('worm', 50, 0.03)));
     applyOrder(s, { type: 'deploy', agent: 'lintel', node: 'a' });

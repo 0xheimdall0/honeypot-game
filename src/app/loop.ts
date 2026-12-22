@@ -37,6 +37,7 @@ export function createLoop(state: BattleState, onEvents: (events: BattleEvent[])
     setAiming(value) { aiming = value; },
     queue(order) { report(applyOrder(state, order)); },
     advance(realMs) {
+      if (state.phase !== 'playing') return 1;
       if (!paused) waiting += Math.min(Math.max(realMs, 0), MAX_FRAME_MS) * speed * (aiming ? AIM_SPEED : 1);
       // The small margin keeps rounding from losing a tick.
       while (waiting >= TICK_MS - 1e-6) {

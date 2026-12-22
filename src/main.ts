@@ -16,6 +16,7 @@ import { briefing, result } from './ui/panels';
 const host = document.querySelector<HTMLElement>('#field')!;
 const ui = document.querySelector<HTMLElement>('#ui')!;
 const version = `Honeypot ${__APP_VERSION__}, build ${__BUILD_NUMBER__}`;
+const EDGE_PX = 3;
 const testing = new URLSearchParams(location.search).has('test');
 
 interface Running {
@@ -83,6 +84,11 @@ function startSpeedTest(field: Field): void {
   const count = (): void => {
     if (running !== test) return;
     while (state.enemies.length < 150) spawn(state, kinds[state.nextId % kinds.length]!, state.nextId % 2 ? 'west' : 'east');
+    // The worst case for drawing: everything marked and damaged.
+    for (const e of state.enemies) {
+      e.markedUntil = state.tick + 30;
+      e.hp = Math.max(e.hp, 8);
+    }
     frames++;
     slowest = Math.max(slowest, field.app.ticker.elapsedMS);
     const now = performance.now();
@@ -102,7 +108,7 @@ async function main(): Promise<void> {
 
   field.app.ticker.add(() => {
     const ms = field.app.ticker.elapsedMS;
-    field.app.ticker.maxFPS = running && !running.loop.paused ? 0 : 30; // easy on the battery when little moves
+    field.app.ticker.maxFPS = running && !running.loop.paused && running.state.phase === 'playing' ? 0 : 30; // easy on the battery when little moves
     if (!running) return field.draw(1, ms, null, null);
     const { state, loop, input, hud } = running;
     loop.setAiming(input.aiming);
@@ -123,11 +129,13 @@ async function main(): Promise<void> {
   });
   addEventListener('pointermove', (e) => running?.input.move(e.pointerId, e.clientX, e.clientY));
   addEventListener('pointerup', (e) => {
-    const inside = e.clientX >= 0 && e.clientY >= 0 && e.clientX <= innerWidth && e.clientY <= innerHeight;
+    // iPhones report the last point inside the screen, so the very edge counts as outside.
+    const inside = e.clientX > EDGE_PX && e.clientY > EDGE_PX && e.clientX < innerWidth - EDGE_PX && e.clientY < innerHeight - EDGE_PX;
     running?.input.up(e.pointerId, e.clientX, e.clientY, inside);
   });
   addEventListener('pointercancel', () => running?.input.cancel());
-  addEventListener('blur', () => running?.input.cancel());
+  // Control Center and call banners take the focus without hiding the page.
+  addEventListener('blur', stop);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       stop();

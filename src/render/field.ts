@@ -30,6 +30,9 @@ interface Token {
   fromY: number;
   x: number;
   y: number;
+  /** Where the enemy was at the last tick, to tell waiting from passing by. */
+  wasX: number;
+  wasY: number;
 }
 
 /** The fading light behind the sweep. A little noise hides banding on black. */
@@ -142,13 +145,13 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
     add(life, (g, left) => g.circle(x, y, to + (from - to) * left).stroke({ width, color, alpha: left }));
 
   /** Where an enemy is drawn: beside its cable, or gathered around the agent that holds it. */
-  const placeOf = (e: EnemyState): [number, number] => {
+  const placeOf = (e: EnemyState, waiting: boolean): [number, number] => {
     const { nodes } = graphOf(state!.def.network);
-    if (e.mode === 'held' || e.mode === 'node') {
+    if (e.mode === 'held' || waiting) {
       const a = e.id * 2.4;
       return [e.x + Math.cos(a) * 27, e.y + Math.sin(a) * 27];
     }
-    if (e.mode === 'attached') return [e.x, e.y];
+    if (e.mode === 'attached' || e.from === e.to) return [e.x, e.y];
     const p = nodes.get(e.from)!;
     const q = nodes.get(e.to)!;
     const length = distance(p.x, p.y, q.x, q.y) || 1;
@@ -158,6 +161,10 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
 
   const drawEnemies = (s: BattleState, blend: number): void => {
     const alive = new Set<number>();
+    // Collected and drawn together, which is much cheaper with 150 enemies.
+    const bars: [number, number, number][] = [];
+    const marks: [number, number][] = [];
+    const copies: [number, number, number][] = [];
     const ticked = s.tick !== lastTick;
     const { nodes } = graphOf(s.def.network);
     for (const e of s.enemies) {
@@ -169,13 +176,15 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
         view.context = contextOf(kind);
         view.visible = true;
         enemyLayer.addChild(view);
-        const [x, y] = placeOf(e);
-        t = { view, kind, fromX: x, fromY: y, x, y };
+        const [x, y] = placeOf(e, false);
+        t = { view, kind, fromX: x, fromY: y, x, y, wasX: e.x, wasY: e.y };
         tokens.set(e.id, t);
       } else if (ticked) {
         t.fromX = t.view.x;
         t.fromY = t.view.y;
-        [t.x, t.y] = placeOf(e);
+        [t.x, t.y] = placeOf(e, e.mode === 'node' && e.x === t.wasX && e.y === t.wasY);
+        t.wasX = e.x;
+        t.wasY = e.y;
       }
       if (t.kind !== kind) {
         t.kind = kind;
@@ -197,12 +206,26 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       const full = ENEMIES[e.kind].hp * (1 + BATTLE.hpPerWave * e.wave);
       if (kind !== 'traffic' && kind !== 'drone' && e.hp < full) {
         const top = e.mode === 'attached' ? y - 40 : y - 18;
-        over.rect(x - 10, top, 20, 2.5).fill({ color: THREAT, alpha: 0.3 }).rect(x - 10, top, (20 * e.hp) / full, 2.5).fill(THREAT);
+        bars.push([x - 10, top, (20 * e.hp) / full]);
       }
-      if (e.markedUntil > s.tick) for (const side of [-1, 1]) over.moveTo(x + side * 11, y - 11).lineTo(x + side * 15, y - 11).lineTo(x + side * 15, y + 11).lineTo(x + side * 11, y + 11).stroke({ width: 1.5, color: FAMILY.vesper });
+      if (e.markedUntil > s.tick) marks.push([x, y]);
       // A closing ring warns that a worm is about to copy itself.
       const copying = (e.age / TICKS_PER_SECOND - WORM.copyAfter + 3) / 3;
-      if (kind === 'worm' && e.mode !== 'held' && copying > 0) arc(over, x, y, 17, copying, 1.5, THREAT, 0.8);
+      if (kind === 'worm' && e.mode !== 'held' && copying > 0) copies.push([x, y, Math.min(copying, 0.99)]);
+    }
+    if (bars.length) {
+      for (const [x, y] of bars) over.rect(x, y, 20, 2.5);
+      over.fill({ color: THREAT, alpha: 0.3 });
+      for (const [x, y, w] of bars) over.rect(x, y, w, 2.5);
+      over.fill(THREAT);
+    }
+    if (marks.length) {
+      for (const [x, y] of marks) for (const side of [-1, 1]) over.moveTo(x + side * 11, y - 11).lineTo(x + side * 15, y - 11).lineTo(x + side * 15, y + 11).lineTo(x + side * 11, y + 11);
+      over.stroke({ width: 1.5, color: FAMILY.vesper });
+    }
+    if (copies.length) {
+      for (const [x, y, part] of copies) over.moveTo(x, y - 17).arc(x, y, 17, TOP, TOP + TURN * part);
+      over.stroke({ width: 1.5, color: THREAT, alpha: 0.8 });
     }
     for (const [id, t] of tokens) {
       if (alive.has(id)) continue;
@@ -360,6 +383,8 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
         }
       }
     },
+    /** Where each enemy is drawn, for the tests. */
+    positions: (): [number, number, number][] => [...tokens].map(([id, t]) => [id, t.view.x, t.view.y]),
     draw(blend: number, realMs: number, pointing: Pointing, selected: AgentId | null): void {
       if (!state) return;
       if (!reducedMotion.matches) angle = advanceSweep(angle, realMs);

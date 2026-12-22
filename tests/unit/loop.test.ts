@@ -41,6 +41,11 @@ describe('loop', () => {
     loop.advance(60_000);
     expect(state.tick).toBeLessThanOrEqual(3);
   });
+  it('stands still after the battle has ended', () => {
+    const { state, loop } = start();
+    state.phase = 'lost';
+    expect([loop.advance(10), loop.advance(10), loop.advance(30)]).toEqual([1, 1, 1]);
+  });
   it('blends between ticks', () => {
     const { loop } = start();
     expect(loop.advance(20)).toBeCloseTo(0.6);
