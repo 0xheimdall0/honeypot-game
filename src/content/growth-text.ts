@@ -73,7 +73,7 @@ export const CHIP_TEXT: Record<AgentId, Record<Chip, { name: string; what: strin
     b: { name: 'Live Wire', what: `Repairs nobody. Agents nearby do ${CHIP.liveWire.more * 100}% more damage instead.`, overclock: 'Hits harder' },
   },
   plumb: {
-    a: { name: 'Counterweight', what: `Shoots a third less often, but hits ${CHIP.counterweight.damage} times as hard.`, overclock: 'Hits harder' },
+    a: { name: 'Counterweight', what: `Shoots less often, but hits ${CHIP.counterweight.damage} times as hard.`, overclock: 'Hits harder' },
     b: { name: 'Short Line', what: 'Reaches about as far as Tine, but shoots half again as fast.', overclock: 'Hits harder' },
   },
   wick: {

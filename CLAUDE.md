@@ -6,7 +6,7 @@ Design: `docs/spec.md`. `docs/decisions.md` overrides it. Last published: **0.6.
 ## Commands
 - `pnpm dev`: play in the browser
 - `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`: run all three before a commit, in parallel
-- `pnpm balance [report | zones | journey | builds | teams | tune | variants | endless]`: automatic players: one battle, zone difficulty, story length, sets and chips, best squads, how tough a zone should be, variants, endless runs. `ONLY=rime,moth` or `FROM=16` measures a part. `node tests/bots/watch.mjs`: screenshots of a bot's battle
+- `pnpm balance [report | zones | journey | builds | teams | tune | variants | endless | top]`: automatic players: one battle, zone difficulty, story length, sets and chips, best squads, how tough a zone should be, variants, endless runs. `ONLY=rime,moth` or `FROM=16` measures a part. `node tests/bots/watch.mjs`: screenshots of a bot's battle
 - `pnpm build && pnpm exec cap sync ios`: refresh the iPhone project
 - Release: raise `version` in `package.json`, push tag `vX.Y.Z`. See `docs/install-iphone.md`
 

@@ -5,7 +5,7 @@ import { nodeOf } from '../../src/economy/map';
 import { suggestSquad } from '../../src/economy/squad';
 import { squadPower } from '../../src/economy/power';
 import type { AgentId } from '../../src/sim/types';
-import type { Save } from '../../src/economy/types';
+import type { Module, Save } from '../../src/economy/types';
 
 /** The game as it is when the lead reaches this zone. */
 export function savedAt(zone: string): Save {
@@ -31,6 +31,12 @@ function grow(save: Save, power: number): Save {
       save.agents[a].level = 2 + step;
       save.agents[a].rank = Math.min(5, 1 + Math.floor((step + 1) / 8));
     }
+  }
+  // Levels and ranks end at 441. Beyond that, modules, better and better ones.
+  for (let better = 0; squadPower(save) < power && better <= 40; better++) {
+    const [rarity, plus] = [Math.min(3, Math.floor(better / 10)) as 0 | 1 | 2 | 3, better === 40 ? 10 : better % 10];
+    save.modules = save.squad.flatMap((_, i) => (['damage', 'hp', 'range'] as const).map((main, slot): Module => ({ id: i * 3 + slot + 1, set: 'overflow', slot: slot as 0 | 1 | 2, rarity, main, plus, extras: [], spent: 0, locked: false })));
+    save.squad.forEach((a, i) => (save.agents[a].modules = [i * 3 + 1, i * 3 + 2, i * 3 + 3]));
   }
   return save;
 }

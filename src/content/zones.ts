@@ -457,7 +457,7 @@ export const ZONES: readonly Zone[] = [
     drops: { cycles: 14700, scrap: 158, fragments: { hunter: 4, ghost: 4, firewall: 4 }, sets: ['zeroTrust', 'overflow', 'handshake'], odds: [18, 33, 35, 14] },
   },
   {
-    id: 'keep1', power: 479, tough: 7.4, challenge: 'noCopies', network: NETWORKS.darkHall,
+    id: 'keep1', power: 486, tough: 8.2, challenge: 'noCopies', network: NETWORKS.darkHall,
     waves: [
       [w(5, 'trojan', 4, 3, 'left'), w(6, 'worm', 6, 1.6, 'right')],
       [w(0, 'spoofer', 5, 2.5, 'right'), w(3, 'spyware', 4, 2.5, 'left')],
@@ -468,10 +468,10 @@ export const ZONES: readonly Zone[] = [
       [w(0, 'ransomware', 5, 3, 'right'), w(3, 'spyware', 6, 2, 'left')],
       [w(0, 'drone', 40, 0.3, 'right'), w(2, 'controller', 3, 3, 'right'), w(4, 'ransomware', 4, 3, 'left'), w(6, 'rootkit', 4, 3, 'left')],
     ],
-    drops: { cycles: 15500, scrap: 164, fragments: { hunter: 5, ghost: 5 }, sets: ['fork', 'packetLoss'], odds: [18, 33, 35, 14] },
+    drops: { cycles: 16100, scrap: 221, fragments: { hunter: 7, ghost: 7 }, sets: ['fork', 'packetLoss'], odds: [18, 33, 35, 14] },
   },
   {
-    id: 'keep2', power: 489, tough: 7.8, challenge: 'noLocks', network: NETWORKS.darkHall,
+    id: 'keep2', power: 501, tough: 8.4, challenge: 'noLocks', network: NETWORKS.darkHall,
     waves: [
       [w(5, 'ransomware', 3, 4, 'left'), w(7, 'ransomware', 3, 4, 'right')],
       [w(0, 'worm', 12, 1.1, 'left'), w(3, 'bomb', 4, 3, 'right')],
@@ -482,10 +482,10 @@ export const ZONES: readonly Zone[] = [
       [w(0, 'worm', 16, 0.9, 'right'), w(3, 'bomb', 5, 2.8, 'left')],
       [w(0, 'trojan', 6, 2.3, 'left'), w(0, 'traffic', 6, 2, 'left'), w(3, 'ransomware', 6, 2.6, 'right'), w(5, 'drone', 30, 0.33, 'left'), w(7, 'controller', 2, 4, 'left')],
     ],
-    drops: { cycles: 16400, scrap: 170, fragments: { crypto: 5, decoy: 5 }, sets: ['zeroTrust', 'handshake'], odds: [18, 33, 35, 14] },
+    drops: { cycles: 17700, scrap: 230, fragments: { crypto: 7, decoy: 7 }, sets: ['zeroTrust', 'handshake'], odds: [18, 33, 35, 14] },
   },
   {
-    id: 'keep3', power: 499, tough: 7.8, challenge: 'noBlast', network: NETWORKS.sixDrawers,
+    id: 'keep3', power: 516, tough: 8.6, challenge: 'noBlast', network: NETWORKS.sixDrawers,
     waves: [
       [w(5, 'worm', 6, 1.6, 'west'), w(6, 'worm', 6, 1.6, 'east')],
       [w(0, 'trojan', 5, 2.5, 'top'), w(2, 'drone', 24, 0.4, 'west')],
@@ -496,10 +496,10 @@ export const ZONES: readonly Zone[] = [
       [w(0, 'spoofer', 7, 2.2, 'west'), w(3, 'trojan', 5, 2.5, 'east')],
       [w(0, 'worm', 12, 1.1, 'west'), w(2, 'rootkit', 4, 3, 'east'), w(4, 'ransomware', 5, 3, 'top'), w(7, 'bomb', 3, 4, 'west')],
     ],
-    drops: { cycles: 17300, scrap: 176, fragments: { firewall: 5, hunter: 5 }, sets: ['overflow', 'coldStart'], odds: [18, 33, 35, 14] },
+    drops: { cycles: 19500, scrap: 238, fragments: { firewall: 7, hunter: 7 }, sets: ['overflow', 'coldStart'], odds: [18, 33, 35, 14] },
   },
   {
-    id: 'keep4', power: 509, tough: 6.8, challenge: 'noneDown', network: NETWORKS.sixDrawers,
+    id: 'keep4', power: 530, tough: 7.6, challenge: 'noneDown', network: NETWORKS.sixDrawers,
     waves: [
       [w(5, 'bomb', 3, 4, 'west'), w(6, 'spoofer', 4, 3, 'east')],
       [w(0, 'ransomware', 4, 3, 'west'), w(3, 'ransomware', 3, 4, 'east')],
@@ -510,10 +510,10 @@ export const ZONES: readonly Zone[] = [
       [w(0, 'trojan', 7, 2, 'east'), w(0, 'traffic', 6, 2, 'east'), w(3, 'rootkit', 4, 3, 'west')],
       [w(0, 'ransomware', 6, 2.6, 'top'), w(2, 'drone', 36, 0.3, 'east'), w(4, 'controller', 3, 3, 'east'), w(6, 'bomb', 4, 3, 'west')],
     ],
-    drops: { cycles: 18200, scrap: 182, fragments: { ghost: 5, crypto: 5 }, sets: ['handshake', 'packetLoss'], odds: [18, 33, 35, 14] },
+    drops: { cycles: 21300, scrap: 246, fragments: { ghost: 7, crypto: 7 }, sets: ['handshake', 'packetLoss'], odds: [18, 33, 35, 14] },
   },
   {
-    id: 'keep5', power: 519, tough: 6.1, challenge: 'noBlast', network: NETWORKS.sixDrawers,
+    id: 'keep5', power: 543, tough: 7.2, challenge: 'noBlast', network: NETWORKS.sixDrawers,
     waves: [
       [w(5, 'spyware', 4, 3, 'top'), w(6, 'trojan', 4, 3, 'west')],
       [w(0, 'worm', 12, 1.1, 'east'), w(3, 'spoofer', 5, 2.5, 'west')],
@@ -524,10 +524,10 @@ export const ZONES: readonly Zone[] = [
       [w(0, 'trojan', 7, 2, 'west'), w(0, 'traffic', 6, 2, 'west'), w(3, 'ransomware', 5, 3, 'east')],
       [w(0, 'rootkit', 6, 2.4, 'top'), w(2, 'spoofer', 6, 2.4, 'west'), w(4, 'ransomware', 5, 3, 'east'), w(7, 'drone', 30, 0.33, 'top')],
     ],
-    drops: { cycles: 19200, scrap: 189, fragments: { decoy: 5, firewall: 5 }, sets: ['coldStart', 'fork'], odds: [18, 33, 35, 14] },
+    drops: { cycles: 23400, scrap: 255, fragments: { decoy: 7, firewall: 7 }, sets: ['coldStart', 'fork'], odds: [18, 33, 35, 14] },
   },
   {
-    id: 'keep6', power: 529, tough: 7.2, challenge: 'noLocks', network: NETWORKS.openHouse,
+    id: 'keep6', power: 555, tough: 7.8, challenge: 'noLocks', network: NETWORKS.openHouse,
     waves: [
       [w(5, 'worm', 5, 1.8, 'west'), w(5, 'worm', 5, 1.8, 'east')],
       [w(0, 'trojan', 4, 3, 'left'), w(2, 'spoofer', 4, 3, 'right')],
@@ -538,10 +538,10 @@ export const ZONES: readonly Zone[] = [
       [w(0, 'ransomware', 5, 3, 'left'), w(3, 'drone', 30, 0.33, 'east'), w(5, 'controller', 2, 3, 'east')],
       [w(0, 'worm', 10, 1.3, 'right'), w(2, 'rootkit', 4, 3, 'west'), w(4, 'ransomware', 5, 3, 'east'), w(6, 'spoofer', 5, 2.5, 'left')],
     ],
-    drops: { cycles: 20200, scrap: 196, fragments: { hunter: 5, crypto: 5 }, sets: ['zeroTrust', 'overflow'], odds: [18, 33, 35, 14] },
+    drops: { cycles: 25600, scrap: 265, fragments: { hunter: 7, crypto: 7 }, sets: ['zeroTrust', 'overflow'], odds: [18, 33, 35, 14] },
   },
   {
-    id: 'keep7', power: 539, tough: 7.1, challenge: 'noneDown', network: NETWORKS.openHouse,
+    id: 'keep7', power: 566, tough: 6.8, challenge: 'noneDown', network: NETWORKS.openHouse,
     waves: [
       [w(5, 'ransomware', 3, 4, 'west'), w(6, 'ransomware', 3, 4, 'east')],
       [w(0, 'worm', 12, 1.1, 'left'), w(3, 'bomb', 4, 3, 'east')],
@@ -552,10 +552,10 @@ export const ZONES: readonly Zone[] = [
       [w(0, 'trojan', 6, 2.3, 'right'), w(0, 'traffic', 6, 2, 'right'), w(3, 'spoofer', 7, 2.2, 'west')],
       [w(0, 'ransomware', 4, 3, 'left'), w(1, 'rootkit', 4, 3, 'east'), w(3, 'drone', 36, 0.3, 'west'), w(5, 'controller', 3, 3, 'west'), w(7, 'spoofer', 6, 2.4, 'right')],
     ],
-    drops: { cycles: 21200, scrap: 203, fragments: { ghost: 5, decoy: 5 }, sets: ['fork', 'handshake'], odds: [18, 33, 35, 14] },
+    drops: { cycles: 27900, scrap: 274, fragments: { ghost: 7, decoy: 7 }, sets: ['fork', 'handshake'], odds: [18, 33, 35, 14] },
   },
   {
-    id: 'keep8', power: 549, tough: 5.6, challenge: 'noneDown', network: NETWORKS.openHouse,
+    id: 'keep8', power: 576, tough: 5.2, challenge: 'noneDown', network: NETWORKS.openHouse,
     waves: [
       [w(5, 'worm', 6, 1.6, 'left'), w(6, 'drone', 18, 0.5, 'east')],
       [w(0, 'trojan', 4, 3, 'west'), w(1, 'spoofer', 4, 3, 'right')],
@@ -565,7 +565,7 @@ export const ZONES: readonly Zone[] = [
       [w(0, 'spoofer', 7, 2.2, 'west'), w(3, 'ransomware', 4, 3, 'right')],
       [w(0, 'host', 1, 1, 'left'), w(6, 'drone', 20, 0.5, 'right'), w(16, 'spoofer', 4, 3, 'east'), w(30, 'spyware', 4, 3, 'west')],
     ],
-    drops: { cycles: 22300, scrap: 212, fragments: { hunter: 4, ghost: 4, firewall: 4, crypto: 4, decoy: 4 }, sets: ['overflow', 'zeroTrust', 'coldStart'], odds: [18, 33, 35, 14] },
+    drops: { cycles: 30500, scrap: 286, fragments: { hunter: 4, ghost: 4, firewall: 4, crypto: 4, decoy: 4 }, sets: ['overflow', 'zeroTrust', 'coldStart'], odds: [18, 33, 35, 14] },
   },
 ];
 /** Threat level. Levels 2 and 3 of a zone are zones of their own, called `relay1#2` and `relay1#3`. */

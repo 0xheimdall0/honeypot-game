@@ -285,7 +285,7 @@ export const CHIP = {
   liveWire: { more: 0.15 },
   chain: { hold: 2, damage: 0.5 },
   ballast: { damage: 2 },
-  counterweight: { damage: 2.2, every: 1.5 },
+  counterweight: { damage: 2.5, every: 1.4 },
   shortLine: { range: 0.25, every: 0.65 },
   longWick: { bonus: 0.25 },
   trimmed: { range: 0.5, damage: 4 },
