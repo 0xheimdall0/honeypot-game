@@ -27,9 +27,13 @@ const hurry = (page: Page) => page.evaluate(() => {
 });
 const NAMES: [AgentId, string][] = [['tine', 'Tine'], ['lintel', 'Lintel'], ['vesper', 'Vesper'], ['murmur', 'Murmur'], ['hasp', 'Hasp']];
 
-test('a new player meets all five, one after the other', async ({ page }, info) => {
+test('someone who has all five meets them one after the other', async ({ page }, info) => {
   test.setTimeout(90_000);
   await openApp(page, false);
+  await page.evaluate(() => {
+    window.honeypot.store.act((s) => ({ ok: true, save: { ...s, found: ['tine', 'lintel', 'vesper', 'hasp', 'murmur'] } }));
+    window.honeypot.menu.refresh();
+  });
   await page.getByRole('button', { name: 'Meet Tine' }).click();
   for (const [i, [id, name]] of NAMES.entries()) {
     await page.waitForFunction((id) => window.honeypot.lesson?.state.def.agents[0] === id, id);
@@ -49,7 +53,7 @@ test('a new player meets all five, one after the other', async ({ page }, info) 
     const next = NAMES[i + 1];
     await page.getByRole('button', { name: next ? `Meet ${next[1]}` : 'Done' }).click();
   }
-  await expect(page.getByRole('button', { name: /^Fight at/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Scan from My server' })).toBeVisible();
   const s = await save(page);
   expect([s.cycles, s.modules.length, s.battle]).toEqual([0, 0, null]);
 });

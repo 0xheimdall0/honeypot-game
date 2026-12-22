@@ -17,7 +17,9 @@ import type { AgentId, BattleState } from './sim/types';
 import { el } from './ui/dom';
 import { createHud, type Hud } from './ui/hud';
 import { hint, learn, recall } from './ui/hints';
-import { follow, homePage } from './ui/home';
+import { follow } from './ui/brief';
+import { homePage } from './ui/map';
+import { createMapView } from './render/map';
 import { endHold, refusal, type Menu, type Screen } from './ui/menu';
 import { result } from './ui/panels';
 import { problemPage } from './ui/settings';
@@ -41,7 +43,7 @@ interface Running {
 let running: Running | null = null;
 
 /** The pages between battles. The field rests while one is open. */
-function createMenu(field: Field, store: Menu['store'], play: () => void, practice: (agent: AgentId) => void): Menu {
+function createMenu(field: Field, map: Menu['map'], store: Menu['store'], play: () => void, practice: (agent: AgentId) => void): Menu {
   let current: Screen = () => el('p');
   let notice = el('p');
   let timer = 0;
@@ -51,11 +53,14 @@ function createMenu(field: Field, store: Menu['store'], play: () => void, practi
   };
   const menu: Menu = {
     store,
+    map,
     go(screen) {
       endHold();
       running = null;
       notice.textContent = '';
       field.app.ticker.stop();
+      field.hide();
+      map.hide();
       current = screen;
       show();
       if (store.writeFailed) menu.say(MENU.notSaved);
@@ -93,8 +98,9 @@ function createMenu(field: Field, store: Menu['store'], play: () => void, practi
   return menu;
 }
 
-function run(field: Field, battle: Running): void {
+function run(field: Field, menu: Menu, battle: Running): void {
   const { root } = battle.hud;
+  menu.map.hide();
   ui.replaceChildren(root);
   field.show(battle.state);
   field.app.ticker.start();
@@ -123,7 +129,7 @@ function playPractice(field: Field, menu: Menu, id: AgentId): void {
     menu.go(finished ? lessonPage(menu, id, [MENU.network, home], next ? [MENU.step.practice(AGENT_TEXT[next].name), () => menu.practice(next)] : [PRACTICE_TEXT.done, () => menu.go(home)]) : home);
   };
   const hud = createHud(state, loop, input, () => leave(false), { title: PRACTICE_TEXT.title(AGENT_TEXT[id].name), asked: () => lesson.step.ask?.agent ?? null });
-  run(field, {
+  run(field, menu, {
     state, loop, input, hud,
     tick() {
       lesson.update();
@@ -169,13 +175,15 @@ function playStored(field: Field, menu: Menu): void {
   const input = new Input(state, field, (order) => loop.queue(order));
   const hud = createHud(state, loop, input, () => menu.go(homePage(menu)));
   const battle: Running = { state, loop, input, hud };
-  run(field, battle);
+  run(field, menu, battle);
   if (testing) Object.assign(window, { honeypot: { ...battle, field, store, menu, home: homePage(menu) } });
 }
 
 async function main(): Promise<void> {
-  const [field, store] = await Promise.all([createField(host, matchMedia('(prefers-reduced-motion: reduce)')), openStore(deviceStorage, newSeed())]);
-  const menu: Menu = createMenu(field, store, () => playStored(field, menu), (agent) => playPractice(field, menu, agent));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const [field, store] = await Promise.all([createField(host, reduced), openStore(deviceStorage, newSeed())]);
+  const map = createMapView(field.app, reduced);
+  const menu: Menu = createMenu(field, map, store, () => playStored(field, menu), (agent) => playPractice(field, menu, agent));
   if (testing) Object.assign(window, { honeypot: { store, menu, home: homePage(menu) } });
   menu.go(store.problem ? problemPage(menu) : homePage(menu));
 

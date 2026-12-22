@@ -16,7 +16,10 @@ const MANY: Module[] = [
   module(2, 1, { rarity: 2, extras: [{ stat: 'damage', value: 4.1 }, { stat: 'shield', value: 6 }] }), module(3, 2), module(4, 0, { set: 'overflow' }), module(5, 0, { rarity: 0, extras: [] }),
   ...Array.from({ length: 14 }, (_, i) => module(10 + i, (i % 3) as 0 | 1 | 2, { rarity: 0, extras: [], set: i % 2 ? 'coldStart' : 'zeroTrust' })),
 ];
-const agent = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
+const agent = async (page: Page, name: string) => {
+  await page.getByRole('button', { name: 'Agents' }).click();
+  await page.getByRole('button', { name, exact: true }).click();
+};
 const reachable = async (page: Page, selector: string) => {
   const { width, height } = page.viewportSize()!;
   for (const b of await page.locator(selector).all()) {
@@ -26,22 +29,21 @@ const reachable = async (page: Page, selector: string) => {
   }
 };
 
-test('the first win pays once, opens levels and the next zone', async ({ page }, info) => {
+test('the first win pays once, and opens levels and a scan', async ({ page }, info) => {
   await openApp(page);
-  await expect(page.locator('.squad')).toHaveCount(0);
   await shot(page, info, 'home-first');
   await startBattle(page);
   await win(page);
   await expect(page.getByRole('heading', { name: 'Network held' })).toBeVisible();
   await expect(page.getByText(`${ZONES[0]!.drops.cycles} Cycles`)).toBeVisible();
-  await expect(page.getByText('Spam Queue is open')).toBeVisible();
   await page.waitForTimeout(1500);
   await shot(page, info, 'loot');
   const paid = await save(page);
   expect([paid.cycles, paid.modules.length, paid.battle]).toEqual([ZONES[0]!.drops.cycles, 1, null]);
   await page.reload();
   expect(await save(page)).toEqual(paid);
-  await expect(page.getByText(/^New: levels/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Level up/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Scan from Old Mail Relay' })).toBeVisible();
   await reachable(page, '.home .foot button');
   await shot(page, info, 'home');
 });
@@ -79,7 +81,7 @@ test('holding stops when the finger lifts, the app is left or another page opens
     }, how);
     expect(during).toBeGreaterThan(1);
     expect(after, how).toBe(during);
-    if (how !== 'page') await page.getByRole('button', { name: 'Network' }).click();
+    if (how !== 'page') await page.getByRole('button', { name: 'Map' }).click();
   }
 });
 test('the agent page: rank, chip and modules fit on screen and work', async ({ page }, info) => {
@@ -106,7 +108,8 @@ test('what an agent has grown shows up in the next battle', async ({ page }, inf
   await openApp(page);
   const base = await save(page);
   await withSave(page, { ...RICH, agents: { ...base.agents, tine: { ...base.agents.tine, level: 20, rank: 5, chip: 'b' } } });
-  await page.locator('.zone').first().click();
+  await page.locator('[data-place=relay1]').click();
+  await page.getByRole('button', { name: 'Fight at Old Mail Relay' }).click();
   await page.getByRole('button', { name: 'Start' }).click();
   await page.waitForFunction(() => !!window.honeypot.state);
   await deploy(page, 'tine', 'g');
@@ -222,7 +225,7 @@ test('export, start over, import gives the game back', async ({ page }, info) =>
   const good = readFileSync(path);
   await load(good.subarray(0, 200));
   await expect(page.getByRole('status')).toHaveText(/^That file isn’t a whole Honeypot save/);
-  await page.getByRole('button', { name: 'Network' }).click();
+  await page.getByRole('button', { name: 'Map' }).click();
   await load(good);
   await expect(page.getByRole('status')).toHaveText('Save imported.');
   expect((await save(page)).cycles).toBe(4321);

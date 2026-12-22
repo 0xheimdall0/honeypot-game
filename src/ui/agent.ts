@@ -10,7 +10,7 @@ import type { Save, Slot } from '../economy/types';
 import { agentShape, FAMILY, MINE, VOID } from '../render/shapes';
 import type { AgentId } from '../sim/types';
 import { el } from './dom';
-import { homePage } from './home';
+import { homePage } from './map';
 import { action, confirm, glyph, holdButton, page, plain, plug, squad, topBar, type Menu, type Screen } from './menu';
 import { moduleList, modulePage } from './modules';
 import { lessonPage } from './practice';

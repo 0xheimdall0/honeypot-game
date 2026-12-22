@@ -2,7 +2,7 @@ import { giveFile, takeFile } from '../app/files';
 import { newSeed } from '../app/seed';
 import { MENU as T } from '../content/growth-text';
 import { el } from './dom';
-import { homePage } from './home';
+import { homePage } from './map';
 import { action, confirm, page, topBar, type Menu, type Screen } from './menu';
 
 export const VERSION = `Honeypot ${__APP_VERSION__}, build ${__BUILD_NUMBER__}`;

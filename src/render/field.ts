@@ -334,12 +334,16 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
 
   return {
     app,
+    hide(): void {
+      world.visible = false;
+    },
     setRoom(top: number, bottom: number): void {
       room = { top, bottom };
       layout();
     },
     /** Starts showing another battle. */
     show(next: BattleState): void {
+      world.visible = true;
       state = next;
       point = null;
       lastTick = -1;

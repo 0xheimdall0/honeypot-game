@@ -89,7 +89,6 @@ export interface Loot {
   /** The module came from guaranteed luck. */
   lucky: boolean;
   newStars: number;
-  opened: string | null;
 }
 export interface BattleResult {
   won: boolean;

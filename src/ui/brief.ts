@@ -1,65 +1,37 @@
 import { AGENT_TEXT, ENEMY_TEXT, handlers } from '../content/text';
-import { CHALLENGE_TEXT, FAMILY_TEXT, MENU as T, RARITY_TEXT, SET_TEXT } from '../content/growth-text';
-import { ZONES, zoneOf, type Zone } from '../content/zones';
-import { rewardFor, isOpen, winsToRare, zoneSave } from '../economy/loot';
+import { CHALLENGE_TEXT, MENU as T, RARITY_TEXT, SET_TEXT } from '../content/growth-text';
+import { zoneOf, type Zone } from '../content/zones';
+import { winsToRare, zoneSave } from '../economy/loot';
 import { AGENT_IDS } from '../economy/agents';
 import type { EnemyKind } from '../sim/types';
-import { nextStep, systems, type Step } from '../economy/next';
+import type { Step } from '../economy/next';
 import { squadPower } from '../economy/power';
 import type { Family } from '../economy/types';
 import { enemyIcon } from './enemy';
 import { agentPage } from './agent';
 import { el } from './dom';
-import { action, confirm, fragmentIcon, glyph, page, plain, squad, topBar, type Menu, type Screen } from './menu';
-import { moduleList, modulePage } from './modules';
-import { settingsPage } from './settings';
+import { action, fragmentIcon, glyph, page, topBar, type Menu, type Screen } from './menu';
+import { modulePage } from './modules';
+import { MAP_TEXT, nameOf } from '../content/story';
+import { nodeOf } from '../economy/map';
+import { homePage, placePage } from './map';
 
-export function starRow(stars: readonly boolean[]): HTMLElement {
-  const row = el('span', { class: 'marks' }, ...stars.map((s) => el('i', { class: s ? 'got' : '' })));
-  row.setAttribute('role', 'img');
-  row.ariaLabel = `${stars.filter(Boolean).length} of 3 stars`;
-  return row;
-}
 const fragmentsOf = (zone: Zone): [Family, number][] => Object.entries(zone.drops.fragments) as [Family, number][];
 
 /** Opens the page where a suggested step happens. */
 export function follow(menu: Menu, step: Step): void {
   if (step.kind === 'practice') menu.practice(step.agent);
   else if (step.kind === 'fight') menu.go(zonePage(menu, step.zone));
+  else if (step.kind === 'place') menu.go(step.scan ? homePage(menu, step.id, 'scan') : nodeOf(step.id)!.kind === 'battle' ? zonePage(menu, step.id) : placePage(menu, step.id));
   else if (step.kind === 'plus') menu.go(modulePage(menu, step.module, agentPage(menu, step.agent), step.agent));
   else menu.go(agentPage(menu, step.agent));
 }
-export const stepText = (step: Step): string => (step.kind === 'fight' ? T.fight(zoneOf(step.zone).name) : T.step[step.kind](AGENT_TEXT[step.agent].name));
-
-export const homePage = (menu: Menu): Screen => () => {
-  const { save } = menu.store;
-  const step = nextStep(save);
-  const open = systems(save);
-  const row = (zone: Zone): HTMLElement => {
-    const ready = isOpen(save, zone.id);
-    const button = el('button', { class: `zone ${ready ? '' : 'shut'}`, type: 'button', onclick: () => (ready ? menu.go(zonePage(menu, zone.id)) : menu.say(T.locked)) },
-      el('i', { class: 'node' }),
-      el('span', { class: 'what' }, el('b', { textContent: zone.name }), el('small', {}, ...fragmentsOf(zone).map(([f]) => el('span', {}, fragmentIcon(f), FAMILY_TEXT[f])))),
-      el('span', { class: 'side' }, el('small', { textContent: T.power(zone.power) }), starRow(zoneSave(save, zone.id).stars)));
-    return el('li', { class: step.kind === 'fight' && step.zone === zone.id ? 'next' : '' }, button);
-  };
-  const news = (['modules', 'ranks', 'levels'] as const).find((k) => open[k] && !save.seen.includes(`system.${k}`));
-  const back = homePage(menu);
-  return page('home', topBar(menu, null),
-    el('ol', { class: 'zones scroll' }, ...ZONES.map(row)),
-    !!news && el('p', { class: 'news', textContent: T.news[news] }),
-    el('div', { class: 'foot' },
-      save.battle ? action(T.resume(save.battle.state.wave + 1), menu.resume) : action(stepText(step), () => follow(menu, step)),
-      el('div', { class: 'links' },
-        save.battle && plain(T.giveUp, () => menu.go(confirm(menu, T.giveUpTitle, T.giveUpText, T.giveUp, back, () => {
-          const paid = rewardFor(menu.store.save, { won: false, stars: [false, false, false], wavesCleared: menu.store.save.battle?.state.wave ?? 0 });
-          if (paid) menu.store.act(() => ({ ok: true, save: paid.save }));
-          menu.go(back);
-        }))),
-        open.modules && plain(T.modules, () => menu.go(moduleList(menu))),
-        plain(T.settings, () => menu.go(settingsPage(menu)))),
-      open.levels && squad(menu, null, (a) => menu.go(agentPage(menu, a)))));
-};
+export function stepText(step: Step): string {
+  if (step.kind === 'fight') return T.fight(nameOf(step.zone));
+  if (step.kind !== 'place') return T.step[step.kind](AGENT_TEXT[step.agent].name);
+  if (step.scan) return MAP_TEXT.scan(nameOf(step.id));
+  return nodeOf(step.id)!.kind === 'battle' ? T.fight(nameOf(step.id)) : MAP_TEXT.enter(nameOf(step.id));
+}
 
 /** Who of my agents is good against this enemy. */
 function helpers(menu: Menu, kind: EnemyKind): HTMLElement | null {
@@ -80,7 +52,7 @@ export const zonePage = (menu: Menu, id: string): Screen => () => {
   const { drops } = zone;
   return page('brief', topBar(menu, [T.network, homePage(menu)]),
     el('div', { class: 'scroll' },
-      el('h1', { textContent: zone.name }),
+      el('h1', { textContent: nameOf(id) }),
       el('p', { class: 'quiet' }, T.recommended(zone.power), el('b', { class: own >= zone.power ? 'mine' : 'short', textContent: String(own) }), '.'),
       el('p', { class: 'quiet split' }, T.whoComes, el('span', { textContent: T.whoHelps })),
       el('ul', { class: 'enemies' }, ...kinds.map((k) => el('li', {}, enemyIcon(k), el('div', {}, el('b', { textContent: ENEMY_TEXT[k].name }), el('span', { textContent: ENEMY_TEXT[k].what })), helpers(menu, k)))),
