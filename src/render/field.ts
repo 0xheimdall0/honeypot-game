@@ -1,8 +1,8 @@
 import { Application, Container, Graphics, GraphicsContext, Sprite, Texture } from 'pixi.js';
-import { ABILITY, BATTLE, BOMB, CHILL, CHIP, ENEMIES, RANK, TICKS_PER_SECOND, VARIANT, WORM } from '../content/balance';
+import { ABILITY, BATTLE, BOMB, CHILL, CHIP, ENEMIES, HOST, RANK, TICKS_PER_SECOND, VARIANT, WORM } from '../content/balance';
 import { agentAt, cableAt, echoNodeAt, friendAt } from '../sim/abilities';
 import { rangeOf } from '../sim/agents';
-import { fullHp, isBoss, isHidden } from '../sim/damage';
+import { fullHp, isBoss, isHidden, isShut } from '../sim/damage';
 import { distance, graphOf } from '../sim/graph';
 import { hasChip, hasRank, loadoutOf } from '../sim/loadout';
 import type { AgentId, BattleEvent, BattleState, EnemyKind, EnemyState, VariantId } from '../sim/types';
@@ -233,7 +233,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
         for (const bar of [-14, 0, 14]) over.moveTo(e.x + bar, e.y - 30).lineTo(e.x + bar, e.y - 22).moveTo(e.x + bar, e.y + 22).lineTo(e.x + bar, e.y + 30);
         over.rect(e.x - 30, e.y - 30, 60, 60).stroke({ width: 3, color: THREAT });
       }
-      t.view.alpha = e.kind === 'drone' && s.cutWaves.includes(e.wave) ? 0.5 : 1;
+      t.view.alpha = (e.kind === 'drone' && s.cutWaves.includes(e.wave)) || isShut(s, e) ? 0.5 : 1;
 
       const { x, y } = t.view;
       const full = ENEMIES[e.kind].hp * (1 + BATTLE.hpPerWave * e.wave) * (s.def.tough ?? 1);
@@ -245,6 +245,13 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       drawTouch(s, e, x, y);
       // A closing ring warns that a worm is about to copy itself.
       if (e.kind === 'bomb') copies.push([x, y, Math.min(e.age / (BOMB.counter * TICKS_PER_SECOND), 0.99)]);
+      if (isShut(s, e)) {
+        // Closed for as long as the ring lasts, and every entrance stands open.
+        const left = (e.shut! - s.tick) / (HOST.seconds * TICKS_PER_SECOND);
+        over.circle(x, y, 31).stroke({ width: 1.5, color: THREAT, alpha: 0.35 });
+        arc(over, x, y, 31, left, 4, THREAT);
+        for (const n of s.def.network.nodes) if (n.kind === 'entry') under.circle(n.x, n.y, 20 + (reducedMotion.matches ? 0 : Math.sin(s.tick * 0.3) * 3)).fill({ color: THREAT, alpha: 0.16 }).stroke({ width: 2.5, color: THREAT });
+      }
       // What it carries: Bandwidth, or what it has taken in.
       for (let i = 0; i < Math.min(5, Math.floor((e.loot ?? 0) / 6)); i++) over.rect(x - 11 + i * 5, y + 12, 3, 3).fill(MINE);
       for (let i = 0; i < Math.min(24, e.pieces ?? 0); i++) {
@@ -552,6 +559,8 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
           const foil = agent('foil');
           add(0.5, (g, left) => g.moveTo(foil.x, foil.y).lineTo(e.x, e.y).stroke({ width: 5 * left, color: FAMILY.foil, alpha: left }));
           ring(foil.x, foil.y, 50, 26, FAMILY.foil, 0.5, 4);
+        } else if (e.type === 'shut') {
+          ring(e.x, e.y, 50, 31, THREAT, 0.4, 4);
         } else if (e.type === 'parried') {
           add(0.2, (g, left) => g.circle(e.x, e.y, 31).stroke({ width: 3, color: THREAT, alpha: left }));
         } else if (e.type === 'sent') {

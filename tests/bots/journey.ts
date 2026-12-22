@@ -14,5 +14,5 @@ const show = (name: string, order: number, runs: Journey[], regions: [string, nu
     'power at entry': [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 24, 31, 39].filter((i) => i < runs[0]!.powerAt.length).map((i) => mean(runs.map((r) => r.powerAt[i]!)).toFixed(2)).join(' '),
   }));
 };
-if (share === 0) show(`the map, real battles`, 1, [1, 2, 3, 4].map(playMap), [['region 1', 0, 7], ['region 2', 7, 16], ['region 3', 16, 24], ['region 4', 24, 32]]);
+if (share === 0) show(`the map, real battles`, 1, [1, 2, 3, 4, 5].map(playMap), [['region 1', 0, 7], ['region 2', 7, 16], ['region 3', 16, 24], ['region 4', 24, 32], ['region 5', 32, 40]]);
 if (share === 1 % shares) show(`40 zones, estimate (rank 5 after ${winsToRank5()} wins)`, 2, [1, 2, 3, 4, 5, 6].map(playStory), [['regions 1-2', 0, 16], ['region 3', 16, 24], ['4-5', 24, 40]]);

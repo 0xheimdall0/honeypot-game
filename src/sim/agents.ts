@@ -1,7 +1,7 @@
 import { AGENTS, BATTLE, BOOST, CHIP, FIND, HASP_SHIELD, MARK, POWER, RANK, SET3, SLEET_TARGETS, TICKS_PER_SECOND, VARIANT } from '../content/balance';
 import { sweep } from './abilities';
 import { chill, leaveTrace } from './effects';
-import { free, fullHp, hitEnemy, isActive, isHidden, isSecret, mark, reveal } from './damage';
+import { free, fullHp, hitEnemy, isActive, isHidden, isSecret, isShut, mark, reveal } from './damage';
 import { slowAt } from './enemies';
 import { distance, graphOf, type Routes } from './graph';
 import { hasChip, hasRank, hasSet, loadoutOf } from './loadout';
@@ -26,7 +26,7 @@ function pickTarget(state: BattleState, a: AgentState, enemies: EnemyState[], ro
   let best: EnemyState | undefined;
   let bestScore = -Infinity;
   for (const e of enemies) {
-    if (e.hp <= 0 || isHidden(e) || distance(a.x, a.y, e.x, e.y) > range) continue;
+    if (e.hp <= 0 || isHidden(e) || isShut(state, e) || distance(a.x, a.y, e.x, e.y) > range) continue;
     // Tine goes for the toughest target, Sleet for the nearest, Moth for one without a trace, the others for the one closest to the Core.
     const score = a.id === 'tine' || a.id === 'plumb' ? e.hp : a.id === 'sleet' ? -distance(a.x, a.y, e.x, e.y) : -((routes.left.get(e.to) ?? 9999) - e.pos) - (a.id === 'moth' && (e.traces?.length ?? 0) >= tracesOf(state) ? 1e5 : 0);
     if (score > bestScore) {

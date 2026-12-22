@@ -118,6 +118,10 @@ test('looks right in every region', async ({ page }, info) => {
   await still(page);
   await expect(page.locator(home)).toContainText('Undertow');
   await shot(page, info, 'map-region4');
+  const five = [...four, 'drain8', ...LEADS.slice(LEADS.indexOf('keep1'), LEADS.indexOf('keep7'))];
+  await withSave(page, { map: { cleared: five, scanned: five, uncovered: [], choices: { landing: 'promise' } } });
+  await still(page);
+  await shot(page, info, 'map-region5');
 });
 test('a place chosen with the keyboard during a scan does not lock the page', async ({ page }) => {
   await withSave(page, START);

@@ -1,6 +1,6 @@
-import { BATTLE, BOMB, BOTNET_CUT, CHILL, CHIP, ENEMIES, FOIL, MASKS, POWER, RANK, SET3, SPYWARE, TICKS_PER_SECOND, VARIANT, WORM } from '../content/balance';
+import { BATTLE, BOMB, BOTNET_CUT, CHILL, CHIP, ENEMIES, FOIL, HOST, MASKS, POWER, RANK, SET3, SPYWARE, TICKS_PER_SECOND, VARIANT, WORM } from '../content/balance';
 import { agentDamage, near, rangeOf } from './agents';
-import { explode, changeFace, hitAgent, hitEnemy, isActive, isBoss, mark, reveal, scaleOf, unmask } from './damage';
+import { explode, changeFace, hitAgent, hitEnemy, isActive, isBoss, isShut, mark, reveal, scaleOf, unmask } from './damage';
 import { distance, graphOf, isSealed, otherEnd, routes, type Routes } from './graph';
 import { hasChip, hasRank, hasSet, loadoutOf } from './loadout';
 import { random } from './rng';
@@ -15,6 +15,15 @@ export function spawn(state: BattleState, kind: EnemyKind, entry: string): Enemy
   if (kind === 'spoofer') e.mask = MASKS[Math.floor(random(state) * MASKS.length)]!;
   state.enemies.push(e);
   return e;
+}
+
+/** While the last boss is shut, its guests come in at every entrance, one after another. */
+function letIn(state: BattleState, e: EnemyState): void {
+  const door = (e.doors ?? 1) - 1;
+  const passed = HOST.seconds * TICKS_PER_SECOND - (e.shut! - state.tick);
+  const gap = Math.floor((HOST.seconds * TICKS_PER_SECOND) / (HOST.each[door]! + 1));
+  if (passed % gap || passed < gap || passed > gap * HOST.each[door]!) return;
+  for (const n of state.def.network.nodes) if (n.kind === 'entry') spawn(state, HOST.guests[door]!, n.id);
 }
 
 /** What a copy doesn't take over. */
@@ -143,6 +152,7 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
   const noCopies = hasRank(state, 'cinder', RANK.passive);
   let worms = state.enemies.filter((e) => e.kind === 'worm').length;
   const copies: EnemyState[] = [];
+  const shut: EnemyState[] = [];
 
   for (const e of state.enemies) {
     if (e.hp <= 0) continue; // destroyed earlier in this tick
@@ -169,6 +179,10 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
     }
 
     if (e.kind === 'likeness') changeFace(state, e);
+    if (isShut(state, e)) {
+      shut.push(e);
+      continue;
+    }
     if (e.mode === 'attached') {
       const agent = state.agents.find((a) => a.lockedBy === e.id);
       if (agent && (e.frozen ?? 0) <= state.tick && e.age % TICKS_PER_SECOND === 0) hitAgent(state, agent, damageOf(state, e), events);
@@ -222,4 +236,5 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
     e.y = p.y + ((q.y - p.y) * e.pos) / length;
   }
   state.enemies.push(...copies);
+  for (const e of shut) letIn(state, e);
 }

@@ -1,11 +1,12 @@
 import { SIGNALS } from '../content/puzzles';
 import { MENU as G, number } from '../content/growth-text';
-import { afterOf, lineOf, MAP_TEXT as M, PLACE_TEXT as T, PLACES } from '../content/story';
+import { afterOf, LAST, lineOf, MAP_TEXT as M, PLACE_TEXT as T, PLACES } from '../content/story';
 import { AGENT_TEXT } from '../content/text';
 import { clear, isCleared, nodeOf, uncover } from '../economy/map';
 import { practiced } from '../economy/next';
 import { FIGURES } from '../render/pictures';
 import { el, setText } from './dom';
+import { lastPage } from './ending';
 import { homePage } from './map';
 import { action, glyph, page, topBar, type Menu, type Screen } from './menu';
 import { circuitBoard } from './nodes/circuit';
@@ -47,7 +48,7 @@ export const placePage = (menu: Menu, id: string): Screen => () => {
     foot.replaceChildren(
       ...(reward ? [el('p', { class: 'reward', textContent: T.reward(number(reward.cycles), number(reward.scrap)) })] : []),
       ...(agent ? [el('div', { class: 'joined' }, glyph(agent, store.save.agents[agent].rank, 72), el('p', { textContent: M.meet(AGENT_TEXT[agent].name) }))] : []),
-      agent && !practiced(store.save, agent) ? action(T.practice(AGENT_TEXT[agent].name), () => menu.practice(agent)) : action(M.go, () => menu.go(homePage(menu, secret ?? id))),
+      agent && !practiced(store.save, agent) ? action(T.practice(AGENT_TEXT[agent].name), () => menu.practice(agent)) : action(M.go, () => menu.go(id === LAST ? lastPage(menu) : homePage(menu, secret ?? id))),
     );
   };
   const found = (hidden: string): void => {

@@ -1,7 +1,7 @@
 import type { AgentId } from '../sim/types';
 
 export type NodeKind = 'home' | 'battle' | 'image' | 'signal' | 'circuit' | 'choice';
-export type RegionId = 1 | 2 | 3 | 4;
+export type RegionId = 1 | 2 | 3 | 4 | 5;
 /** How a hidden place is found: its strange echo is touched, its neighbour is scanned twice, or another frequency is tuned in. */
 export type Secret = 'echo' | 'rescan' | 'tune';
 export interface MapNode {
@@ -26,6 +26,7 @@ const FIRST = { cycles: 500, scrap: 15 };
 const SECOND = { cycles: 1800, scrap: 45 };
 const THIRD = { cycles: 3000, scrap: 60 };
 const FOURTH = { cycles: 4300, scrap: 75 };
+const FIFTH = { cycles: 5800, scrap: 90 };
 const SECRET = { cycles: 1200, scrap: 60 };
 
 /** Links are written once, from the place nearer to my server. North is negative y. */
@@ -88,7 +89,21 @@ export const MAP: readonly MapNode[] = [
   battle('drain6', 4, 72, -1964, 'landing'),
   { id: 'landing', region: 4, x: 44, y: -2070, kind: 'choice', links: ['drain7'], agent: 'bollard', options: ['promise', 'unsure'], reward: FOURTH },
   battle('drain7', 4, 144, -2120, 'drain8'),
-  battle('drain8', 4, 250, -2164),
+  battle('drain8', 4, 250, -2164, 'keep1'),
+
+  battle('keep1', 5, 204, -2284, 'plans'),
+  { id: 'plans', region: 5, x: 100, y: -2264, kind: 'image', links: ['keep2'], agent: 'plumb', reward: FIFTH },
+  battle('keep2', 5, 112, -2370, 'keep3'),
+  battle('keep3', 5, 214, -2410, 'lantern'),
+  { id: 'lantern', region: 5, x: 316, y: -2364, kind: 'signal', links: ['keep4'], agent: 'wick', reward: FIFTH },
+  battle('keep4', 5, 354, -2462, 'sign'),
+  { id: 'sign', region: 5, x: 256, y: -2510, kind: 'circuit', links: ['keep5'], reward: FIFTH },
+  battle('keep5', 5, 154, -2542, 'keep6'),
+  battle('keep6', 5, 56, -2500, 'keep7', 'seventh'),
+  { id: 'seventh', region: 5, x: -30, y: -2424, kind: 'image', links: [], hidden: 'rescan', reward: { cycles: 7600, scrap: 150 } },
+  battle('keep7', 5, 62, -2608, 'keep8'),
+  battle('keep8', 5, 162, -2660, 'light'),
+  { id: 'light', region: 5, x: 268, y: -2696, kind: 'choice', links: [], options: ['close', 'leave'], reward: FIFTH },
 ];
 
 /** The way through the story. Everything else is optional. */
@@ -97,6 +112,7 @@ export const LEADS: readonly string[] = [
   'cold1', 'cold2', 'cold3', 'cold4', 'cold5', 'cold6', 'cold7', 'cold8', 'cold9',
   'glass1', 'station', 'glass2', 'glass3', 'boiler', 'glass4', 'pane', 'glass5', 'glass6', 'frost', 'glass7', 'glass8',
   'drain1', 'coats', 'drain2', 'drain3', 'pump', 'drain4', 'junction', 'drain5', 'drain6', 'landing', 'drain7', 'drain8',
+  'keep1', 'plans', 'keep2', 'keep3', 'lantern', 'keep4', 'sign', 'keep5', 'keep6', 'keep7', 'keep8', 'light',
 ];
 /** Clearing one of these opens another place in the squad. */
 export const SLOT_NODES: readonly string[] = ['relay7', 'cold5', 'glass4'];

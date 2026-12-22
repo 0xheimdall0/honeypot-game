@@ -195,6 +195,7 @@ export function enemyShape(kind: EnemyKind): string {
     rootkit: `<path d="M-11 -8H11M-11 0H11M-11 8H11" ${hollow} stroke-width="3.5"/><path d="M-5 -13V13" ${hollow} stroke-width="3.5"/><circle cx="6" cy="0" r="3.5" ${fill}/>`,
     spoofer: `<path d="M-12 -9Q0 -14 12 -9V0Q11 9 0 13Q-11 9 -12 0Z" ${fill}/><path d="M-8 -3L-2 -1M8 -5L2 -1" fill="none" stroke="${VOID}" stroke-width="3"/><path d="M3 13L-1 5L2 2" fill="none" stroke="${VOID}" stroke-width="2"/>`,
     likeness: `<path d="M0 -18L16 -9V9L0 18L-16 9V-9Z" ${hollow} stroke-width="3"/>`,
+    host: `<path d="M-15 18V-8A15 12 0 0 1 15 -8V18Z" ${hollow} stroke-width="3"/><path d="M-15 18V-8L-1 -2V24Z" ${fill}/><circle cx="-5" cy="10" r="1.8" fill="${VOID}"/>`,
     traffic: `<circle cx="0" cy="0" r="5.5" fill="${VOID}" stroke="${QUIET}" stroke-width="2"/>`,
   }[kind];
 }

@@ -11,7 +11,7 @@ const ALWAYS: Partial<Record<AgentId, number>> = { tine: 5, sleet: 2, lintel: 1.
 const COVERED = 0.5;
 
 /** Without the right agent, these are much harder. */
-const SPECIAL: Partial<Record<EnemyKind, number>> = { trojan: 3, ransomware: 3, rootkit: 6, spoofer: 1, likeness: 2 };
+const SPECIAL: Partial<Record<EnemyKind, number>> = { trojan: 3, ransomware: 3, rootkit: 6, spoofer: 1, likeness: 2, host: 2 };
 
 /** A good squad for a zone, out of the agents that were found: who handles what comes, that the others don't yet, then who is strongest. */
 export function suggestSquad(save: Save, zone: Zone): AgentId[] {

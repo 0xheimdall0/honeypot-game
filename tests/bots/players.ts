@@ -71,6 +71,21 @@ export const LAYOUTS_ON: Record<string, Record<string, Layout>> = {
     front: [['tine', 'c'], ['vesper', 'b'], ['lintel', 'g'], ['murmur', 'e'], ['hasp', 'f']],
     back: [['tine', 'j'], ['vesper', 'f'], ['lintel', 'i'], ['murmur', 'h'], ['hasp', 'g']],
   },
+  darkHall: {
+    base: [['tine', 'd'], ['vesper', 'e'], ['lintel', 'j'], ['murmur', 'h'], ['hasp', 'i']],
+    front: [['tine', 'b'], ['vesper', 'e'], ['lintel', 'd'], ['murmur', 'a'], ['hasp', 'h']],
+    back: [['tine', 'h'], ['vesper', 'd'], ['lintel', 'j'], ['murmur', 'f'], ['hasp', 'i']],
+  },
+  sixDrawers: {
+    base: [['tine', 'c'], ['vesper', 'g'], ['lintel', 'j'], ['murmur', 'd'], ['hasp', 'f']],
+    front: [['tine', 'c'], ['vesper', 'b'], ['lintel', 'f'], ['murmur', 'a'], ['hasp', 'g']],
+    back: [['tine', 'j'], ['vesper', 'f'], ['lintel', 'i'], ['murmur', 'h'], ['hasp', 'g']],
+  },
+  openHouse: {
+    base: [['tine', 'm'], ['vesper', 'd'], ['lintel', 'i'], ['murmur', 'f'], ['hasp', 'h']],
+    front: [['tine', 'm'], ['vesper', 'b'], ['lintel', 'd'], ['murmur', 'c'], ['hasp', 'e']],
+    back: [['tine', 'h'], ['vesper', 'm'], ['lintel', 'i'], ['murmur', 'g'], ['hasp', 'f']],
+  },
   undertow: {
     base: [['tine', 'd'], ['vesper', 'e'], ['lintel', 'h'], ['murmur', 'f'], ['hasp', 'g']],
     front: [['tine', 'd'], ['vesper', 'b'], ['lintel', 'e'], ['murmur', 'a'], ['hasp', 'h']],

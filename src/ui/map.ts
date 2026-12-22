@@ -3,11 +3,11 @@ import { INTERCEPT } from '../content/balance';
 import { ENDLESS_TEXT, INTERCEPT_TEXT, MENU as T, NEWS_TEXT, SET_TEXT } from '../content/growth-text';
 import { HELP_TEXT } from '../content/help';
 import { MAP, type MapNode } from '../content/map';
-import { afterOf, lineOf as firstLine, MAP_TEXT as M, nameOf, REGIONS } from '../content/story';
+import { afterOf, LAST, lineOf as firstLine, MAP_TEXT as M, nameOf, REGIONS } from '../content/story';
 import { AGENT_TEXT } from '../content/text';
 import { baseOf, levelOf } from '../content/zones';
 import { rewardFor } from '../economy/loot';
-import { isCleared, isScanned, isVisible, lead, nodeOf, scan, stillHidden, uncover } from '../economy/map';
+import { isCleared, isScanned, isVisible, lead, leftOver, nodeOf, scan, stillHidden, uncover } from '../economy/map';
 import { nextStep, systems, toMeet } from '../economy/next';
 import { isOpen, news, told, type SystemId } from '../economy/news';
 import { missing, sources } from '../economy/track';
@@ -19,6 +19,7 @@ import { el, setText } from './dom';
 import { action, confirm, page, plain, topBar, type Menu, type Screen } from './menu';
 import { deepPage } from './endless';
 import { interceptPage } from './intercept';
+import { lastPage } from './ending';
 import { helpPage } from './help';
 import { moduleList } from './modules';
 import { canReturn, placePage } from './place';
@@ -124,8 +125,9 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
     // What the page is about: the tapped place, or the next lead.
     const about = selected ?? next?.id ?? null;
     const stranger = selected ? null : toMeet(save);
+    const over = leftOver(save);
     const last = save.map.cleared.at(-1)!;
-    const words = stranger ? M.meet(AGENT_TEXT[stranger].name) : about ? lineOf(save, about) : M.allDone;
+    const words = stranger ? M.meet(AGENT_TEXT[stranger].name) : about ? lineOf(save, about) : M.left(over.stars, over.hidden);
     const latest = save.battle || stranger ? null : news(save);
     telling = selected ? null : latest;
     const gathered = menu.gathered;
@@ -161,6 +163,7 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
       !save.battle && selected && isCleared(save, selected) && !isScanned(save, selected) && nodeOf(selected)!.kind === 'battle' && plain(T.fight(nameOf(selected)), () => menu.go(zonePage(menu, selected!))),
       selected && isCleared(save, selected) && canReturn(selected) && plain(M.enter(nameOf(selected)), () => menu.go(placePage(menu, selected!))),
       selected && isScanned(save, selected) && isCleared(save, selected) && nodeOf(selected)!.kind === 'battle' && plain(M.again, () => lookAround(menu, selected!)),
+      !save.battle && isCleared(save, LAST) && (selected === LAST || !about) && plain(M.lastPage, () => menu.go(lastPage(menu))),
       isOpen(save, 'endless') && !selected && (save.battle || about || stranger) && plain(ENDLESS_TEXT.title, toDeep),
       pin && plain(pin.text, () => menu.go(zonePage(menu, pin.at[0]!))),
       !pin && !save.battle && !stranger && !['place', 'fight', 'practice'].includes(growth.kind) && plain(stepText(growth), () => follow(menu, growth)),

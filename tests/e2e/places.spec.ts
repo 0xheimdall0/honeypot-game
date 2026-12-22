@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CIRCUITS, IMAGES, SIGNALS } from '../../src/content/puzzles';
-import { afterOf, nameOf } from '../../src/content/story';
+import { afterOf, ENDING, LAST, nameOf, PLACES } from '../../src/content/story';
 import { startCircuit, startImage, swap } from '../../src/economy/puzzles';
 import { LEADS, MAP } from '../../src/content/map';
 import { newGame } from '../../src/economy/agents';
@@ -98,6 +98,31 @@ for (const [id, { rows }] of Object.entries(CIRCUITS)) {
     await shot(page, info, `${id}-done`);
   });
 }
+for (const [option, other] of [['close', 'leave'], ['leave', 'close']] as const) test(`the last decision, the last page, and what stays open: ${option}`, async ({ page }, info) => {
+  await enter(page, LAST, { map: { ...only(LAST).map, choices: { landing: 'promise' } }, seen: ['levels', 'ranks', 'modules', 'chips'].map((x) => `system.${x}`).concat(['replay', 'track', 'threat', 'away', 'intercept', 'endless'].map((x) => `open.${x}`)) });
+  await fits(page);
+  await shot(page, info, `last-${option}`);
+  await page.getByRole('button', { name: PLACES[LAST]!.answers![option]! }).click();
+  await expect(page.getByText(afterOf(LAST, option))).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.locator('.ending').click({ position: { x: 100, y: 100 } });
+  for (const text of [...ENDING[option]!.lines, ENDING[option]!.word]) await expect(page.getByText(text, { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText(ENDING[other]!.lines[0]!)).toHaveCount(0);
+  await shot(page, info, `ending-${option}`);
+  const foot = (await page.locator('.foot').boundingBox())!;
+  const word = (await page.locator('.word').boundingBox())!;
+  expect(word.y + word.height).toBeLessThanOrEqual(foot.y);
+  await page.getByRole('button', { name: 'Back to the map' }).click();
+  await still(page);
+  await expect(page.locator('.home')).toContainText('120 stars and 6 hidden places still to find');
+  await shot(page, info, `after-${option}`);
+  // It can be read again, also after the app was closed, and the answer stays.
+  await page.evaluate(() => window.honeypot.store.flush());
+  await page.reload();
+  await page.getByRole('button', { name: 'Read the last page' }).click();
+  await expect(page.getByText(ENDING[option]!.lines[0]!)).toBeVisible();
+  expect((await save(page)).map.choices[LAST]).toBe(option);
+});
 test('a signal is caught by pulling and holding, and Vesper comes along', async ({ page }, info) => {
   const start = newGame(1);
   await withSave(page, { found: start.found, squad: start.squad, map: { cleared: ['home', 'relay1', 'relay2'], scanned: ['home', 'relay1', 'relay2'], uncovered: [], choices: {} } });

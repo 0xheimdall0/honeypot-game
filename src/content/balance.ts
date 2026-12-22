@@ -129,6 +129,7 @@ export const ENEMIES: Record<EnemyKind, EnemyNumbers> = {
   collector: { hp: 1500, speed: 9, damage: 30, core: 20, reward: 60 },
   spoofer: { hp: 135, speed: 25, damage: 15, core: 4, reward: 12 },
   likeness: { hp: 1900, speed: 9, damage: 26, core: 20, reward: 60 },
+  host: { hp: 2600, speed: 8, damage: 30, core: 20, reward: 80 },
   traffic: { hp: 1, speed: 25, damage: 0, core: 0, reward: 0 },
 };
 export const WORM = { copyAfter: 8, copyHp: 0.7 };
@@ -136,6 +137,8 @@ export const WORM = { copyAfter: 8, copyHp: 0.7 };
 export const MASKS: readonly EnemyKind[] = ['worm', 'spyware', 'ransomware', 'controller', 'bomb'];
 /** Seconds: how long the second boss wears a look, and how long it has none before the next. */
 export const LIKENESS = { wears: 8, bare: 3 };
+/** The last boss shuts itself for `seconds` as often as it has doors. Each time `each` of one kind come in at every entrance. */
+export const HOST = { doors: 3, seconds: 5, guests: ['worm', 'trojan', 'ransomware'] as EnemyKind[], each: [4, 3, 2] };
 export const BOTNET_CUT = 0.5;
 export const SPYWARE = { perSecond: 3 };
 /** Seconds until it explodes by itself, and its damage to my agents and to other enemies around it. */
