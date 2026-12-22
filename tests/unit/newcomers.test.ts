@@ -124,6 +124,12 @@ describe('Cinder', () => {
     run(s, 30);
     expect([one.mode, two.mode]).toEqual(['held', 'move']);
   });
+  it('Hearth also burns a hidden Rootkit, once it holds it', () => {
+    const s = field(['cinder', 'b', { chip: 'b' }]);
+    const e = put(s, 'rootkit', 'a', 99);
+    run(s, 40);
+    expect([e.mode, isHidden(e), lost(e) > 0]).toEqual(['held', true, true]);
+  });
   it('Kiln is hotter and shorter', () => {
     const s = as('kiln');
     const e = put(s, 'worm', 'a', 5);
@@ -259,6 +265,22 @@ describe('Rime', () => {
     run(s, 40);
     hit();
     expect(e.frozen).toBe(until);
+  });
+  it('Thaw does not repair whoever is locked, so a battle always ends', () => {
+    const s = field(['rime', 'b', { chip: 'b' }], ['tine', 'a']);
+    quiet(s);
+    Object.assign(agent(s, 'tine'), { hp: 10, lockedBy: 999 });
+    run(s, 60);
+    expect(agent(s, 'tine').hp).toBeLessThanOrEqual(10);
+  });
+  it('whoever is frozen still turns towards an Echo', () => {
+    const s = field(['rime', 'b'], ['murmur', 'a']);
+    quiet(s);
+    const e = put(s, 'worm', 'a', 50);
+    cast(s, 'rime', 0, 150);
+    cast(s, 'murmur', 0, 100);
+    run(s, 5);
+    expect([e.y, e.to]).toEqual([150, 'a']);
   });
   it('Black Ice spreads. Thaw chills nobody, and repairs agents nearby', () => {
     const s = field(['rime', 'b', { chip: 'a' }]);

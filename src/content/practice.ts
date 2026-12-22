@@ -151,7 +151,7 @@ export const PRACTICE: Record<AgentId, PracticeDef> = {
         say: 'Drag Rime’s button onto the group to Freeze it.',
         ask: { order: 'ability', agent: 'rime', at: [180, 196], good: (s) => s.enemies.filter((e) => e.frozen).length >= 4, again: 'Place it on the middle of the group.' },
       },
-      { say: 'Frozen for 2.5 seconds. Time for Tine to shoot.', until: clear, most: 12 },
+      { say: `Frozen for ${ABILITY.freezeSeconds} seconds. Time for Tine to shoot.`, until: clear, most: 12 },
     ],
   },
 };

@@ -39,6 +39,16 @@ test('with nine agents, a battle asks place by place', async ({ page }, info) =>
   await page.locator('[data-agent=moth]').click();
   expect((await save(page)).squad).toEqual(['vesper', 'tine', 'rime', 'lintel', 'moth']);
 });
+test('any free place can be filled first', async ({ page }) => {
+  await withSave(page, { ...NINE, squad: ['lintel', 'tine'] });
+  await page.getByRole('button', { name: 'Fight at' }).click();
+  await page.locator('.squad button').last().click();
+  await page.locator('[data-agent=moth]').click();
+  expect((await save(page)).squad).toEqual(['lintel', 'tine', 'moth']);
+  await expect(page.getByText('Your squad: 3 of 5')).toBeVisible();
+  await page.locator('.back').click();
+  await expect(page.getByRole('button', { name: 'Agents' })).toBeVisible();
+});
 test('from an agent to any other, and back', async ({ page }, info) => {
   await withSave(page, NINE);
   await page.getByRole('button', { name: 'Agents' }).click();

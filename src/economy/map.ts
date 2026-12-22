@@ -64,7 +64,7 @@ export const slots = (save: Save): number => slotsOf(save.map);
 export const setSquad = (save: Save, agents: AgentId[]): Result => {
   if (agents.length > slots(save)) return no('noPlace');
   if (!agents.length) return no('notEmpty');
-  if (new Set(agents).size !== agents.length || !agents.every((a) => save.found.includes(a))) return no('missing');
+  if (new Set(agents).size !== agents.length || ![...agents].every((a) => save.found.includes(a))) return no('missing');
   return edit(save, (s) => void (s.squad = [...agents]));
 };
 

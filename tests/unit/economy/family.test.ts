@@ -55,6 +55,15 @@ describe('agents found later', () => {
     found(s, 'sleet');
     expect(s.agents.sleet).toMatchObject({ level: 17, rank: 2, joined: { level: 17, rank: 2 }, spentCycles: 0, spentFragments: 0 });
   });
+  it('join behind the strongest, so a small squad or one grown alone brings nothing extra', () => {
+    expect(joinAs({ ...grown(), squad: ['tine'] })).toEqual({ level: 17, rank: 2 });
+    let s = grown();
+    for (const a of s.found) Object.assign(s.agents[a], { level: 1, rank: 1 });
+    Object.assign(s.agents.tine, { level: 31, rank: 5 });
+    s = { ...s, squad: ['tine'] };
+    expect(joinAs(s).level).toBeLessThan(17);
+    expect(joinAs(s).rank).toBeLessThanOrEqual(2);
+  });
   it('give back only what was paid, however often they are reset', () => {
     let s = structuredClone(grown());
     found(s, 'sleet');

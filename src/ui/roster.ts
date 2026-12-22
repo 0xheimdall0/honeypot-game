@@ -63,7 +63,8 @@ export function team(menu: Menu, here: Screen, zone?: Zone): HTMLElement {
       const other = next.indexOf(a);
       const before = next[place];
       if (other >= 0 && before === undefined) return menu.go(here);
-      next[place] = a;
+      if (before === undefined) next.push(a); // any free place is the next one
+      else next[place] = a;
       if (other >= 0) next[other] = before!;
       if (menu.act((s) => setSquad(s, next))) menu.go(here);
     },

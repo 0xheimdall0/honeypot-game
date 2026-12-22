@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LEADS, MAP, type MapNode } from '../../../src/content/map';
 import { AGENT_IDS, newGame } from '../../../src/economy/agents';
 import { clear, isVisible, lead, neighbours, nodeOf, setSquad, slots, scan, stillHidden, uncover, winNode } from '../../../src/economy/map';
+import type { AgentId } from '../../../src/sim/types';
 import type { Result, Save } from '../../../src/economy/types';
 
 const get = (r: Result): Save => {
@@ -145,6 +146,9 @@ describe('the squad', () => {
     expect(setSquad(all, [])).toEqual({ ok: false, reason: 'notEmpty' });
     expect(setSquad(all, ['tine', 'tine'])).toEqual({ ok: false, reason: 'missing' });
     expect(setSquad(newGame(1), ['tine', 'hasp'])).toEqual({ ok: false, reason: 'missing' });
+    const gap: AgentId[] = ['tine'];
+    gap[2] = 'hasp';
+    expect(setSquad(all, gap)).toEqual({ ok: false, reason: 'missing' });
     expect(setSquad(all, ['tine', 'hasp', 'lintel', 'vesper'])).toEqual({ ok: false, reason: 'noPlace' });
   });
 });

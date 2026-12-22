@@ -87,7 +87,7 @@
 ## The whole network, part 1, added while building M5
 
 - M5 is three releases. Part 1 (0.5.0) brings region 3, Sleet, Cinder, Moth and Rime with two variants each, and the Rootkit.
-- A new agent joins 3 levels below the squad's average, with matching ranks. Reset goes back to that point and returns only what was paid.
+- A new agent joins 3 levels below the average of the strongest agents, as many as fit in a squad, with matching ranks. Taking the chosen squad instead would give free levels to a squad of one. Reset goes back to that point and returns only what was paid.
 - Two of a family in the squad: 6% more damage and integrity for both. All three (from part 2 on): 15%, and abilities 10% sooner.
 - The squad has a 6th place after the fourth battle of region 3.
 - From the sixth agent on, screens show only the squad. A tap on a place, or on "All", opens every agent by family. With up to five agents nothing changed.

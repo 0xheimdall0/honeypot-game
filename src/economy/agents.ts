@@ -1,4 +1,5 @@
 import { GROWTH } from '../content/balance';
+import { FIRST_SLOTS, SLOT_NODES } from '../content/map';
 import type { AgentId } from '../sim/types';
 import type { AgentSave, Chip, Family, Reason, Result, Save } from './types';
 
@@ -20,9 +21,13 @@ export function newGame(seed: number): Save {
   };
 }
 
-/** Where an agent starts that is found now: a little behind the squad, so it is useful and there is still something to do. */
+/** Where an agent starts that is found now: a little behind the strongest who fit in a squad, so it is useful and there is still something to do. Who is in the squad right now doesn't matter: a squad of one would bring free levels. */
 export function joinAs(save: Save): AgentSave['joined'] {
-  const mean = (of: 'level' | 'rank'): number => save.squad.reduce((sum, a) => sum + save.agents[a][of], 0) / save.squad.length;
+  const most = FIRST_SLOTS + SLOT_NODES.filter((id) => save.map.cleared.includes(id)).length;
+  const mean = (of: 'level' | 'rank'): number => {
+    const best = save.found.map((a) => save.agents[a][of]).sort((a, b) => b - a).slice(0, most);
+    return best.reduce((sum, n) => sum + n, 0) / best.length;
+  };
   return { level: Math.max(1, Math.round(mean('level')) - GROWTH.joinBehind), rank: Math.floor(mean('rank')) };
 }
 

@@ -146,7 +146,7 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
     }
     const seal = state.seals.length ? state.seals.find((s) => s.cable === e.cable && s.until > state.tick) : undefined;
     if (seal?.hurt && state.tick % TICKS_PER_SECOND === 0) hitEnemy(state, e, seal.hurt, events);
-    if (e.hp <= 0 || isSealed(state, e.cable) || (e.frozen ?? 0) > state.tick) continue;
+    if (e.hp <= 0 || isSealed(state, e.cable)) continue;
 
     const { length } = graph.cables[e.cable]!;
     const ahead = length - e.pos + (routes.left.get(e.to) ?? Infinity);
@@ -155,6 +155,7 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
       [e.from, e.to] = [e.to, e.from];
       e.pos = length - e.pos;
     }
+    if ((e.frozen ?? 0) > state.tick) continue;
 
     let speed = ENEMIES[e.kind].speed * (isCut(state, e) ? BOTNET_CUT : 1) * (state.def.speed ?? 1);
     if (e.kind !== 'traffic') speed *= 1 - slowed(state, hasp, e);

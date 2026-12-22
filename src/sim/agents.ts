@@ -31,10 +31,10 @@ function pickTarget(state: BattleState, a: AgentState, enemies: EnemyState[], ro
 }
 
 const tracesOf = (state: BattleState): number => (hasChip(state, 'moth', 'a') ? CHIP.gnaw.most : 1);
-/** Cinder burns whatever is on a cable at its socket. */
+/** Cinder burns whatever is on a cable at its socket, and whoever it holds, seen or not. */
 function onFire(state: BattleState, a: AgentState): EnemyState[] {
   const beside = graphOf(state.def.network).at.get(a.node)!;
-  return state.enemies.filter((e) => e.hp > 0 && !isHidden(e) && distance(a.x, a.y, e.x, e.y) <= rangeOf(state, a) && (e.mode === 'move' ? beside.includes(e.cable) : e.from === a.node));
+  return state.enemies.filter((e) => e.hp > 0 && (!isHidden(e) || e.mode === 'held') && distance(a.x, a.y, e.x, e.y) <= rangeOf(state, a) && (e.mode === 'move' ? beside.includes(e.cable) : e.from === a.node));
 }
 /** Up to `count` targets, best first. */
 function pickTargets(state: BattleState, a: AgentState, routes: Routes, count: number): EnemyState[] {
@@ -115,7 +115,7 @@ export function stepAgents(state: BattleState, routes: Routes, events: BattleEve
       for (const e of state.enemies) if (isHidden(e) && distance(a.x, a.y, e.x, e.y) <= reach) reveal(e, events, true);
     }
     if (a.id === 'rime' && state.tick % TICKS_PER_SECOND === 0 && hasChip(state, 'rime', 'b')) {
-      for (const ally of state.agents) if (ally.offlineWhy === null && distance(a.x, a.y, ally.x, ally.y) <= rangeOf(state, a) + 30) ally.hp = Math.min(fullHp(state, ally), ally.hp + CHIP.thaw.perSecond * loadoutOf(state, 'rime').hp);
+      for (const ally of state.agents) if (ally.offlineWhy === null && !ally.lockedBy && distance(a.x, a.y, ally.x, ally.y) <= rangeOf(state, a) + 30) ally.hp = Math.min(fullHp(state, ally), ally.hp + CHIP.thaw.perSecond * loadoutOf(state, 'rime').hp);
     }
 
     if (state.tick < a.nextShot) continue;

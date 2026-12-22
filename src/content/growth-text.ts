@@ -48,7 +48,7 @@ export const CHIP_TEXT: Record<AgentId, Record<Chip, { name: string; what: strin
   },
   rime: {
     a: { name: 'Black Ice', what: 'The cold spreads to enemies next to the target, half as strong.', overclock: 'Chills faster' },
-    b: { name: 'Thaw', what: 'Chills nobody with its shots, but repairs agents nearby.', overclock: 'Hits harder' },
+    b: { name: 'Thaw', what: 'Chills nobody with its shots, but repairs agents nearby that aren’t locked.', overclock: 'Hits harder' },
   },
   moth: {
     a: { name: 'Gnaw', what: `Leaves up to ${CHIP.gnaw.most} traces on the same enemy.`, overclock: 'Hits harder' },
@@ -69,7 +69,7 @@ export const RANK_TEXT: Record<AgentId, { better: string; passive: string }> = {
 export const SET_TEXT: Record<SetId, { name: string; three: string }> = {
   overflow: { name: 'Overflow', three: 'When its shield breaks, it blasts enemies nearby.' },
   packetLoss: { name: 'Packet Loss', three: 'Enemies slowed by Hasp are sometimes thrown back when hit.' },
-  zeroTrust: { name: 'Zero Trust', three: 'Enemies passing its socket are revealed and marked.' },
+  zeroTrust: { name: 'Zero Trust', three: 'Enemies passing its socket are marked, and Trojans are revealed.' },
   fork: { name: 'Fork', three: `Every ${SET3.fork.every}th shot hits a second target.` },
   handshake: { name: 'Handshake', three: `Using its ability takes ${SET3.handshake.seconds} seconds off the nearest agent’s recharge.` },
   coldStart: { name: 'Cold Start', three: `Moves in half the time, then hits twice as hard for ${SET3.coldStart.seconds} seconds.` },
