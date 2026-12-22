@@ -1,8 +1,9 @@
-import { AGENTS, BATTLE, CHIP, HASP_SHIELD, MARK, POWER, RANK, SET3, TICKS_PER_SECOND } from '../content/balance';
+import { AGENTS, BATTLE, CHIP, HASP_SHIELD, MARK, POWER, RANK, SET3, SLEET_TARGETS, TICKS_PER_SECOND } from '../content/balance';
 import { sweep } from './abilities';
+import { chill, leaveTrace } from './effects';
 import { free, fullHp, hitEnemy, isActive, isHidden, mark, reveal } from './damage';
 import { slowAt } from './enemies';
-import { distance, type Routes } from './graph';
+import { distance, graphOf, type Routes } from './graph';
 import { hasChip, hasRank, hasSet, loadoutOf } from './loadout';
 import { random } from './rng';
 import type { AgentState, BattleEvent, BattleState, EnemyState } from './types';
@@ -19,8 +20,8 @@ function pickTarget(state: BattleState, a: AgentState, enemies: EnemyState[], ro
   let bestScore = -Infinity;
   for (const e of enemies) {
     if (e.hp <= 0 || isHidden(e) || distance(a.x, a.y, e.x, e.y) > range) continue;
-    // Tine goes for the toughest target, the others for the one closest to the Core.
-    const score = a.id === 'tine' ? e.hp : -((routes.left.get(e.to) ?? 9999) - e.pos);
+    // Tine goes for the toughest target, Sleet for the nearest, Moth for one without a trace, the others for the one closest to the Core.
+    const score = a.id === 'tine' ? e.hp : a.id === 'sleet' ? -distance(a.x, a.y, e.x, e.y) : -((routes.left.get(e.to) ?? 9999) - e.pos) - (a.id === 'moth' && (e.traces?.length ?? 0) >= tracesOf(state) ? 1e5 : 0);
     if (score > bestScore) {
       best = e;
       bestScore = score;
@@ -29,6 +30,12 @@ function pickTarget(state: BattleState, a: AgentState, enemies: EnemyState[], ro
   return best;
 }
 
+const tracesOf = (state: BattleState): number => (hasChip(state, 'moth', 'a') ? CHIP.gnaw.most : 1);
+/** Cinder burns whatever is on a cable at its socket. */
+function onFire(state: BattleState, a: AgentState): EnemyState[] {
+  const beside = graphOf(state.def.network).at.get(a.node)!;
+  return state.enemies.filter((e) => e.hp > 0 && !isHidden(e) && distance(a.x, a.y, e.x, e.y) <= rangeOf(state, a) && (e.mode === 'move' ? beside.includes(e.cable) : e.from === a.node));
+}
 /** Up to `count` targets, best first. */
 function pickTargets(state: BattleState, a: AgentState, routes: Routes, count: number): EnemyState[] {
   const chosen: EnemyState[] = [];
@@ -56,6 +63,27 @@ function stepPassives(state: BattleState, events: BattleEvent[]): void {
   }
 }
 
+const ownShare = (state: BattleState, id: AgentState['id']): number =>
+  id === 'cinder' && hasChip(state, id, 'b') ? CHIP.hearth.burn : id === 'sleet' && hasChip(state, id, 'a') ? CHIP.downpour.damage : id === 'sleet' && hasChip(state, id, 'b') ? CHIP.focus.damage : 1;
+const sleetTargets = (state: BattleState): number => (hasChip(state, 'sleet', 'a') ? CHIP.downpour.targets : hasChip(state, 'sleet', 'b') ? 1 : SLEET_TARGETS);
+/** Sleet wears the same enemy down, hit by hit. */
+function worn(state: BattleState, a: AgentState, e: EnemyState): number {
+  if (a.id !== 'sleet' || !hasRank(state, 'sleet', RANK.passive)) return 1;
+  e.hits = (e.hits ?? 0) + 1;
+  return 1 + RANK.hitMore * Math.min(RANK.hitMost, e.hits - 1);
+}
+/** What a hit leaves behind on whoever survived it. */
+function after(state: BattleState, a: AgentState, e: EnemyState, damage: number): void {
+  if (a.id === 'cinder') {
+    e.burning = state.tick + AGENTS.cinder.every * TICKS_PER_SECOND + 1;
+    if (hasChip(state, 'cinder', 'a')) e.ember = { until: state.tick + CHIP.embers.seconds * TICKS_PER_SECOND, hurt: (damage / AGENTS.cinder.every) * CHIP.embers.share };
+  } else if (a.id === 'rime' && !hasChip(state, 'rime', 'b')) {
+    const share = POWER.rimeChill[a.overclock]!;
+    chill(state, e, share);
+    if (hasChip(state, 'rime', 'a')) for (const o of state.enemies) if (o !== e && o.hp > 0 && o.kind !== 'traffic' && distance(o.x, o.y, e.x, e.y) <= CHIP.blackIce.reach) chill(state, o, share * CHIP.blackIce.share);
+  } else if (a.id === 'moth' && !hasChip(state, 'moth', 'b')) leaveTrace(state, e, 1 + BATTLE.overclockDamage * a.overclock, tracesOf(state));
+}
+
 export function stepAgents(state: BattleState, routes: Routes, events: BattleEvent[]): void {
   stepPassives(state, events);
   for (const a of state.agents) {
@@ -76,20 +104,30 @@ export function stepAgents(state: BattleState, routes: Routes, events: BattleEve
       }
     }
     if (a.id === 'vesper') {
-      for (const e of state.enemies) if (e.kind === 'trojan' && distance(a.x, a.y, e.x, e.y) <= rangeOf(state, a)) reveal(e, events);
+      for (const e of state.enemies) if (isHidden(e) && distance(a.x, a.y, e.x, e.y) <= rangeOf(state, a)) reveal(e, events, true);
       if (hasChip(state, 'vesper', 'b') && state.tick % 15 === 0) {
         for (const e of state.enemies) if (!isHidden(e) && distance(a.x, a.y, e.x, e.y) <= rangeOf(state, a)) mark(state, e, state.tick + 20, CHIP.lantern.bonus);
       }
+    }
+
+    if (a.id === 'moth') {
+      const reach = rangeOf(state, a) * (hasChip(state, 'moth', 'b') ? CHIP.glow.reach : 1);
+      for (const e of state.enemies) if (isHidden(e) && distance(a.x, a.y, e.x, e.y) <= reach) reveal(e, events, true);
+    }
+    if (a.id === 'rime' && state.tick % TICKS_PER_SECOND === 0 && hasChip(state, 'rime', 'b')) {
+      for (const ally of state.agents) if (ally.offlineWhy === null && distance(a.x, a.y, ally.x, ally.y) <= rangeOf(state, a) + 30) ally.hp = Math.min(fullHp(state, ally), ally.hp + CHIP.thaw.perSecond * loadoutOf(state, 'rime').hp);
     }
 
     if (state.tick < a.nextShot) continue;
     const long = a.id === 'tine' && hasChip(state, 'tine', 'a');
     const volley = a.id === 'tine' && hasChip(state, 'tine', 'b');
     const lantern = a.id === 'vesper' && hasChip(state, 'vesper', 'b');
-    const damage = agentDamage(state, a) * (long ? CHIP.longShot.damage : volley ? CHIP.volley.damage : lantern ? CHIP.lantern.damage : 1);
+    const damage = agentDamage(state, a) * (long ? CHIP.longShot.damage : volley ? CHIP.volley.damage : lantern ? CHIP.lantern.damage : ownShare(state, a.id));
     const forked = hasSet(state, a.id, 'fork') && ((a.shots ?? 0) + 1) % SET3.fork.every === 0;
     const held = a.id === 'lintel' ? state.enemies.filter((e) => e.mode === 'held' && e.from === a.node && e.hp > 0) : [];
-    const targets = held.length ? held : pickTargets(state, a, routes, (volley ? CHIP.volley.targets : 1) + (forked ? 1 : 0));
+    const burning = a.id === 'cinder' ? onFire(state, a) : null;
+    const targets = held.length ? held : burning ? burning : pickTargets(state, a, routes, (volley ? CHIP.volley.targets : a.id === 'sleet' ? sleetTargets(state) : 1) + (forked ? 1 : 0));
+    if (forked && burning?.length) targets.push(...pickTargets(state, a, routes, burning.length + 1).filter((e) => !burning.includes(e)).slice(0, 1));
     if (!targets.length) continue;
     if (hasSet(state, a.id, 'fork')) a.shots = (a.shots ?? 0) + 1;
     a.nextShot = state.tick + Math.floor(AGENTS[a.id].every * (long ? CHIP.longShot.every : 1) * TICKS_PER_SECOND);
@@ -98,7 +136,8 @@ export function stepAgents(state: BattleState, routes: Routes, events: BattleEve
       events.push({ type: 'shot', agent: a.id, enemy: e.id, x: e.x, y: e.y });
       const first = a.id === 'tine' && !e.struck && hasRank(state, 'tine', RANK.passive);
       if (first) e.struck = true;
-      hitEnemy(state, e, first ? damage * RANK.firstShot : damage, events);
+      hitEnemy(state, e, first ? damage * RANK.firstShot : damage * worn(state, a, e), events);
+      if (e.hp > 0) after(state, a, e, damage);
       if (a.id === 'vesper') {
         const spotlight = hasChip(state, 'vesper', 'a');
         if (spotlight) for (const o of state.enemies) if (o !== e && o.mark === CHIP.spotlight.bonus) o.markedUntil = 0;

@@ -1,8 +1,10 @@
+import { distance } from '../sim/graph';
+import { ABILITY } from './balance';
 import type { PracticeDef } from '../sim/practice';
 import type { AgentId, BattleDef, BattleState } from '../sim/types';
 
 /** The order in which the agents are met. */
-export const MEETING_ORDER: readonly AgentId[] = ['tine', 'lintel', 'vesper', 'murmur', 'hasp'];
+export const MEETING_ORDER: readonly AgentId[] = ['tine', 'lintel', 'vesper', 'murmur', 'hasp', 'sleet', 'cinder', 'moth', 'rime'];
 
 /** One cable from the entry to the Core, with a socket on the way and one on each side. */
 const field = (agents: AgentId[]): BattleDef => ({
@@ -24,6 +26,7 @@ const field = (agents: AgentId[]): BattleDef => ({
 });
 const IN = 0, DOWN = 1, HOME = 2;
 const clear = (s: BattleState): boolean => s.enemies.every((e) => e.kind === 'traffic');
+const within = (s: BattleState, at: { x: number; y: number } | undefined, reach: number): number => s.enemies.filter((e) => at && distance(at.x, at.y, e.x, e.y) <= reach).length;
 const place = (agent: AgentId, node: string, at: [number, number], name: string) =>
   ({ order: 'deploy' as const, agent, at, good: (s: BattleState) => s.agents.some((a) => a.id === agent && a.node === node), again: `Drop ${name} on the pulsing socket.` });
 
@@ -93,6 +96,62 @@ export const PRACTICE: Record<AgentId, PracticeDef> = {
         ask: { order: 'ability', agent: 'hasp', at: [180, 285], good: (_, events) => events.some((e) => e.type === 'freed'), again: 'Aim at Tine, the agent in the cage.' },
       },
       { say: 'Free, and shielded. Hasp also slows every enemy near it.', until: clear, most: 9 },
+    ],
+  },
+  sleet: {
+    battle: field(['sleet']),
+    placed: [],
+    steps: [
+      { say: 'This is Sleet, a hunter for swarms. Drag it to the pulsing socket.', ask: place('sleet', 'm', [180, 285], 'Sleet') },
+      { say: 'Sleet shoots at the three nearest enemies at once.', send: [['drone', IN, [70, 80, 90, 100, 110, 120]]], until: clear },
+      { say: 'These worms are too many for light shots.', send: [['worm', IN, [40, 48, 56, 64, 72, 80, 88, 96]]], most: 1 },
+      {
+        say: 'Drag Sleet’s button onto the worms to let it Hail there.',
+        ask: { order: 'ability', agent: 'sleet', at: [180, 118], good: (s) => within(s, s.storms?.at(-1), ABILITY.hailRadius) >= 6, again: 'Place the Hail on the middle of the group.' },
+      },
+      { say: 'Hail hits everything inside for 3 seconds. Aim a little ahead.', until: clear, most: 12 },
+    ],
+  },
+  cinder: {
+    battle: field(['cinder', 'tine']),
+    placed: [['tine', 'left']],
+    steps: [
+      { say: 'This is Cinder, a firewall made of fire. Put it on the pulsing socket.', ask: place('cinder', 'm', [180, 285], 'Cinder') },
+      { say: 'Cinder burns everything on the cables next to it. It holds nobody.', send: [['drone', DOWN, [30, 45, 60, 75, 90, 105]]], until: clear },
+      { say: 'More are coming, and they are tougher.', send: [['worm', IN, [92, 100, 108, 116, 124]]], most: 0.5 },
+      {
+        say: 'Drag Cinder’s button to the pulsing cable to set it on fire.',
+        ask: { order: 'ability', agent: 'cinder', at: [180, 212], good: (s) => s.burns?.some((b) => b.cable === DOWN) ?? false, again: 'Set the cable just above Cinder on fire.' },
+      },
+      { say: 'Flare burns the whole cable for 5 seconds. Everyone on it gets hurt.', until: clear, most: 12 },
+    ],
+  },
+  moth: {
+    battle: field(['moth', 'tine']),
+    placed: [['tine', 'm']],
+    steps: [
+      { say: 'A cable trembles. Something is there, and Tine can’t see it. Bring Moth.', send: [['rootkit', IN, [40]]], ask: place('moth', 'left', [80, 215], 'Moth') },
+      { say: 'A Rootkit. Ghosts like Moth see it, and then everyone can shoot.', until: clear },
+      { say: 'Moth’s hits leave a trace that keeps hurting.', send: [['worm', IN, [60, 74, 88, 102, 116]]], most: 1 },
+      {
+        say: 'Drag Moth’s button onto a worm to send the Swarm.',
+        ask: { order: 'ability', agent: 'moth', at: [180, 118], good: (s) => s.enemies.some((e) => e.swarm), again: 'Drop it closer to a worm.' },
+      },
+      { say: 'The Swarm eats one enemy, then jumps to the next.', until: clear, most: 12 },
+    ],
+  },
+  rime: {
+    battle: field(['rime', 'tine']),
+    placed: [['tine', 'm']],
+    steps: [
+      { say: 'This is Rime. It fights with cold. Drag it to the pulsing socket.', ask: place('rime', 'right', [280, 215], 'Rime') },
+      { say: 'Every hit makes an enemy slower, up to half its speed.', send: [['ransomware', IN, [90]]], until: clear },
+      { say: 'A group is running for the Core.', send: [['worm', DOWN, [20, 32, 44, 56, 68]]], most: 0.5 },
+      {
+        say: 'Drag Rime’s button onto the group to Freeze it.',
+        ask: { order: 'ability', agent: 'rime', at: [180, 196], good: (s) => s.enemies.filter((e) => e.frozen).length >= 4, again: 'Place it on the middle of the group.' },
+      },
+      { say: 'Frozen for 2.5 seconds. Time for Tine to shoot.', until: clear, most: 12 },
     ],
   },
 };

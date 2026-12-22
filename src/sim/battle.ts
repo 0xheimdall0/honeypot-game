@@ -1,6 +1,7 @@
 import { BATTLE, RANK, TICKS_PER_SECOND, VARIANT } from '../content/balance';
 import { stepAgents } from './agents';
 import { blast, hitEnemy, isActive, isHidden, removeDead } from './damage';
+import { stepEffects } from './effects';
 import { spawn, stepEnemies } from './enemies';
 import { distance, graphOf, routes } from './graph';
 import { applyOrder } from './orders';
@@ -71,6 +72,7 @@ export function step(state: BattleState, orders: readonly Order[]): BattleEvent[
   if (state.echo) delete state.echo.fresh;
   stepEnemies(state, way, turned, events);
   stepAgents(state, way, events);
+  stepEffects(state, events);
   removeDead(state);
 
   if (state.core <= 0) {

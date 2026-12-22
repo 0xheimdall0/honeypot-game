@@ -1,7 +1,7 @@
 import type { Loadout } from './loadout';
 
-export type AgentId = 'lintel' | 'tine' | 'murmur' | 'hasp' | 'vesper';
-export type EnemyKind = 'worm' | 'drone' | 'controller' | 'trojan' | 'ransomware' | 'traffic' | 'spyware' | 'bomb' | 'collector';
+export type AgentId = 'lintel' | 'tine' | 'murmur' | 'hasp' | 'vesper' | 'cinder' | 'sleet' | 'rime' | 'moth';
+export type EnemyKind = 'worm' | 'drone' | 'controller' | 'trojan' | 'ransomware' | 'traffic' | 'spyware' | 'bomb' | 'collector' | 'rootkit';
 
 export interface NodeDef {
   id: string;
@@ -22,7 +22,8 @@ export interface WaveGroup {
   gap: number;
   entry: string;
 }
-export type VariantId = 'rake' | 'spire' | 'sluice' | 'recoil' | 'vigil' | 'needle' | 'chorus' | 'static' | 'skeleton' | 'bulwark';
+export type VariantId = 'rake' | 'spire' | 'sluice' | 'recoil' | 'vigil' | 'needle' | 'chorus' | 'static' | 'skeleton' | 'bulwark'
+  | 'kiln' | 'smoke' | 'squall' | 'icicle' | 'glaze' | 'shatter' | 'beacon' | 'siphon';
 export interface BattleDef {
   network: NetworkDef;
   waves: WaveGroup[][];
@@ -59,6 +60,13 @@ export interface AgentState {
   stoodUp?: true;
 }
 
+/** Clings to an enemy and jumps on when it falls. `gain`: Bandwidth per second instead of damage. */
+export interface Swarm {
+  until: number;
+  hurt: number;
+  jumps: number;
+  gain?: number;
+}
 export interface EnemyState {
   id: number;
   kind: EnemyKind;
@@ -86,6 +94,20 @@ export interface EnemyState {
   pieces?: number;
   /** Tine has already shot at it. */
   struck?: true;
+  /** Sleet's hits so far. */
+  hits?: number;
+  /** Cinder's fire reached it, until this tick. With Embers it goes on hurting. */
+  burning?: number;
+  ember?: { until: number; hurt: number };
+  /** From Rime: how much slower it is, and until when it stands still. */
+  chill?: { share: number; until: number };
+  frozen?: number;
+  /** It has stopped once from the cold, and on this ice. */
+  stopped?: true;
+  iced?: number;
+  /** From Moth. `hurt` is per second. */
+  traces?: { until: number; hurt: number }[];
+  swarm?: Swarm;
 }
 
 export interface BattleState {
@@ -109,6 +131,12 @@ export interface BattleState {
   echo: { node: string; until: number; fresh?: boolean; burst?: number; hurt?: number; then?: number } | null;
   /** Sweeps that stay in place. */
   sweeps?: { x: number; y: number; until: number }[];
+  /** Cables on fire, or full of smoke. `hurt` is per second. */
+  burns?: { cable: number; until: number; hurt: number; smoke?: true }[];
+  /** Hail: `hurt` per second, or all of it at tick `at`. It can wander. */
+  storms?: { x: number; y: number; until: number; hurt: number; reach: number; dx?: number; dy?: number; at?: number }[];
+  ice?: { cable: number; until: number }[];
+  lights?: { x: number; y: number; until: number; hurt: number }[];
   /** Waves whose botnet controller is dead. */
   cutWaves: number[];
   stats: { wormCopies: number; kills: number; coreDamage: Partial<Record<EnemyKind, number>>; locks?: number; downs?: number; blasts?: number };
@@ -132,7 +160,9 @@ export type BattleEvent =
   /** A logic bomb. `burst` is the one of my agents. */
   | { type: 'blast'; x: number; y: number; reach: number }
   | { type: 'collected'; x: number; y: number; toX: number; toY: number }
-  | { type: 'burst'; x: number; y: number; reach: number }
+  | { type: 'burst'; x: number; y: number; reach: number; agent?: AgentId }
+  /** Moth's swarm goes on to the next enemy. */
+  | { type: 'jumped'; x: number; y: number; toX: number; toY: number }
   | { type: 'coreHit'; kind: EnemyKind; amount: number }
   | { type: 'wave'; wave: number }
   | { type: 'won' | 'lost' };

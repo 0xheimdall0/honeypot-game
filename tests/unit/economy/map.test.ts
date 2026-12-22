@@ -39,7 +39,7 @@ describe('the map', () => {
     const s = follow(newGame(1));
     expect(MAP.filter((n) => !s.map.cleared.includes(n.id)).map((n) => n.id).sort()).toEqual(MAP.filter((n) => n.hidden).map((n) => n.id).sort());
     expect(LEADS.every((id) => s.map.cleared.includes(id))).toBe(true);
-    expect([...s.found].sort()).toEqual([...AGENT_IDS].sort());
+    expect([...s.found].sort()).toEqual(AGENT_IDS.filter((a) => ['tine', 'lintel'].includes(a) || MAP.some((n) => n.agent === a)).sort());
   });
   it('the lead can be finished from wherever a wandering player gets to', () => {
     for (let game = 0; game < 60; game++) {

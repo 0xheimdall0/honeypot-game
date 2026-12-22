@@ -42,7 +42,7 @@ it('new enemies come one or two at a time, never all at once', () => {
     expect(fresh.length, zone.id).toBeLessThanOrEqual(zone === ZONES[0] ? 2 : 1);
     for (const k of fresh) met.add(k);
   }
-  expect(met.size).toBe(Object.keys(ENEMIES).length - 2); // traffic, and the controller that comes with the botnet
+  expect(met.size).toBe(Object.keys(ENEMIES).length - 3); // traffic, the controller that comes with the botnet, and the Rootkit until region 3
 });
 it('has words for everything', () => {
   for (const id of Object.keys(AGENTS) as (keyof typeof AGENTS)[]) expect(AGENT_TEXT[id].name && AGENTS[id].cost).toBeTruthy();

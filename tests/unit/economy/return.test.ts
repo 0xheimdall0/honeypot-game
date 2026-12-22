@@ -28,7 +28,7 @@ const win = (s: Save, zone: string, stars: [boolean, boolean, boolean] = [true, 
 describe('a save from the published 0.3.1', () => {
   it('keeps everything, its battle included, and is paid once for its stars', () => {
     const s = readSave(structuredClone(old)) as Save;
-    for (const key of Object.keys(old) as (keyof Save)[]) if (key !== 'version') expect(s[key], key).toEqual(old[key]);
+    for (const key of Object.keys(old) as (keyof Save)[]) if (key !== 'version' && key !== 'agents') expect(s[key], key).toEqual(old[key]);
     const stars = Object.values(old.zones).flatMap((z) => z.stars).filter(Boolean).length;
     expect([old.version, s.version, s.signals, s.replays, s.track]).toEqual([2, SAVE_VERSION, stars, 0, null]);
     expect(readSave(JSON.parse(JSON.stringify(s)))).toEqual(s);

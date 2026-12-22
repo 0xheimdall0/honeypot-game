@@ -1,6 +1,6 @@
 import { FIRST_SLOTS, LEADS, MAP, SLOT_NODES, type MapNode, type RegionId } from '../content/map';
 import type { AgentId } from '../sim/types';
-import { edit, no } from './agents';
+import { edit, joinAs, no } from './agents';
 import type { Result, Save } from './types';
 
 const byId = new Map(MAP.map((n) => [n.id, n]));
@@ -32,6 +32,14 @@ export const uncover = (save: Save, id: string): Result => {
   return edit(save, (s) => void s.map.uncovered.push(id));
 };
 
+/** An agent joins: grown almost as far as the squad, and part of it when there is room. */
+export function found(s: Save, agent: AgentId): void {
+  if (s.found.includes(agent)) return;
+  const joined = joinAs(s);
+  Object.assign(s.agents[agent], { ...joined, joined });
+  s.found.push(agent);
+  if (s.squad.length < slots(s)) s.squad.push(agent);
+}
 /** Finishes a place without a battle: its reward, its agent and what was decided, all in one new save. */
 export const clear = (save: Save, id: string, choice?: string): Result => {
   const n = nodeOf(id);
@@ -44,9 +52,7 @@ export const clear = (save: Save, id: string, choice?: string): Result => {
     if (n.options) s.map.choices[id] = choice!;
     s.cycles += n.reward?.cycles ?? 0;
     s.scrap += n.reward?.scrap ?? 0;
-    if (!n.agent || s.found.includes(n.agent)) return;
-    s.found.push(n.agent);
-    if (s.squad.length < slots(s)) s.squad.push(n.agent);
+    if (n.agent) found(s, n.agent);
   });
 };
 /** A battle was won here. */

@@ -11,7 +11,15 @@ export const AGENT_TEXT: Record<AgentId, { name: string; family: string; job: st
   hasp: { name: 'Hasp', family: 'Crypto', job: 'Slows enemies, shields agents nearby.', ability: 'Unlock', aim: 'Free and shield one agent.', overclock: 'Slows more',
     goodAgainst: ['ransomware', 'spyware'], weak: 'Hardly does any damage.', worksWith: 'lintel', together: 'Hasp’s shields keep Lintel standing.' },
   vesper: { name: 'Vesper', family: 'Ghost', job: 'Reveals Trojans, marks targets.', ability: 'Sweep', aim: 'Reveal and mark all inside.', overclock: 'Reaches farther',
-    goodAgainst: ['trojan', 'collector', 'spyware', 'controller'], weak: 'Its own shots are light.', worksWith: 'tine', together: 'Tine finishes what Vesper finds.' },
+    goodAgainst: ['trojan', 'rootkit', 'collector', 'spyware', 'controller'], weak: 'Its own shots are light.', worksWith: 'tine', together: 'Tine finishes what Vesper finds.' },
+  cinder: { name: 'Cinder', family: 'Firewall', job: 'Burns enemies on the cables next to it.', ability: 'Flare', aim: 'Set a cable on fire for 5 seconds.', overclock: 'Burns hotter',
+    goodAgainst: ['drone', 'worm', 'spyware'], weak: 'Holds nobody, and single strong enemies walk through.', worksWith: 'lintel', together: 'Lintel holds enemies while they burn.' },
+  sleet: { name: 'Sleet', family: 'Hunter', job: 'Quick, light shots at the three nearest.', ability: 'Hail', aim: 'Hit everything in a circle for 3 seconds.', overclock: 'Hits harder',
+    goodAgainst: ['drone', 'worm', 'spyware'], weak: 'Too light for a single strong enemy.', worksWith: 'rime', together: 'Rime keeps them standing in the Hail.' },
+  rime: { name: 'Rime', family: 'Crypto', job: 'Each hit makes an enemy slower.', ability: 'Freeze', aim: 'Stop everything in a circle.', overclock: 'Chills faster',
+    goodAgainst: ['bomb', 'ransomware', 'collector'], weak: 'Does little damage alone.', worksWith: 'sleet', together: 'Sleet hits what Rime slows down.' },
+  moth: { name: 'Moth', family: 'Ghost', job: 'Finds hidden enemies. Its hits keep hurting.', ability: 'Swarm', aim: 'Cling to one enemy, then the next.', overclock: 'Hits harder',
+    goodAgainst: ['rootkit', 'trojan', 'controller', 'worm'], weak: 'Slow to destroy a large swarm.', worksWith: 'tine', together: 'Tine can shoot what Moth finds.' },
 };
 export const ENEMY_TEXT: Record<EnemyKind, { name: string; what: string; tip: string }> = {
   worm: { name: 'Worm', what: 'Copies itself if it lives for 8 seconds.', tip: 'Worms did the most damage. Put Tine near the entrance, and hit a group with Lance before they copy.' },
@@ -22,6 +30,7 @@ export const ENEMY_TEXT: Record<EnemyKind, { name: string; what: string; tip: st
   spyware: { name: 'Spyware', what: 'Steals Bandwidth. Destroy it to get it all back.', tip: 'Spyware got away with your Bandwidth. Let Tine catch it early, or slow it with Hasp.' },
   bomb: { name: 'Logic bomb', what: 'Explodes when destroyed, or after 14 seconds. Hurts everyone near.', tip: 'Logic bombs got through. Destroy them early, while they are among other enemies.' },
   collector: { name: 'The Collector', what: 'Heals from everything destroyed near it.', tip: 'The Collector healed too much. Destroy the others far away from it, then turn everyone on it.' },
+  rootkit: { name: 'Rootkit', what: 'Nobody sees it, except a Ghost agent.', tip: 'A Rootkit walked by unseen. Put Moth or Vesper on its way, or hold it with Lintel.' },
   traffic: { name: 'Traffic', what: 'Harmless. Let it pass.', tip: '' },
 };
 /** Who of these agents is good against an enemy, best first. */

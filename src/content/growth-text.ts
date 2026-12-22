@@ -1,7 +1,7 @@
 import type { SystemId } from '../economy/news';
 import type { Chip, Family, Reason, SetId, StatId } from '../economy/types';
 import type { AgentId } from '../sim/types';
-import { CHIP, GROWTH, RANK, SET3, SET_BONUS } from './balance';
+import { CHIP, FAMILY_BONUS, GROWTH, RANK, SET3, SET_BONUS } from './balance';
 import type { Challenge } from './zones';
 
 /** Words for everything about growing. */
@@ -12,6 +12,10 @@ export const QUOTE: Record<AgentId, string> = {
   murmur: 'Over here. No, here. See? Easy.',
   hasp: 'Everything has a key. I like to hold it.',
   vesper: 'You didn’t see me. I saw them, though.',
+  cinder: 'I don’t stop anyone. I just make it warm.',
+  sleet: 'One is boring. Send all of them.',
+  rime: 'Slowly, please. We have all winter.',
+  moth: 'There is a light on somewhere. I’ll find it.',
 };
 export const CHIP_TEXT: Record<AgentId, Record<Chip, { name: string; what: string; overclock: string }>> = {
   lintel: {
@@ -34,6 +38,22 @@ export const CHIP_TEXT: Record<AgentId, Record<Chip, { name: string; what: strin
     a: { name: 'Spotlight', what: 'Marks one enemy at a time. It takes 80% more damage.', overclock: 'Reaches farther' },
     b: { name: 'Lantern', what: 'Everything in range takes 50% more damage. Its own shots do half damage.', overclock: 'Reaches farther' },
   },
+  cinder: {
+    a: { name: 'Embers', what: `Enemies go on burning for ${CHIP.embers.seconds} seconds after they leave the fire.`, overclock: 'Burns hotter' },
+    b: { name: 'Hearth', what: 'Holds one enemy at its socket, but burns half as hot.', overclock: 'Burns hotter' },
+  },
+  sleet: {
+    a: { name: 'Downpour', what: `Hits the ${CHIP.downpour.targets} nearest at once, for less each.`, overclock: 'Hits harder' },
+    b: { name: 'Focus', what: 'All shots go at the nearest enemy.', overclock: 'Hits harder' },
+  },
+  rime: {
+    a: { name: 'Black Ice', what: 'The cold spreads to enemies next to the target, half as strong.', overclock: 'Chills faster' },
+    b: { name: 'Thaw', what: 'Chills nobody with its shots, but repairs agents nearby.', overclock: 'Hits harder' },
+  },
+  moth: {
+    a: { name: 'Gnaw', what: `Leaves up to ${CHIP.gnaw.most} traces on the same enemy.`, overclock: 'Hits harder' },
+    b: { name: 'Glow', what: 'Finds hidden enemies much farther away, but leaves no trace.', overclock: 'Hits harder' },
+  },
 };
 export const RANK_TEXT: Record<AgentId, { better: string; passive: string }> = {
   lintel: { better: 'Seal hurts enemies on the cable.', passive: 'Once per battle, Lintel stands up again instead of going down.' },
@@ -41,6 +61,10 @@ export const RANK_TEXT: Record<AgentId, { better: string; passive: string }> = {
   murmur: { better: 'Echo bursts when it ends, and hurts enemies around it.', passive: 'Botnet drones that pass Murmur lose half of their integrity.' },
   hasp: { better: 'Unlock also shields agents nearby, half as strong.', passive: `Locks near Hasp end by themselves after ${RANK.lockSeconds} seconds.` },
   vesper: { better: `Sweep stays in place for ${RANK.sweepStays} seconds.`, passive: 'Marked enemies give 1 extra Bandwidth.' },
+  cinder: { better: 'Flare spreads to the cables that lead into it, half as hot.', passive: 'Burning worms can’t copy themselves.' },
+  sleet: { better: `Hail lasts ${RANK.hailMore} seconds longer.`, passive: `Each hit on the same enemy is ${RANK.hitMore * 100}% stronger, up to ${RANK.hitMore * RANK.hitMost * 100}%.` },
+  rime: { better: `Enemies that stand still take ${RANK.frozenMore * 100}% more damage.`, passive: 'An enemy that is as cold as it gets stops for 1 second, once.' },
+  moth: { better: 'When an enemy falls, Swarm jumps on to two others.', passive: 'A trace also shows what is hidden next to it.' },
 };
 export const SET_TEXT: Record<SetId, { name: string; three: string }> = {
   overflow: { name: 'Overflow', three: 'When its shield breaks, it blasts enemies nearby.' },
@@ -193,6 +217,13 @@ export const MENU = {
   about: 'About',
   squad: (n: number, of: number) => `Your squad: ${n} of ${of}`,
   suggested: 'Take the suggested squad',
+  whoGoes: 'Who goes?',
+  freePlace: 'Free',
+  leaveEmpty: 'Leave this place empty',
+  inSquad: 'in the squad',
+  allAgents: 'All agents',
+  goodHere: 'The red marks show which enemies of this battle someone is good against.',
+  familyBonus: `Two of a family in the squad: both get ${FAMILY_BONUS[2]!.damage}% more damage and integrity. All three: ${FAMILY_BONUS[3]!.damage}%, and faster abilities.`,
   step: {
     practice: (a: string) => `Meet ${a}`,
     rank: (a: string) => `Rank up ${a}`,
@@ -219,7 +250,7 @@ export const MENU = {
   builds: 'Builds',
   reset: 'Reset',
   resetTitle: (a: string) => `Reset ${a}?`,
-  resetText: (cycles: number, fragments: number) => `You get back ${s(cycles, 'Cycle')} and ${s(fragments, 'fragment')}. Modules stay on.`,
+  resetText: (cycles: number, fragments: number, level: number) => `You get back ${s(cycles, 'Cycle')} and ${s(fragments, 'fragment')}. Back to level ${level}. Modules stay on.`,
   resetNothing: 'Nothing to give back yet.',
   cancel: 'Keep it',
   build: (n: number) => `Build ${n}`,
