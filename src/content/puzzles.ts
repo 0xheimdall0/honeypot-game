@@ -10,6 +10,8 @@ export const IMAGES: Record<string, { columns: number; rows: number }> = {
   cutting: { columns: 4, rows: 5 },
   coats: { columns: 4, rows: 5 },
   notebook: { columns: 4, rows: 5 },
+  plans: { columns: 4, rows: 5 },
+  seventh: { columns: 4, rows: 5 },
 };
 
 export const BAND = { from: 40, to: 80, near: 0.25, clearFrom: 7, holdSeconds: 1.1 };
@@ -24,6 +26,7 @@ export const SIGNALS: Record<string, SignalDef> = {
   receiver: { stations: [48.7, 73.9], secret: { at: 61.4, opens: 'six' } },
   station: { stations: [66.2, 44.9, 57.1] },
   pump: { stations: [68.8, 43.5, 55.2], secret: { at: 61.4, opens: 'notebook' } },
+  lantern: { stations: [47.3, 72.1, 58.6, 64.9] },
 };
 
 /** Solved circuits, drawn with their own cables. `source` and `lamps` are column and row, and can't be turned. */
@@ -66,5 +69,12 @@ export const CIRCUITS: Record<string, CircuitDef> = {
     '╶┤┌┐',
     '┌┴┘│',
     '└╴╶┘',
+  ] },
+  sign: { source: [2, 0], lamps: [[0, 1], [0, 4], [2, 3], [4, 4]], rows: [
+    '┌┐╶─┐',
+    '╵│┌─┘',
+    '┌┘└─┐',
+    '├┬╴┌┘',
+    '╵└─┴╴',
   ] },
 };

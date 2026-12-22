@@ -94,6 +94,28 @@ test('the last battle of the region, with everything on the field', async ({ pag
   expect(await page.evaluate(() => window.honeypot.state.enemies.some((e) => e.kind === 'collector'))).toBe(true);
   await shot(page, info, 'boss');
 });
+test('the last boss shuts itself, and others come in everywhere', async ({ page }, info) => {
+  const cleared = LEADS.slice(0, LEADS.indexOf('keep8'));
+  await withSave(page, { found: [...AGENT_IDS], squad: ['tine', 'lintel', 'hasp', 'sleet', 'plumb', 'wick'], seen: AGENT_IDS.map((a) => `practice.${a}`), map: { cleared, scanned: cleared, uncovered: [], choices: {} } });
+  await page.evaluate(() => window.honeypot.menu.fight('keep8'));
+  await page.waitForFunction(() => window.honeypot.state?.def.agents.length === 6);
+  await page.evaluate(() => {
+    const { state: s, loop } = window.honeypot;
+    s.bandwidth = 900;
+    s.wave = 6;
+    s.waveStart = s.tick;
+    s.spawned = s.def.waves[6]!.map(() => 0);
+    for (const [agent, node] of [['tine', 'm'], ['lintel', 'i'], ['hasp', 'h'], ['sleet', 'd'], ['plumb', 'f'], ['wick', 'e']] as const) loop.queue({ type: 'deploy', agent, node });
+    for (let i = 0; i < 100; i++) loop.advance(100);
+    const boss = s.enemies.find((e) => e.kind === 'host')!;
+    boss.hp = Math.min(boss.hp, boss.hp * 0.752);
+    for (let i = 0; i < 300 && !boss.shut; i++) loop.advance(100);
+    for (let i = 0; i < 20; i++) loop.advance(100);
+  });
+  expect(await page.evaluate(() => { const { state: s } = window.honeypot; const boss = s.enemies.find((e) => e.kind === 'host')!; return [boss.doors, boss.shut! > s.tick]; })).toEqual([1, true]);
+  await page.waitForTimeout(200);
+  await shot(page, info, 'boss-3');
+});
 test('enemies in masks, and a boss that wears one of my agents', async ({ page }, info) => {
   const cleared = LEADS.slice(0, LEADS.indexOf('drain8'));
   await withSave(page, { found: [...AGENT_IDS], squad: ['tine', 'lintel', 'hasp', 'sleet', 'foil', 'vesper'], seen: AGENT_IDS.map((a) => `practice.${a}`), map: { cleared, scanned: cleared, uncovered: [], choices: {} } });

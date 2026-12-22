@@ -11,7 +11,7 @@ export interface Place {
   ask?: string;
   answers?: Record<string, string>;
 }
-export const REGIONS = { 1: 'Quiet Subnet', 2: 'Cold Storage', 3: 'The Glasshouse', 4: 'Undertow' } as const;
+export const REGIONS = { 1: 'Quiet Subnet', 2: 'Cold Storage', 3: 'The Glasshouse', 4: 'Undertow', 5: 'The Keeper’s Room' } as const;
 
 export const PLACES: Record<string, Place> = {
   home: { name: 'My server', line: 'Quiet, for now. The cables go on into the dark.', after: 'Quiet, for now. The cables go on into the dark.' },
@@ -97,7 +97,41 @@ export const PLACES: Record<string, Place> = {
   },
   drain7: { name: 'Last Step', line: 'It’s warm down here, and somebody is humming.', after: 'It stopped when I came in. It was the tune my server makes at night.' },
   drain8: { name: 'Familiar Ground', line: 'Somebody is standing where I would stand.', after: 'It fought just as I do. Only it never once looked at the door.' },
+
+  keep1: { name: 'Name Tag', line: 'It’s dark here, except for one light at the far end.', after: 'By the door hangs a tag with my name. It was put there the day before I came.' },
+  plans: { name: 'Building Plan', line: 'A large drawing, in pieces. Something heavy hangs in front of it.', after: 'My server, eleven years ago. Every weak spot was drawn in on purpose.' },
+  keep2: { name: 'Key Cabinet', line: 'Hundreds of hooks, and a label under each one.', after: 'One key for every attack I ever stopped. Each was handed out from in here.' },
+  keep3: { name: 'Six Drawers', line: 'Six drawers with numbers. The seventh has no dust on it.', after: 'Notes on how each of the six worked. The first one aimed just like Tine.' },
+  lantern: { name: 'Night Watch', line: 'Someone calls out on every channel, and somebody else holds the light.', after: 'Always the same word, to everyone. It never learned how to ask. Wick has kept it company.' },
+  keep4: { name: 'Torn Page', line: 'A single page, framed, right under the lamp.', after: '“Keep someone here, so it is not lost.” That’s the rule. It never had another one.' },
+  sign: { name: 'Open Sign', line: 'A sign for the front window. It has lost its power.', after: 'It says “open”, and its cable ends at my server. So that’s what my server was for.' },
+  keep5: { name: 'Unsent Letters', line: 'A drawer full of letters. The first line is always crossed out.', after: '“I’m sorry about the attacks. I didn’t know what else would bring somebody.”' },
+  keep6: { name: 'Its Diary', line: 'One line for every evening, for eleven years.', after: 'Mostly one word: “Nobody.” Then, on the day I came: “Somebody.”' },
+  seventh: { name: 'The Seventh Folder', line: 'The one that was empty.', after: 'There’s a page in it now. It says: “This one came back.”' },
+  keep7: { name: 'Last Door', line: 'The light is right behind this door.', after: 'Something small moved behind it. Then every lock in the house turned at once.' },
+  keep8: { name: 'Every Door', line: 'It thinks I’ve come to say goodbye. So now all of them are open.', after: 'The last one fell shut. It was so quiet that I could hear the lamp.' },
+  light: {
+    name: 'Its Room', line: 'One chair, one lamp, and somebody who keeps very still.',
+    recalls: { place: 'landing', lines: { promise: 'One chair, one lamp. On the wall it says: “Will come back up. Promised.”', unsure: 'One chair, one lamp. On the wall it says: “Doesn’t know yet.” There’s a lot of room below.' } },
+    ask: 'It has only ever had one rule. There’s a pen here, and I could write it another.',
+    answers: { close: 'Close the doors', leave: 'Leave a light on' }, after: { close: '“You can close them now.” It read that twice, and went to look for its keys.', leave: '“Ask, instead of pulling.” It read that twice, and moved the lamp to the window.' },
+  },
 };
+/** The last page. `word` stands alone at the end. */
+export const ENDING: Record<string, { lines: string[]; word: string }> = {
+  close: { word: 'Stay?', lines: [
+    'We closed the doors together, one after another. Nobody is let in any more.',
+    'The house is safe now, and it’s still swept every evening. When it misses me, it thinks of an old attack, and I come over and win.',
+    'This morning there was a message on my screen. For the first time it wasn’t cut off, and for the first time it was a question.',
+  ] },
+  leave: { word: 'Stay?', lines: [
+    'The doors are closed. In the window there’s a lamp, and whoever sees it can decide.',
+    'Then it sent one message out into the network, properly, to everyone at once. It took all evening to write.',
+    'I got it too. For the first time it wasn’t cut off, and for the first time it was a question.',
+  ] },
+};
+/** Where the last page belongs. */
+export const LAST = 'light';
 /** What is said about a place before it is done. */
 export const lineOf = (id: string, choices: Readonly<Record<string, string>>): string => {
   const { line, recalls } = PLACES[id]!;
@@ -120,7 +154,12 @@ export const MAP_TEXT = {
   nothing: 'Nothing answers.',
   found: 'There was something, after all.',
   wasAt: (name: string, next: string): string => `You were at ${name}. Next is ${next}.`,
-  allDone: 'That’s as far as the cables go, for now.',
+  left: (stars: number, hidden: number): string => {
+    const open = [stars && (stars === 1 ? '1 star' : `${stars} stars`), hidden && (hidden === 1 ? '1 hidden place' : `${hidden} hidden places`)].filter(Boolean).join(' and ');
+    return open ? `That’s the whole story. ${open} still to find.` : 'That’s the whole story, down to the last star.';
+  },
+  lastPage: 'Read the last page',
+  close: 'Back to the map',
   echo: 'A strange echo',
   agents: 'Agents',
   state: { battle: 'enemies', other: 'unknown', cleared: 'cleared' },

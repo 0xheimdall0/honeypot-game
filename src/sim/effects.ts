@@ -1,5 +1,5 @@
-import { CHILL, RANK, TICKS_PER_SECOND, TRACE, VARIANT } from '../content/balance';
-import { hitEnemy, isBoss, isSecret, reveal } from './damage';
+import { ABILITY, CHILL, LAMP, RANK, TICKS_PER_SECOND, TRACE, VARIANT } from '../content/balance';
+import { hitEnemy, isBoss, isSecret, mark, reveal } from './damage';
 import { distance } from './graph';
 import { hasRank, loadoutOf } from './loadout';
 import type { BattleEvent, BattleState, EnemyState } from './types';
@@ -62,8 +62,12 @@ export function stepEffects(state: BattleState, events: BattleEvent[]): void {
 
   for (const l of state.lights ?? []) {
     for (const e of state.enemies) {
-      if (!real(e) || distance(l.x, l.y, e.x, e.y) > VARIANT.beacon.reach) continue;
+      if (!real(e) || distance(l.x, l.y, e.x, e.y) > (l.lamp ? ABILITY.lampRadius : VARIANT.beacon.reach)) continue;
       reveal(e, events, true);
+      if (l.lamp) {
+        mark(state, e, tick + TICKS_PER_SECOND / 2 + 1, LAMP.bonus);
+        continue;
+      }
       leaveTrace(state, e, 1, 1);
     }
   }

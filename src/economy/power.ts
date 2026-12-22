@@ -32,7 +32,8 @@ export function loadout(save: Save, agent: AgentId, modules = save.agents[agent]
   return {
     damage: grown * (1 + plus.damage / 100) * (1 + (team?.damage ?? 0) / 100),
     hp: grown * (1 + plus.hp / 100) * (1 + (team?.hp ?? 0) / 100),
-    range: 1 + plus.range / 100,
+    // Plumb reaches the whole field already, unless Short Line takes that away.
+    range: agent === 'plumb' && chip !== 'b' ? 1 : 1 + plus.range / 100,
     recharge: 1 / (1 + (plus.recharge + (team?.recharge ?? 0)) / 100),
     shield: 1 + plus.shield / 100,
     refund: Math.floor(plus.refund),

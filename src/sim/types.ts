@@ -1,7 +1,7 @@
 import type { Loadout } from './loadout';
 
-export type AgentId = 'lintel' | 'tine' | 'murmur' | 'hasp' | 'vesper' | 'cinder' | 'sleet' | 'rime' | 'moth' | 'foil' | 'eddy' | 'splice' | 'bollard';
-export type EnemyKind = 'worm' | 'drone' | 'controller' | 'trojan' | 'ransomware' | 'traffic' | 'spyware' | 'bomb' | 'collector' | 'rootkit' | 'spoofer' | 'likeness';
+export type AgentId = 'lintel' | 'tine' | 'murmur' | 'hasp' | 'vesper' | 'cinder' | 'sleet' | 'rime' | 'moth' | 'foil' | 'eddy' | 'splice' | 'bollard' | 'plumb' | 'wick';
+export type EnemyKind = 'worm' | 'drone' | 'controller' | 'trojan' | 'ransomware' | 'traffic' | 'spyware' | 'bomb' | 'collector' | 'rootkit' | 'spoofer' | 'likeness' | 'host';
 
 export interface NodeDef {
   id: string;
@@ -23,7 +23,7 @@ export interface WaveGroup {
   entry: string;
 }
 export type VariantId = 'rake' | 'spire' | 'sluice' | 'recoil' | 'vigil' | 'needle' | 'chorus' | 'static' | 'skeleton' | 'bulwark'
-  | 'troupe' | 'dummy' | 'gyre' | 'backwash' | 'patch' | 'jumper' | 'capstan' | 'mooring'
+  | 'troupe' | 'dummy' | 'gyre' | 'backwash' | 'patch' | 'jumper' | 'capstan' | 'mooring' | 'pendulum' | 'level' | 'flash' | 'candle'
   | 'kiln' | 'smoke' | 'squall' | 'icicle' | 'glaze' | 'shatter' | 'beacon' | 'siphon';
 export interface BattleDef {
   network: NetworkDef;
@@ -65,6 +65,8 @@ export interface AgentState {
   safe?: number;
   /** Restarted by Splice, and hitting harder. */
   boost?: number;
+  /** Wick's Candle stands beside it, until this tick. */
+  lit?: number;
 }
 
 /** Clings to an enemy and jumps on when it falls. `gain`: Bandwidth per second instead of damage. */
@@ -95,6 +97,8 @@ export interface EnemyState {
   spent: boolean;
   /** Extra damage while marked, when it isn't the usual one. */
   mark?: number;
+  /** A weaker mark that lasts longer. */
+  under?: { until: number; bonus: number };
   /** Bandwidth that spyware carries. */
   loot?: number;
   /** What the Collector has taken in. */
@@ -124,6 +128,9 @@ export interface EnemyState {
   faceUntil?: number;
   felt?: Partial<Record<AgentId, number>>;
   back?: number;
+  /** The last boss: how many doors it has opened, and until when it is shut. */
+  doors?: number;
+  shut?: number;
 }
 
 export interface BattleState {
@@ -154,7 +161,8 @@ export interface BattleState {
   ice?: { cable: number; until: number }[];
   /** Circles in which nothing moves. `hurt` is per second. */
   anchors?: { x: number; y: number; until: number; reach: number; hurt: number; by: AgentId }[];
-  lights?: { x: number; y: number; until: number; hurt: number }[];
+  /** From Moth, or with `lamp` from Wick. */
+  lights?: { x: number; y: number; until: number; hurt: number; lamp?: true }[];
   /** Waves whose botnet controller is dead. */
   cutWaves: number[];
   stats: { wormCopies: number; kills: number; coreDamage: Partial<Record<EnemyKind, number>>; locks?: number; downs?: number; blasts?: number };
@@ -180,6 +188,7 @@ export type BattleEvent =
   | { type: 'collected'; x: number; y: number; toX: number; toY: number }
   | { type: 'burst'; x: number; y: number; reach: number; agent?: AgentId }
   /** Foil fooled a ransomware, Eddy sent someone back, a boss shrugged off a hit. */
+  | { type: 'shut'; x: number; y: number }
   | { type: 'foiled' | 'sent' | 'parried'; agent: AgentId; x: number; y: number }
   /** Moth's swarm goes on to the next enemy. */
   | { type: 'jumped'; x: number; y: number; toX: number; toY: number }

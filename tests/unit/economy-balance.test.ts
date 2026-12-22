@@ -5,7 +5,7 @@ import { ZONES } from '../../src/content/zones';
 import { playRun } from '../bots/runs';
 import { AGENT_IDS } from '../../src/economy/agents';
 import type { SetId } from '../../src/economy/types';
-import { playMap, playStory, winsToRank5, type Journey } from '../bots/economy';
+import { OTHER_HOURS, playMap, playStory, winsToRank5, type Journey } from '../bots/economy';
 import { score, SETS } from '../bots/score';
 
 const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
@@ -13,27 +13,22 @@ const longest = (runs: Journey[], from: number, to: number) => Math.max(...runs.
 
 describe('the whole story, estimated', () => {
   const runs = [1, 2, 3, 4, 5, 6].map(playStory);
-  it('takes 8 to 12 hours', () => {
-    const hours = mean(runs.map((r) => r.hours));
-    expect(hours).toBeGreaterThanOrEqual(8);
-    expect(hours).toBeLessThanOrEqual(12);
-  });
   it('brings a real step forward every 3 battles or sooner', () => {
     expect(mean(runs.map((r) => mean(r.gaps)))).toBeLessThanOrEqual(3);
   });
   it('asks for at most 2 extra wins in a row in regions 1 and 2, and 4 later', () => {
     expect(longest(runs, 0, 16)).toBeLessThanOrEqual(2);
-    expect(longest(runs, 16, ZONES.length)).toBeLessThanOrEqual(4);
-    // Only a sketch, close to the highest level. Region 5 has to bring this down to 4 as well.
-    expect(longest(runs, ZONES.length, 40)).toBeLessThanOrEqual(5);
+    expect(longest(runs, 16, 40)).toBeLessThanOrEqual(4);
   });
 });
 it('the first rank 5 takes 20 to 25 wins in one zone', () => {
   expect(winsToRank5()).toBeGreaterThanOrEqual(20);
   expect(winsToRank5()).toBeLessThanOrEqual(25);
 });
-it('the whole map, with real battles, can be finished without long waits', () => {
+it('the whole map, with real battles, takes 8 to 12 hours, without long waits', () => {
   const run = playMap(1);
+  expect(run.hours + OTHER_HOURS).toBeGreaterThanOrEqual(8);
+  expect(run.hours + OTHER_HOURS).toBeLessThanOrEqual(12);
   expect(run.extra).toHaveLength(ZONES.length);
   expect(Math.max(...run.extra.slice(0, 16))).toBeLessThanOrEqual(2);
   expect(Math.max(...run.extra)).toBeLessThanOrEqual(4);
@@ -68,9 +63,11 @@ it('no set is best for every agent', () => {
   });
   expect(new Set<SetId>(best).size, best.join(', ')).toBeGreaterThan(1);
 }, 60_000);
+// Two places here as well: a heavy, slow shot is made for tough enemies, not for crowds.
 it('no chip is a trap', () => {
+  const places = ['cold6', 'cold8'];
   for (const a of AGENT_IDS) {
-    const none = score(a, 'overflow', null, 9, ['cold6']);
-    for (const chip of ['a', 'b'] as const) expect(score(a, 'overflow', chip, 9, ['cold6']), `${a} ${chip}`).toBeGreaterThan(none * 0.6);
+    const none = score(a, 'overflow', null, 9, places);
+    for (const chip of ['a', 'b'] as const) expect(score(a, 'overflow', chip, 9, places), `${a} ${chip}`).toBeGreaterThan(none * 0.6);
   }
-}, 60_000);
+}, 120_000);

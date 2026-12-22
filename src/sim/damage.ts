@@ -1,4 +1,4 @@
-import { ABILITY, AGENTS, BATTLE, BOMB, CHIP, COLLECTOR, ENEMIES, LIKENESS, MARK, RANK, SET3, TICKS_PER_SECOND } from '../content/balance';
+import { ABILITY, AGENTS, BATTLE, BOMB, CHIP, COLLECTOR, ENEMIES, HOST, LIKENESS, MARK, RANK, SET3, TICKS_PER_SECOND } from '../content/balance';
 import { near } from './agents';
 import { distance } from './graph';
 import { hasChip, hasRank, hasSet, loadoutOf } from './loadout';
@@ -7,7 +7,9 @@ import type { AgentId, AgentState, BattleEvent, BattleState, EnemyState, Swarm }
 export const isActive = (a: AgentState): boolean => a.offlineWhy === null && a.lockedBy === 0;
 export const isHidden = (e: EnemyState): boolean => e.kind === 'traffic' || ((e.kind === 'trojan' || e.kind === 'rootkit') && !e.revealed);
 
-export const isBoss = (e: EnemyState): boolean => e.kind === 'collector' || e.kind === 'likeness';
+export const isBoss = (e: EnemyState): boolean => e.kind === 'collector' || e.kind === 'likeness' || e.kind === 'host';
+/** The last boss can't be hurt while its doors are open. */
+export const isShut = (state: BattleState, e: EnemyState): boolean => (e.shut ?? 0) > state.tick;
 /** What a Ghost still has to find: whoever is hidden, or wears a mask. */
 export const isSecret = (e: EnemyState): boolean => e.kind !== 'traffic' && (isHidden(e) || !!e.mask);
 export function unmask(e: EnemyState, events: BattleEvent[]): void {
@@ -41,7 +43,7 @@ export function reveal(e: EnemyState, events: BattleEvent[], ghost = false): voi
 
 /** `by`: whose hit it is. Only the second boss cares. */
 export function hitEnemy(state: BattleState, e: EnemyState, amount: number, events: BattleEvent[], by?: AgentId): void {
-  if (e.kind === 'traffic' || e.hp <= 0) return;
+  if (e.kind === 'traffic' || e.hp <= 0 || isShut(state, e)) return;
   if (e.mask) return unmask(e, events); // the hit is wasted on it
   if (by && e.kind === 'likeness') {
     if (e.face === by) return void events.push({ type: 'parried', agent: by, x: e.x, y: e.y });
@@ -50,6 +52,15 @@ export function hitEnemy(state: BattleState, e: EnemyState, amount: number, even
   const marked = e.markedUntil > state.tick;
   const cold = (e.frozen ?? 0) > state.tick && hasRank(state, 'rime', RANK.ability) && state.agents.some((a) => a.id === 'rime');
   e.hp -= amount * (marked ? 1 + (e.mark ?? MARK.bonus) : 1) * (cold ? 1 + RANK.frozenMore : 1);
+  if (e.kind === 'host' && (e.doors ?? 0) < HOST.doors) {
+    const next = ENEMIES.host.hp * scaleOf(state, e) * (1 - ((e.doors ?? 0) + 1) / (HOST.doors + 1));
+    if (e.hp <= next) {
+      e.hp = next;
+      e.doors = (e.doors ?? 0) + 1;
+      e.shut = state.tick + HOST.seconds * TICKS_PER_SECOND;
+      events.push({ type: 'shut', x: e.x, y: e.y });
+    }
+  }
   if (e.hp > 0) return;
   state.stats.kills++;
   state.bandwidth += ENEMIES[e.kind].reward;
@@ -137,9 +148,23 @@ export function blast(state: BattleState, x: number, y: number, reach: number, a
   events.push({ type: 'burst', x, y, reach });
   for (const e of state.enemies) if (!isHidden(e) && distance(x, y, e.x, e.y) <= reach) hitEnemy(state, e, amount, events, by);
 }
+/** Remembers a weaker mark that lasts longer than the one on top of it. */
+function keep(state: BattleState, e: EnemyState, until: number, bonus: number): void {
+  if (e.under && e.under.until > state.tick && e.under.bonus > bonus) return;
+  e.under = { until: e.under?.bonus === bonus ? Math.max(e.under.until, until) : until, bonus };
+}
+/** The strong mark is over: the weaker one is back. */
+export function backToMark(state: BattleState, e: EnemyState): void {
+  if (!e.under || e.markedUntil > state.tick) return;
+  const { until, bonus } = e.under;
+  delete e.under;
+  if (until > state.tick) mark(state, e, until, bonus);
+}
 /** Marks an enemy. A stronger mark that is still there stays. */
 export function mark(state: BattleState, e: EnemyState, until: number, bonus = MARK.bonus): void {
-  if (e.markedUntil > state.tick && (e.mark ?? MARK.bonus) > bonus) return;
+  const now = e.mark ?? MARK.bonus;
+  if (e.markedUntil > state.tick && now > bonus) return until > e.markedUntil ? keep(state, e, until, bonus) : undefined;
+  if (now < bonus && e.markedUntil > until) keep(state, e, e.markedUntil, now);
   if (e.markedUntil <= state.tick || (e.mark ?? MARK.bonus) !== bonus) e.markedUntil = 0;
   e.markedUntil = Math.max(e.markedUntil, until);
   if (bonus === MARK.bonus) delete e.mark;

@@ -97,6 +97,25 @@ export const PICTURES: Record<string, string> = {
     + line('M160 178L172 190L164 206L178 224L166 246L176 266L164 288L174 312L162 340', 3) + line('M196 196L262 206M190 214L262 224M200 232L262 242M194 250L250 258', 2, 0.35) + line('M204 300h16v16h-16zM204 328h16v16h-16z', 2.5, 0.7) + line('M208 307l4 5l9 -14', 3)
     + `<circle cx="236" cy="78" r="34" fill="none" stroke="${MINE}" stroke-width="4"/><circle cx="236" cy="78" r="25" fill="${MINE}" opacity="0.25"/>` + line('M268 68Q290 66 286 84Q282 98 264 94', 4) + line('M178 26H292V32H178Z', 2, 0.5)
     + line('M160 128L254 140L262 136L255 132L161 120Z', 2.5) + line('M12 392H120M180 392H290M6 300V384M292 210V300', 2, 0.5) + line('M14 150q10 -8 20 0t20 0', 2, 0.6),
+  // A plan of one server, seen from above. The weak spots are ringed, and a heavy weight hangs in front.
+  plans: rings(150, 214)
+    + line('M10 10H290V390H10ZM18 18H282V382H18Z', 2, 0.6) + line('M44 60H118M150 60H256V170M256 206V342H176M140 342H44V244M44 208V60', 6)
+    + line('M44 128H92M118 128H136V60M256 128H206V104M206 84V60M44 290H104V316M104 336V342M256 278H214V342M176 128H206', 3, 0.85)
+    + `<circle cx="150" cy="214" r="34" fill="#03070b" stroke="${MINE}" stroke-width="4"/><circle cx="150" cy="214" r="22" fill="none" stroke="${MINE}" stroke-width="2"/><circle cx="150" cy="214" r="9" fill="${MINE}"/>`
+    + line('M116 214H66M184 214H232M150 248V326M150 180V84', 2, 0.6)
+    + [[134, 60], [256, 188], [44, 226], [158, 342], [105, 128], [206, 94]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="${warm}" stroke-width="3" stroke-dasharray="7 4"/>`).join('')
+    + line('M44 34H256M44 28V40M256 28V40M270 60V342M264 60H276M264 342H276M60 360H130M60 370H104M176 356H244V374H176ZM186 365H222', 2, 0.6)
+    + line('M56 74h22M56 84h14M222 72h22M222 82h14M56 302h30M56 312h18M226 294h20M226 304h12M58 142h20M58 152h12M224 142h18', 2, 0.5)
+    + `<path d="M92 0V236" stroke="${FAMILY.plumb}" stroke-width="2.5"/><path d="M78 236H106L101 262L92 294L83 262Z" fill="${FAMILY.plumb}"/>`,
+  // Seven folders on a shelf. The last one lies open, with one page in it.
+  seventh: rings(214, 262)
+    + line('M8 150H292M8 160H292', 4) + [0, 1, 2, 3, 4, 5].map((i) => line(`M${16 + i * 38} 150V${38 + (i % 3) * 7}H${46 + i * 38}V150`, 3) + line(`M${22 + i * 38} ${58 + (i % 3) * 7}h18v24h-18z`, 2, 0.7) + line(Array.from({ length: i + 1 }, (_, k) => `M${21 + i * 38 + k * 4} 100v24`).join(''), 2, 0.9) + line(`M${22 + i * 38} ${138}h18`, 2, 0.5)).join('')
+    + `<path d="M246 150V44H276V150" fill="none" stroke="${MINE}" stroke-width="3" stroke-dasharray="7 6"/>`
+    + `<path d="M96 194L262 180V350L96 366Z" fill="${warm}" opacity="0.12"/>` + line('M88 200L176 190V362L88 374ZM176 190L268 200V372L176 362', 4) + line('M176 200V354', 5, 0.7)
+    + `<path d="M190 214L254 220V346L190 340Z" fill="${MINE}" opacity="0.9"/><path d="M200 262L244 266M200 278L244 282M200 294L226 296" stroke="#03070b" stroke-width="4" stroke-linecap="round"/><path d="M200 236l10 1" stroke="#03070b" stroke-width="3"/>`
+    + line('M100 220L164 212M100 238L164 230M100 256L164 248', 2, 0.3)
+    + `<path d="M22 300L34 262H66L78 300Z" fill="${warm}"/>` + line('M50 262V238M50 300V374M26 376H74', 4) + `<path d="M22 300L4 392H112L78 300Z" fill="${warm}" opacity="0.15"/>`
+    + line('M6 384H294', 3, 0.6) + line('M10 176h26M10 186h16M274 176h16M240 392h40', 2, 0.6) + line('M12 14H120M12 24H86M188 14H288M214 24H288', 2, 0.5),
 };
 
 const violet = FAMILY.murmur;
@@ -123,6 +142,12 @@ export const FIGURES: Record<string, string> = {
   landing: rings(150, 130) + line('M8 58H70V96H116V134H162V172H208V210H292', 5) + line('M8 58V252M70 96V252M116 134V252M162 172V252M208 210V252', 2, 0.35)
     + `<path d="M244 152L212 210H288L262 152Z" fill="${warm}" opacity="0.22"/><path d="M238 152h30l-7 -20h-16z" fill="${warm}"/>` + line('M253 132v-10M253 152v52M240 208h26', 3.5)
     + `<path d="M34 40Q92 40 122 86T206 150" fill="none" stroke="${FAMILY.lintel}" stroke-width="4" stroke-dasharray="9 4"/><path d="M22 56V28Q34 18 46 28V56Z" fill="${FAMILY.lintel}"/>`,
+  // One chair, one lamp, and someone small behind the back of the chair.
+  light: `<circle cx="196" cy="86" r="84" fill="${warm}" opacity="0.09"/><circle cx="196" cy="86" r="62" fill="${warm}" opacity="0.1"/><circle cx="196" cy="86" r="40" fill="${warm}" opacity="0.14"/>`
+    + `<path d="M166 98L182 58H210L226 98Z" fill="${warm}"/>` + line('M196 98V226M170 228H222M196 58V48', 4)
+    + line('M10 232H290', 3, 0.6) + line('M76 232V96Q100 82 124 96V232M76 164H144V232M76 118H124M76 138H124', 5)
+    + `<path d="M58 232Q46 214 52 194Q56 180 66 184V232Z" fill="${MINE}" opacity="0.85"/><circle cx="58" cy="198" r="2.4" fill="#03070b"/>`
+    + line('M246 60H284V112H246ZM254 74H276M254 86H270M254 98H274', 2.5, 0.8) + line('M236 226L262 218M240 230L266 222', 3),
   // Asleep in its box.
   sleeper: rings(150, 150) + line('M66 126H234V222H66ZM66 126L46 98M234 126L254 98M46 98H112M254 98H188', 4) + solid('M112 98h76v62h-76z', 0.95)
     + `<path d="M124 124q8 7 16 0M160 124q8 7 16 0" fill="none" stroke="#03070b" stroke-width="4" stroke-linecap="round"/>` + line('M150 98V78', 3) + `<circle cx="150" cy="72" r="6" fill="${warm}"/>`

@@ -37,6 +37,10 @@ export const VARIANTS: Record<VariantId, VariantDef> = {
   backwash: { agent: 'eddy', name: 'Backwash', ability: 'Return', aim: 'Send one enemy back to an entrance.', better: 'Return also hurts it.' },
   patch: { agent: 'splice', name: 'Patch', ability: 'Mend', aim: `Repair every agent by ${VARIANT.patch.share * 100}%.`, better: `Mend repairs ${VARIANT.patch.better * 100}%.` },
   jumper: { agent: 'splice', name: 'Jumper', ability: 'Bridge', aim: 'Make one ability ready at once, and its agent stronger.', better: 'Bridge also repairs that agent.' },
+  pendulum: { agent: 'plumb', name: 'Pendulum', ability: 'Swing', aim: `Hit the ${VARIANT.pendulum.targets} strongest enemies.`, better: `Swing hits ${VARIANT.pendulum.better} enemies.` },
+  level: { agent: 'plumb', name: 'Level', ability: 'Chalk line', aim: 'Hit everything at one height, across the field.', better: 'Whoever it hits stands still for a second.' },
+  flash: { agent: 'wick', name: 'Flash', ability: 'Glare', aim: 'Find and stop everything in a large circle.', better: `Glare lasts ${VARIANT.flash.more} second longer.` },
+  candle: { agent: 'wick', name: 'Candle', ability: 'Vigil light', aim: 'One agent reaches farther and hits harder.', better: `Vigil light burns ${VARIANT.candle.more} seconds longer.` },
   capstan: { agent: 'bollard', name: 'Capstan', ability: 'Haul', aim: 'Pull one enemy to Bollard, who holds it.', better: 'Haul also hurts it.' },
   mooring: { agent: 'bollard', name: 'Mooring', ability: 'Moor', aim: `Drop a smaller Anchor anywhere, for ${ABILITY.anchorSeconds} seconds.`, better: 'Moor hurts whoever it stops.' },
 };

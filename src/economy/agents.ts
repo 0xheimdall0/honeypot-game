@@ -3,9 +3,9 @@ import { FIRST_SLOTS, SLOT_NODES } from '../content/map';
 import type { AgentId } from '../sim/types';
 import type { AgentSave, Chip, Family, Reason, Result, Save } from './types';
 
-export const AGENT_IDS: readonly AgentId[] = ['lintel', 'tine', 'murmur', 'hasp', 'vesper', 'cinder', 'sleet', 'rime', 'moth', 'foil', 'eddy', 'splice', 'bollard'];
+export const AGENT_IDS: readonly AgentId[] = ['lintel', 'tine', 'murmur', 'hasp', 'vesper', 'cinder', 'sleet', 'rime', 'moth', 'foil', 'eddy', 'splice', 'bollard', 'plumb', 'wick'];
 export const FAMILIES: readonly Family[] = ['firewall', 'hunter', 'decoy', 'crypto', 'ghost'];
-export const FAMILY_OF: Record<AgentId, Family> = { lintel: 'firewall', tine: 'hunter', murmur: 'decoy', hasp: 'crypto', vesper: 'ghost', cinder: 'firewall', sleet: 'hunter', rime: 'crypto', moth: 'ghost', foil: 'decoy', eddy: 'decoy', splice: 'crypto', bollard: 'firewall' };
+export const FAMILY_OF: Record<AgentId, Family> = { lintel: 'firewall', tine: 'hunter', murmur: 'decoy', hasp: 'crypto', vesper: 'ghost', cinder: 'firewall', sleet: 'hunter', rime: 'crypto', moth: 'ghost', foil: 'decoy', eddy: 'decoy', splice: 'crypto', bollard: 'firewall', plumb: 'hunter', wick: 'ghost' };
 export const SAVE_VERSION = 4;
 
 export const newAgent = (): AgentSave => ({ level: 1, rank: 1, chip: null, modules: [null, null, null], builds: [], spentCycles: 0, spentFragments: 0, joined: { level: 1, rank: 1 } });

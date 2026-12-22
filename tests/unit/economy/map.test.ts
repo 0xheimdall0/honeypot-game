@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LEADS, MAP, type MapNode } from '../../../src/content/map';
 import { AGENT_IDS, newGame } from '../../../src/economy/agents';
-import { clear, isVisible, lead, neighbours, nodeOf, setSquad, slots, scan, stillHidden, uncover, winNode } from '../../../src/economy/map';
+import { ENDING, LAST } from '../../../src/content/story';
+import { clear, isVisible, lead, leftOver, neighbours, nodeOf, setSquad, slots, scan, stillHidden, uncover, winNode } from '../../../src/economy/map';
 import type { AgentId } from '../../../src/sim/types';
 import type { Result, Save } from '../../../src/economy/types';
 
@@ -25,7 +26,7 @@ describe('the map', () => {
   it('has the places that were planned, each linked and apart from the others', () => {
     const count = (region: number, f: (n: MapNode) => boolean) => MAP.filter((n) => n.region === region && f(n)).length;
     const other = (n: MapNode) => !n.hidden && n.kind !== 'battle' && n.kind !== 'home';
-    expect([1, 2, 3, 4].map((r) => [count(r, (n) => n.kind === 'battle'), count(r, other), count(r, (n) => !!n.hidden)])).toEqual([[7, 5, 1], [9, 5, 2], [8, 4, 1], [8, 4, 1]]);
+    expect([1, 2, 3, 4, 5].map((r) => [count(r, (n) => n.kind === 'battle'), count(r, other), count(r, (n) => !!n.hidden)])).toEqual([[7, 5, 1], [9, 5, 2], [8, 4, 1], [8, 4, 1], [8, 4, 1]]);
     expect(new Set(MAP.map((n) => n.id)).size).toBe(MAP.length);
     for (const n of MAP) for (const id of n.links) expect(nodeOf(id), id).toBeDefined();
     for (const a of MAP) for (const b of MAP) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y), `${a.id} ${b.id}`).toBeGreaterThanOrEqual(80);
@@ -59,7 +60,7 @@ describe('the map', () => {
     }
   });
   it('finds each agent before the battles behind it can be seen', () => {
-    for (const [agent, behind] of [['vesper', 'relay3'], ['hasp', 'relay4'], ['murmur', 'relay5'], ['sleet', 'glass2'], ['cinder', 'glass4'], ['moth', 'glass5'], ['rime', 'glass7'], ['foil', 'drain2'], ['eddy', 'drain4'], ['splice', 'drain5'], ['bollard', 'drain7']] as const) {
+    for (const [agent, behind] of [['vesper', 'relay3'], ['hasp', 'relay4'], ['murmur', 'relay5'], ['sleet', 'glass2'], ['cinder', 'glass4'], ['moth', 'glass5'], ['rime', 'glass7'], ['foil', 'drain2'], ['eddy', 'drain4'], ['splice', 'drain5'], ['bollard', 'drain7'], ['plumb', 'keep2'], ['wick', 'keep4']] as const) {
       const place = MAP.find((n) => n.agent === agent)!;
       expect(neighbours(behind).map((n) => n.id)).toContain(place.id);
       // Without that place, nothing leads to the battle.
@@ -98,7 +99,7 @@ describe('actions on the map', () => {
       expect(lead(s)).toEqual(scanned === old ? { id: 'glass1', scan: false } : { id: 'cold9', scan: true });
       const end = follow(s);
       expect(LEADS.every((id) => end.map.cleared.includes(id))).toBe(true);
-      expect(end.found).toHaveLength(13);
+      expect(end.found).toHaveLength(15);
     }
   });
   it('a choice needs one of its answers, and is remembered', () => {
@@ -129,6 +130,27 @@ describe('actions on the map', () => {
     expect([stillHidden(s, 1), stillHidden(s, 2)]).toEqual([0, 0]);
     expect(uncover(open, 'well')).toEqual({ ok: false, reason: 'dark' });
     expect(uncover(s, 'relay1')).toEqual({ ok: false, reason: 'dark' });
+  });
+});
+
+describe('after the last page', () => {
+  const end = follow(newGame(1));
+  it('nothing leads on, and what is still open is counted', () => {
+    expect(lead(end)).toBeNull();
+    expect(leftOver(end)).toEqual({ stars: 40 * 3, hidden: MAP.filter((n) => n.hidden).length });
+    const some: Save = { ...end, zones: { relay1: { wins: 2, stars: [true, true, true], dry: 0 }, relay2: { wins: 1, stars: [true, false, false], dry: 0 } }, map: { ...end.map, cleared: [...end.map.cleared, 'well'] } };
+    expect(leftOver(some)).toEqual({ stars: 40 * 3 - 4, hidden: MAP.filter((n) => n.hidden).length - 1 });
+  });
+  it('someone who finished 0.6.0 goes on from its last battle', () => {
+    const before = MAP.filter((n) => n.region < 5 && !n.hidden).map((n) => n.id);
+    const old: Save = { ...end, map: { ...end.map, cleared: before, scanned: before.filter((id) => id !== 'drain8') } };
+    expect(lead(old)).toEqual({ id: 'drain8', scan: true });
+    expect(lead(follow(old))).toBeNull();
+  });
+  it('each answer has its last page, and it stays the answer that was given', () => {
+    for (const option of nodeOf(LAST)!.options!) expect(ENDING[option]!.lines.length).toBeGreaterThan(0);
+    expect(LEADS.at(-1)).toBe(LAST);
+    expect(clear(end, LAST, nodeOf(LAST)!.options![1])).toEqual({ ok: false, reason: 'done' });
   });
 });
 

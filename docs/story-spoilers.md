@@ -74,6 +74,26 @@ Everything runs downhill, and downhill is always my server. The attacks are invi
 
 `sleeper` is remembered at `landing`: woken, the guide stands there and knows the way. Left asleep, a lamp is turned down low, the way I did it. Never met: a lamp on the last step.
 
+### Region 5 in detail: The Keeper's Room
+
+One warm light in the dark. Everything the earlier regions hinted at is said once, plainly, and in small things. The caretaker is never called Warden in the game, and never evil.
+
+| Place | What it gives | Ties to |
+|---|---|---|
+| `keep1` Name Tag | My name tag has hung by the door since the day before I came | `chair` |
+| `plans` Building Plan (image) | **Plumb**. A plan of my server, eleven years old. Every weak spot was put there on purpose | "it was here before me" |
+| `keep2` Key Cabinet | Every attack I fought off had a key, and each key was handed out from the inside | `sorting` |
+| `keep3` Six Drawers | Notes on how the six worked. The first aimed like Tine | the agents come from defenders |
+| `lantern` Night Watch (signal) | **Wick** has kept a light on for it. It always sends the same word and never learned to ask | the word, `relay7` |
+| `keep4` Torn Page | "Keep someone here, so it is not lost." The one rule | `notebook` |
+| `sign` Open Sign (circuit) | The cable of the sign ends at my server. That is what my server is | the honeypot |
+| `keep5` Unsent Letters | "I didn't know what else would bring somebody." | the invitations of `drain3` |
+| `keep6` Its Diary | One line a day, and since I came each one is about me | |
+| `seventh` Seventh Folder (image, hidden, by scanning `keep6` twice) | The empty folder has one page now: "This one came back." | `folders` |
+| `keep7` Last Door | It heard me coming, and every lock in the house turned at once | |
+| `keep8` Every Door | The last battle: it thinks I leave now, and opens everything so that I have a reason to stay | |
+| `light` Its Room (choice) | The end. `landing` is remembered: whether I promised to come back up | |
+
 ### The end (region 5)
 
 The last battle is not against the caretaker. It opens every door at once, because the player has reached it and it thinks they will leave now. After it, one choice:

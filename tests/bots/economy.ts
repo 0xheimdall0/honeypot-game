@@ -8,7 +8,7 @@ import { clear, found, lead, nodeOf, scan, winNode } from '../../src/economy/map
 import { recycle, rollModule, upgradeCost, upgradeModule, whyKeep, moduleOf } from '../../src/economy/modules';
 import { agentPower, squadPower } from '../../src/economy/power';
 import { suggestSquad } from '../../src/economy/squad';
-import type { Family, Result, Save, SetId } from '../../src/economy/types';
+import type { Family, Result, Save } from '../../src/economy/types';
 import { createBattle, step } from '../../src/sim/battle';
 import { random } from '../../src/sim/rng';
 import { casual, layoutsFor } from './players';
@@ -17,7 +17,7 @@ import { casual, layoutsFor } from './players';
 const BATTLE_MINUTES = 3.7;
 const BETWEEN_MINUTES = 1;
 /** 33 places without a battle, about 1 minute each, and story moments. */
-const OTHER_HOURS = 0.7;
+export const OTHER_HOURS = 0.7;
 
 /** Spends like a sensible person. Returns the save and whether anything felt like a real step forward. */
 export function spend(save: Save): { save: Save; upgrades: number } {
@@ -144,21 +144,8 @@ const summary = (save: Save, battles: number, losses: number, extra: number[], g
 
 /** The battle before which the sixth place opens. */
 const SIXTH = 20;
-const SETS: SetId[] = ['overflow', 'packetLoss', 'zeroTrust', 'fork', 'handshake', 'coldStart'];
-/** A sketch of the 40 zones of the whole story, to see where these numbers lead. The first 32 are the real ones. */
-export const STORY: { power: number; drops: Zone['drops'] }[] = Array.from({ length: 40 }, (_, i) => {
-  if (ZONES[i]) return ZONES[i]!;
-  const last = ZONES.at(-1)!;
-  const n = i - ZONES.length + 1;
-  const share = Math.min(1, i / 39);
-  return {
-    power: Math.round(last.power * (1 + 0.03 * n)),
-    drops: {
-      cycles: Math.round(last.drops.cycles * 1.09 ** n),  scrap: Math.round(last.drops.scrap * 1.035 ** n), fragments: { [FAMILIES[i % 5]!]: 9 } as Partial<Record<Family, number>>,
-      sets: [SETS[i % 6]!, SETS[(i + 2) % 6]!], odds: [Math.round(42 - 24 * share), 37, Math.round(17 + 15 * share), 100 - 37 - Math.round(42 - 24 * share) - Math.round(17 + 15 * share)],
-    },
-  };
-});
+/** The 40 zones of the story, without fighting: quick, but it loses less often than real battles do. */
+export const STORY: readonly Zone[] = ZONES;
 /** How often a casual player wins, by own power over recommended power. Read off `pnpm balance zones`. */
 export const winChance = (ratio: number): number => Math.max(0.05, Math.min(0.98, 0.93 + (ratio - 0.95) * 1.1));
 

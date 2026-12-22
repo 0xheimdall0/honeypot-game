@@ -1,10 +1,10 @@
 import { Application, Container, Graphics, GraphicsContext, Sprite, Texture } from 'pixi.js';
-import { ABILITY, BATTLE, BOMB, CHILL, CHIP, ENEMIES, TICKS_PER_SECOND, VARIANT, WORM } from '../content/balance';
+import { ABILITY, BATTLE, BOMB, CHILL, CHIP, ENEMIES, FIND, HOST, RANK, TICKS_PER_SECOND, VARIANT, WORM } from '../content/balance';
 import { agentAt, cableAt, echoNodeAt, friendAt } from '../sim/abilities';
 import { rangeOf } from '../sim/agents';
-import { fullHp, isBoss, isHidden } from '../sim/damage';
+import { fullHp, isBoss, isHidden, isShut } from '../sim/damage';
 import { distance, graphOf } from '../sim/graph';
-import { hasChip, loadoutOf } from '../sim/loadout';
+import { hasChip, hasRank, loadoutOf } from '../sim/loadout';
 import type { AgentId, BattleEvent, BattleState, EnemyKind, EnemyState, VariantId } from '../sim/types';
 import { advanceSweep } from './sweep';
 import { agentShape, enemyShape, FAMILY, maskShape, MINE, svg, THREAT, VOID } from './shapes';
@@ -233,7 +233,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
         for (const bar of [-14, 0, 14]) over.moveTo(e.x + bar, e.y - 30).lineTo(e.x + bar, e.y - 22).moveTo(e.x + bar, e.y + 22).lineTo(e.x + bar, e.y + 30);
         over.rect(e.x - 30, e.y - 30, 60, 60).stroke({ width: 3, color: THREAT });
       }
-      t.view.alpha = e.kind === 'drone' && s.cutWaves.includes(e.wave) ? 0.5 : 1;
+      t.view.alpha = (e.kind === 'drone' && s.cutWaves.includes(e.wave)) || isShut(s, e) ? 0.5 : 1;
 
       const { x, y } = t.view;
       const full = ENEMIES[e.kind].hp * (1 + BATTLE.hpPerWave * e.wave) * (s.def.tough ?? 1);
@@ -245,6 +245,13 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       drawTouch(s, e, x, y);
       // A closing ring warns that a worm is about to copy itself.
       if (e.kind === 'bomb') copies.push([x, y, Math.min(e.age / (BOMB.counter * TICKS_PER_SECOND), 0.99)]);
+      if (isShut(s, e)) {
+        // Closed for as long as the ring lasts, and every entrance stands open.
+        const left = (e.shut! - s.tick) / (HOST.seconds * TICKS_PER_SECOND);
+        over.circle(x, y, 31).stroke({ width: 1.5, color: THREAT, alpha: 0.35 });
+        arc(over, x, y, 31, left, 4, THREAT);
+        for (const n of s.def.network.nodes) if (n.kind === 'entry') under.circle(n.x, n.y, 20 + (reducedMotion.matches ? 0 : Math.sin(s.tick * 0.3) * 3)).fill({ color: THREAT, alpha: 0.16 }).stroke({ width: 2.5, color: THREAT });
+      }
       // What it carries: Bandwidth, or what it has taken in.
       for (let i = 0; i < Math.min(5, Math.floor((e.loot ?? 0) / 6)); i++) over.rect(x - 11 + i * 5, y + 12, 3, 3).fill(MINE);
       for (let i = 0; i < Math.min(24, e.pieces ?? 0); i++) {
@@ -323,6 +330,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
         over.circle(a.x + aside, a.y - 4, 26).stroke({ width: 2.5, color: FAMILY.foil });
       }
       if ((a.safe ?? 0) > s.tick) over.circle(a.x, a.y, 35).stroke({ width: 4, color: FAMILY.foil, alpha: 0.9 });
+      if (!off && (a.lit ?? 0) > s.tick) over.circle(a.x, a.y, 33).stroke({ width: 2.5, color: FAMILY.wick }).circle(a.x, a.y - 33, 4).fill(FAMILY.wick);
       if (!off && (a.boost ?? 0) > s.tick) for (const side of [-1, 1]) over.moveTo(a.x + side * 32, a.y + 8).lineTo(a.x + side * 32, a.y - 10).moveTo(a.x + side * 28, a.y - 5).lineTo(a.x + side * 32, a.y - 10).lineTo(a.x + side * 36, a.y - 5).stroke({ width: 2.5, color: FAMILY.splice });
       for (let i = 0; i < a.overclock; i++) over.rect(a.x - a.overclock * 5 + i * 10 + 2, a.y + 32, 6, 6).fill(color);
       if (a.id === 'cinder' && !off && !a.lockedBy) {
@@ -336,6 +344,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
         }
       }
       if (a.id === selected && a.id === 'moth' && hasChip(s, 'moth', 'b')) under.circle(a.x, a.y, rangeOf(s, a) * CHIP.glow.reach).stroke({ width: 1, color, alpha: 0.35 });
+      if (a.id === selected && a.id === 'wick' && !hasChip(s, 'wick', 'a')) under.circle(a.x, a.y, FIND.reach * loadoutOf(s, 'wick').range).stroke({ width: 1, color, alpha: 0.35 });
       if (a.id === selected) under.circle(a.x, a.y, rangeOf(s, a)).fill({ color, alpha: 0.05 }).stroke({ width: 1, color, alpha: 0.5 });
     }
   };
@@ -377,7 +386,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       cable(ice.cable, 13, FAMILY.rime, 0.3);
       cable(ice.cable, 3, FAMILY.rime, 1);
     }
-    for (const l of s.lights ?? []) under.circle(l.x, l.y, VARIANT.beacon.reach).fill({ color: FAMILY.moth, alpha: 0.13 }).stroke({ width: 1.5, color: FAMILY.moth, alpha: 0.7 });
+    for (const l of s.lights ?? []) under.circle(l.x, l.y, l.lamp ? ABILITY.lampRadius : VARIANT.beacon.reach).fill({ color: FAMILY.moth, alpha: 0.13 }).stroke({ width: 1.5, color: FAMILY.moth, alpha: 0.7 });
     for (const a of s.anchors ?? []) {
       const color = FAMILY[a.by];
       under.circle(a.x, a.y, a.reach).fill({ color, alpha: 0.12 }).stroke({ width: 3, color, alpha: 0.9 });
@@ -413,9 +422,9 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
 
   /** Abilities that hit everything around a point, and how far. */
   const aimedRadius = (id: AgentId, variant?: VariantId): number | undefined => {
-    if (variant === 'icicle' || variant === 'beacon' || variant === 'gyre' || variant === 'mooring') return VARIANT[variant].reach;
+    if (variant === 'icicle' || variant === 'beacon' || variant === 'gyre' || variant === 'mooring' || variant === 'flash') return VARIANT[variant].reach;
     if (variant === 'shatter') return ABILITY.freezeRadius;
-    return variant ? undefined : { vesper: ABILITY.sweepRadius, sleet: ABILITY.hailRadius, rime: ABILITY.freezeRadius, eddy: ABILITY.turnRadius }[id as string];
+    return variant ? undefined : { vesper: ABILITY.sweepRadius, sleet: ABILITY.hailRadius, rime: ABILITY.freezeRadius, eddy: ABILITY.turnRadius, wick: ABILITY.lampRadius }[id as string];
   };
 
   const drawPointing = (s: BattleState, p: Pointing): void => {
@@ -426,6 +435,8 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       for (const n of nodes.values()) if (n.kind === 'socket' && !s.agents.some((a) => a.node === n.id)) over.circle(n.x, n.y, 23).stroke({ width: 2, color, alpha: n.id === p.node ? 1 : 0.45 });
       const n = p.node ? nodes.get(p.node)! : p;
       over.circle(n.x, n.y, rangeOf(s, s.agents.find((a) => a.id === p.agent) ?? { id: p.agent, overclock: 0 })).fill({ color, alpha: 0.07 }).stroke({ width: 1.5, color, alpha: p.node ? 0.7 : 0.25 });
+      // How far it finds what is hidden, which is farther than it shoots.
+      if (p.agent === 'wick' && !hasChip(s, 'wick', 'a')) over.circle(n.x, n.y, FIND.reach * loadoutOf(s, 'wick').range).stroke({ width: 1.5, color, alpha: p.node ? 0.5 : 0.2 });
       over.circle(n.x, n.y, 8).fill(color);
       return;
     }
@@ -434,6 +445,16 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
     const { variant } = loadoutOf(s, p.agent);
     if (p.agent === 'bollard' && !variant) {
       over.circle(agent.x, agent.y, ABILITY.anchorRadius).fill({ color, alpha: 0.13 }).stroke({ width: 2, color });
+      return;
+    }
+    if (variant === 'pendulum') {
+      const most = hasRank(s, 'plumb', RANK.ability) ? VARIANT.pendulum.better : VARIANT.pendulum.targets;
+      for (const e of s.enemies.filter((e) => !isHidden(e) && !isShut(s, e)).sort((a, b) => b.hp - a.hp).slice(0, most)) over.circle(e.x, e.y, 15).stroke({ width: 2.5, color });
+      return;
+    }
+    if (variant === 'level') {
+      over.rect(0, p.y - VARIANT.level.half, 360, VARIANT.level.half * 2).fill({ color, alpha: 0.16 });
+      over.moveTo(0, p.y).lineTo(360, p.y).stroke({ width: 1.5, color, alpha: 0.8 });
       return;
     }
     if (variant === 'troupe' || variant === 'patch') {
@@ -455,12 +476,12 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       over.circle(p.x, p.y, round).fill({ color, alpha: 0.13 }).stroke({ width: 2, color });
       return;
     }
-    if (variant === 'needle' || variant === 'backwash' || variant === 'capstan' || p.agent === 'moth') {
+    if (variant === 'needle' || variant === 'backwash' || variant === 'capstan' || p.agent === 'moth' || (p.agent === 'plumb' && !variant)) {
       const firm = variant === 'backwash' || variant === 'capstan';
-      const reach = variant === 'needle' || variant === 'backwash' || variant === 'capstan' ? VARIANT[variant].reach : ABILITY.swarmReach;
+      const reach = variant === 'needle' || variant === 'backwash' || variant === 'capstan' ? VARIANT[variant].reach : p.agent === 'plumb' ? ABILITY.deadlineReach : ABILITY.swarmReach;
       over.circle(p.x, p.y, reach).stroke({ width: 1, color, alpha: 0.5 });
       // Only those the player can tell apart. Anything else would give away a Trojan.
-      const e = s.enemies.filter((e) => !isHidden(e) && !(firm && isBoss(e))).sort((a, b) => distance(a.x, a.y, p.x, p.y) - distance(b.x, b.y, p.x, p.y))[0];
+      const e = s.enemies.filter((e) => !isHidden(e) && !(firm && isBoss(e)) && !(p.agent === 'plumb' && isShut(s, e))).sort((a, b) => distance(a.x, a.y, p.x, p.y) - distance(b.x, b.y, p.x, p.y))[0];
       if (e && distance(e.x, e.y, p.x, p.y) <= reach) over.circle(e.x, e.y, 15).stroke({ width: 2.5, color });
     } else if (variant === 'rake') {
       const d = distance(agent.x, agent.y, p.x, p.y) || 1;
@@ -487,7 +508,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       const b = nodes.get(cables[cable]!.b)!;
       over.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 7, color, alpha: 0.6 });
     } else {
-      const target = p.agent === 'murmur' ? nodes.get(echoNodeAt(s, p.x, p.y) ?? '') : p.agent === 'foil' || p.agent === 'splice' ? friendAt(s, p.agent, p.x, p.y) : agentAt(s, p.x, p.y);
+      const target = p.agent === 'murmur' ? nodes.get(echoNodeAt(s, p.x, p.y) ?? '') : p.agent === 'foil' || p.agent === 'splice' || p.agent === 'wick' ? friendAt(s, p.agent, p.x, p.y) : agentAt(s, p.x, p.y);
       if (target) over.circle(target.x, target.y, 36).stroke({ width: 3, color });
     }
   };
@@ -534,12 +555,15 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
             add(0.25, (g, left) => g.poly([e.x - 4, e.y - 4, e.x, e.y - 20 + left * 8, e.x + 4, e.y - 4]).fill({ color: FAMILY.cinder, alpha: left }));
             continue;
           }
-          const heavy = e.agent === 'tine';
-          add(heavy ? 0.16 : 0.1, (g, left) => g.moveTo(x, y).lineTo(e.x, e.y).stroke({ width: heavy ? 2.5 : 1.2, color: FAMILY[e.agent], alpha: left * 0.9 }));
+          const heavy = e.agent === 'tine' || e.agent === 'plumb';
+          if (e.agent === 'plumb') ring(e.x, e.y, 22, 6, FAMILY.plumb, 0.3, 3);
+          add(e.agent === 'plumb' ? 0.35 : heavy ? 0.16 : 0.1, (g, left) => g.moveTo(x, y).lineTo(e.x, e.y).stroke({ width: heavy ? 2.5 : 1.2, color: FAMILY[e.agent], alpha: left * 0.9 }));
         } else if (e.type === 'foiled') {
           const foil = agent('foil');
           add(0.5, (g, left) => g.moveTo(foil.x, foil.y).lineTo(e.x, e.y).stroke({ width: 5 * left, color: FAMILY.foil, alpha: left }));
           ring(foil.x, foil.y, 50, 26, FAMILY.foil, 0.5, 4);
+        } else if (e.type === 'shut') {
+          ring(e.x, e.y, 50, 31, THREAT, 0.4, 4);
         } else if (e.type === 'parried') {
           add(0.2, (g, left) => g.circle(e.x, e.y, 31).stroke({ width: 3, color: THREAT, alpha: left }));
         } else if (e.type === 'sent') {

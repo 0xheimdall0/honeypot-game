@@ -10,7 +10,7 @@ const SCAN_MS = 1500;
 const REACH = 150;
 const LIT = 78;
 /** Each region has its own light and its own ground. */
-const LIGHT = { 1: MINE, 2: '#8fc4e6', 3: '#c9dfc4', 4: '#7cc4bb' } as const;
+const LIGHT = { 1: MINE, 2: '#8fc4e6', 3: '#c9dfc4', 4: '#7cc4bb', 5: '#ecdcb8' } as const;
 
 function glow(): Texture {
   const size = 256;
@@ -61,7 +61,7 @@ export function createMapView(app: Application, reducedMotion: MediaQueryList) {
     const cleared = isCleared(save, n.id);
     if (n.kind === 'home') return g.circle(0, 0, 17).fill(VOID).stroke({ width: 2, color: MINE }).circle(0, 0, 6).fill(MINE);
     if (n.kind === 'battle') {
-      const boss = n.id === 'cold9' || n.id === 'drain8';
+      const boss = ['cold9', 'drain8', 'keep8'].includes(n.id);
       if (!cleared) {
         const r = boss ? 20 : 13;
         g.poly([0, -r, r, r * 0.7, -r, r * 0.7]).fill(VOID).stroke({ width: 2.5, color: THREAT });
@@ -141,6 +141,14 @@ export function createMapView(app: Application, reducedMotion: MediaQueryList) {
       survey.moveTo(x + i * 9, -2330).bezierCurveTo(x + i * 9 + 60, -2120, x - 70 + i * 3, -1980, 238 + i * 9, -1680);
     }
     survey.stroke({ width: 1, color: LIGHT[4], alpha: 0.24 });
+    // Region 5 is dark, except for one lamp: its light falls down the hall in rays.
+    const [lx, ly] = [268, -2696];
+    for (let i = -18; i <= 18; i++) {
+      const a = Math.PI * 0.66 + i * 0.075;
+      survey.moveTo(lx + Math.cos(a) * 60, ly + Math.sin(a) * 60).lineTo(lx + Math.cos(a) * 560, ly + Math.sin(a) * 560);
+    }
+    for (let r = 40; r < 120; r += 20) survey.circle(lx, ly, r);
+    survey.stroke({ width: 1, color: LIGHT[5], alpha: 0.24 });
 
     for (const a of seen) {
       for (const b of neighbours(a.id)) {

@@ -68,6 +68,12 @@ export const setSquad = (save: Save, agents: AgentId[]): Result => {
   return edit(save, (s) => void (s.squad = [...agents]));
 };
 
+/** What is still to be found, for whoever has read the last page. */
+export const leftOver = (save: Save): { stars: number; hidden: number } => ({
+  stars: MAP.filter((n) => n.kind === 'battle').reduce((sum, n) => sum + 3 - (save.zones[n.id]?.stars.filter(Boolean).length ?? 0), 0),
+  hidden: MAP.filter((n) => n.hidden && !isCleared(save, n.id)).length,
+});
+
 export interface Lead {
   id: string;
   /** Look around from here, instead of going in. */

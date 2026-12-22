@@ -5,7 +5,7 @@ export const AGENT_TEXT: Record<AgentId, { name: string; family: string; job: st
   lintel: { name: 'Lintel', family: 'Firewall', job: 'Holds enemies at its socket.', ability: 'Seal', aim: 'Seal a cable for 4 seconds.', overclock: 'Holds one more enemy',
     goodAgainst: ['drone', 'worm'], weak: 'Holds only a few at a time, and takes the damage itself.', worksWith: 'tine', together: 'Tine shoots what Lintel holds.' },
   tine: { name: 'Tine', family: 'Hunter', job: 'Strong shots at one target.', ability: 'Lance', aim: 'Hit everything on the line.', overclock: 'Hits harder',
-    goodAgainst: ['ransomware', 'collector', 'likeness', 'controller', 'trojan', 'bomb'], weak: 'Slow against a swarm, except with its ability.', worksWith: 'vesper', together: 'Vesper’s marks make Tine’s shots hit harder.' },
+    goodAgainst: ['ransomware', 'collector', 'likeness', 'controller', 'trojan', 'bomb', 'host'], weak: 'Slow against a swarm, except with its ability.', worksWith: 'vesper', together: 'Vesper’s marks make Tine’s shots hit harder.' },
   murmur: { name: 'Murmur', family: 'Decoy', job: 'Draws enemies its way.', ability: 'Echo', aim: 'Place a false Core on a node.', overclock: 'Draws more enemies',
     goodAgainst: ['worm', 'bomb', 'drone'], weak: 'Does little damage alone.', worksWith: 'lintel', together: 'Murmur leads enemies to Lintel, who holds them.' },
   hasp: { name: 'Hasp', family: 'Crypto', job: 'Slows enemies, shields agents nearby.', ability: 'Unlock', aim: 'Free and shield one agent.', overclock: 'Slows more',
@@ -17,7 +17,7 @@ export const AGENT_TEXT: Record<AgentId, { name: string; family: string; job: st
   sleet: { name: 'Sleet', family: 'Hunter', job: 'Quick, light shots at the three nearest.', ability: 'Hail', aim: 'Hit everything in a circle for 3 seconds.', overclock: 'Hits harder',
     goodAgainst: ['drone', 'worm', 'spoofer', 'spyware', 'likeness'], weak: 'Too light for a single strong enemy.', worksWith: 'rime', together: 'Rime keeps them standing in the Hail.' },
   rime: { name: 'Rime', family: 'Crypto', job: 'Each hit makes an enemy slower.', ability: 'Freeze', aim: 'Stop everything in a circle.', overclock: 'Chills faster',
-    goodAgainst: ['bomb', 'ransomware', 'collector', 'likeness'], weak: 'Does little damage alone.', worksWith: 'sleet', together: 'Sleet hits what Rime slows down.' },
+    goodAgainst: ['bomb', 'ransomware', 'collector', 'likeness', 'host'], weak: 'Does little damage alone.', worksWith: 'sleet', together: 'Sleet hits what Rime slows down.' },
   moth: { name: 'Moth', family: 'Ghost', job: 'Finds hidden enemies. Its hits keep hurting.', ability: 'Swarm', aim: 'Cling to one enemy, then the next.', overclock: 'Hits harder',
     goodAgainst: ['rootkit', 'spoofer', 'trojan', 'controller', 'worm'], weak: 'Slow to destroy a large swarm.', worksWith: 'tine', together: 'Tine can shoot what Moth finds.' },
   foil: { name: 'Foil', family: 'Decoy', job: 'Keeps locks and theft away from agents nearby.', ability: 'Double', aim: 'Let one agent attack twice as often.', overclock: 'Hits harder',
@@ -26,6 +26,10 @@ export const AGENT_TEXT: Record<AgentId, { name: string; family: string; job: st
     goodAgainst: ['worm', 'drone', 'trojan'], weak: 'Stops nobody for good.', worksWith: 'sleet', together: 'Sleet hits the same enemies twice when Eddy sends them back.' },
   splice: { name: 'Splice', family: 'Crypto', job: 'Repairs agents nearby.', ability: 'Restart', aim: 'Bring one agent back, whole and stronger.', overclock: 'Repairs faster',
     goodAgainst: ['bomb', 'controller'], weak: 'Hardly does any damage, and can’t repair a locked agent.', worksWith: 'lintel', together: 'Splice repairs what Lintel takes.' },
+  plumb: { name: 'Plumb', family: 'Hunter', job: 'Rare, very heavy shots across the whole field.', ability: 'Deadline', aim: 'Destroy one enemy that has less than half left.', overclock: 'Hits harder',
+    goodAgainst: ['ransomware', 'controller', 'likeness', 'collector', 'trojan', 'host'], weak: 'Wastes its shots on a swarm.', worksWith: 'wick', together: 'Plumb reaches everything that Wick finds.' },
+  wick: { name: 'Wick', family: 'Ghost', job: 'Finds hidden enemies from very far away.', ability: 'Lamp', aim: 'A light that finds enemies. Hits in it hurt more.', overclock: 'Hits harder',
+    goodAgainst: ['rootkit', 'spoofer', 'trojan'], weak: 'Hardly does any damage alone.', worksWith: 'plumb', together: 'Wick’s Lamp makes every heavy shot of Plumb heavier.' },
   bollard: { name: 'Bollard', family: 'Firewall', job: 'Holds the strongest enemy that comes.', ability: 'Anchor', aim: 'Nothing near Bollard moves for 3 seconds.', overclock: 'Hits harder',
     goodAgainst: ['ransomware', 'trojan', 'rootkit', 'controller'], weak: 'Holds only one. Swarms walk past.', worksWith: 'cinder', together: 'Cinder burns those that Bollard lets pass.' },
 };
@@ -41,6 +45,7 @@ export const ENEMY_TEXT: Record<EnemyKind, { name: string; what: string; tip: st
   rootkit: { name: 'Rootkit', what: 'Nobody sees it, except a Ghost agent.', tip: 'A Rootkit walked by unseen. Put Moth or Vesper on its way, or hold it with Lintel.' },
   spoofer: { name: 'Spoofer', what: 'Looks like someone else. The first hit only takes off its mask.', tip: 'Spoofers got through. Let light, quick shots take off their masks, and save heavy abilities for later.' },
   likeness: { name: 'The Likeness', what: 'Copies whoever hurts it most. That agent can’t hurt it for a while.', tip: 'The Likeness wore your strongest agent. Bring two or three who hit hard, so there is always one it isn’t wearing.' },
+  host: { name: 'Open House', what: 'Shuts itself three times. Each time, others come in at every entrance.', tip: 'Open House let too many in. Keep your abilities until it shuts itself, and use them on whoever comes in.' },
   traffic: { name: 'Traffic', what: 'Harmless. Let it pass.', tip: '' },
 };
 /** Who of these agents is good against an enemy, best first. */

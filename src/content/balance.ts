@@ -42,6 +42,8 @@ export const AGENTS: Record<AgentId, AgentNumbers> = {
   eddy: { cost: 60, hp: 200, damage: 11, every: 0.6, range: 90, recharge: 20 },
   splice: { cost: 60, hp: 130, damage: 9, every: 0.6, range: 100, recharge: 20 },
   bollard: { cost: 70, hp: 460, damage: 38, every: 0.8, range: 50, recharge: 20 },
+  plumb: { cost: 80, hp: 90, damage: 100, every: 3.2, range: 600, recharge: 16 },
+  wick: { cost: 60, hp: 110, damage: 6, every: 0.5, range: 110, recharge: 20 },
 };
 
 /** One value per overclock level, 0 to 3. */
@@ -86,7 +88,16 @@ export const ABILITY = {
   turnSeconds: 3,
   anchorRadius: 90,
   anchorSeconds: 3,
+  /** Whoever has less than this share left is destroyed at once. */
+  deadlineShare: 0.5,
+  deadlineHurt: 110,
+  deadlineReach: 50,
+  lampRadius: 65,
+  lampSeconds: 10,
 };
+/** How far Wick finds what is hidden. */
+export const FIND = { reach: 220 };
+export const LAMP = { bonus: 0.4 };
 export const HASP_SHIELD = { perSecond: 4, max: 60 };
 /** `max` from Rime alone, `most` together with Hasp. A boss stands still for `boss` of the time. */
 export const CHILL = { max: 0.5, most: 0.7, seconds: 2.5, boss: 1 / 3 };
@@ -118,6 +129,7 @@ export const ENEMIES: Record<EnemyKind, EnemyNumbers> = {
   collector: { hp: 1500, speed: 9, damage: 30, core: 20, reward: 60 },
   spoofer: { hp: 135, speed: 25, damage: 15, core: 4, reward: 12 },
   likeness: { hp: 1900, speed: 9, damage: 26, core: 20, reward: 60 },
+  host: { hp: 2600, speed: 8, damage: 30, core: 20, reward: 80 },
   traffic: { hp: 1, speed: 25, damage: 0, core: 0, reward: 0 },
 };
 export const WORM = { copyAfter: 8, copyHp: 0.7 };
@@ -125,6 +137,8 @@ export const WORM = { copyAfter: 8, copyHp: 0.7 };
 export const MASKS: readonly EnemyKind[] = ['worm', 'spyware', 'ransomware', 'controller', 'bomb'];
 /** Seconds: how long the second boss wears a look, and how long it has none before the next. */
 export const LIKENESS = { wears: 8, bare: 3 };
+/** The last boss shuts itself for `seconds` as often as it has doors. Each time `each` of one kind come in at every entrance. */
+export const HOST = { doors: 3, seconds: 5, guests: ['worm', 'trojan', 'ransomware'] as EnemyKind[], each: [4, 3, 2] };
 export const BOTNET_CUT = 0.5;
 export const SPYWARE = { perSecond: 3 };
 /** Seconds until it explodes by itself, and its damage to my agents and to other enemies around it. */
@@ -213,6 +227,10 @@ export const VARIANT = {
   patch: { share: 0.4, better: 0.6 },
   capstan: { reach: 55, hurt: 120 },
   mooring: { reach: 55 },
+  pendulum: { targets: 3, better: 5, damage: 62 },
+  level: { damage: 58, half: 13, hold: 1 },
+  flash: { reach: 100, seconds: 1.5, more: 1 },
+  candle: { seconds: 10, more: 4, range: 1.3, damage: 1.3 },
 };
 /** What threat levels 2 and 3 change, next to level 1. `rarer`: this share of the common modules becomes something better. */
 export const THREAT = [
@@ -267,6 +285,10 @@ export const CHIP = {
   liveWire: { more: 0.15 },
   chain: { hold: 2, damage: 0.5 },
   ballast: { damage: 2 },
+  counterweight: { damage: 2.5, every: 1.4 },
+  shortLine: { range: 0.25, every: 0.65 },
+  longWick: { bonus: 0.25 },
+  trimmed: { range: 0.5, damage: 4 },
 };
 /** Better abilities at rank 3, new passives at rank 5. */
 export const RANK = {
@@ -301,6 +323,11 @@ export const RANK = {
   rebootShare: 0.5,
   anchorHurt: 30,
   heldHurts: 0.5,
+  deadlineBack: 0.5,
+  /** What a shot has left over reaches this far. */
+  overReach: 80,
+  lampMore: 5,
+  foundMark: 5,
 };
 /** Three pieces of a set. */
 export const SET3 = {
