@@ -9,6 +9,12 @@ test('fills the screen without scrolling', async ({ page }) => {
   expect(await page.locator('#field canvas').boundingBox()).toEqual({ x: 0, y: 0, ...size });
   expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([size.width, size.height]);
 });
+// The browsers here have no double tap to zoom, so this only checks that the page forbids it.
+test('the page never lets the iPhone zoom in', async ({ page }) => {
+  await openApp(page);
+  const viewport = (await page.locator('meta[name=viewport]').getAttribute('content'))!.split(',').map((part) => part.trim());
+  expect(viewport).toEqual(expect.arrayContaining(['initial-scale=1', 'minimum-scale=1', 'maximum-scale=1', 'user-scalable=no', 'viewport-fit=cover']));
+});
 test('reduced motion stops the sweep, also while the app is open', async ({ page }) => {
   await startBattle(page);
   const first = await angle(page);
