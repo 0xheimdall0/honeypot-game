@@ -52,6 +52,28 @@ The caretaker builds copies of my server from memory, and practises being visite
 `stray` is remembered at `cutting`: its key opens that door. Freed, it waits there for me. Kept, that is the way it was always facing. Never met: the door stands open, so nothing is lost.
 Rootkits fit the region: something that hides under a surface that looks right.
 
+### Region 4 in detail: Undertow
+
+Everything runs downhill, and downhill is always my server. The attacks are invited. Ines Varga gets her name here. The caretaker isn't named and the truth isn't said: that is region 5.
+
+| Place | What it gives | Ties to |
+|---|---|---|
+| `drain1` Low Door | An old arrow painted on the floor points to my server. It is older than I am here | "it was here before me" |
+| `coats` Cloakroom (image) | **Foil**, wearing all six coats. The seventh hook is at my height | `folders`, the coat of `cold5` |
+| `drain2` Long Slope | Nobody broke in: the password lies beside the lock | the invitations |
+| `drain3` Welcome Desk | A stack of invitations, none of them to people | |
+| `pump` Pump Room (signal) | **Eddy**. The pumps pull towards my server | |
+| `drain4` The Bend | Six ways lead out. All six end at my door. One for each defender | six folders |
+| `junction` Junction Box (circuit) | **Splice** holds the only cable that led out. It was cut from this side | the doors opened from the inside |
+| `drain5` Old Office | Ines Varga, administrator. The calendar stops eleven years ago | weather report, eleven steps |
+| `drain6` Handover | Her checklist. "Someone to look after it" was never ticked | |
+| `landing` The Landing (choice) | **Bollard**, holding a rope. It asks whether I'll come back. The caretaker hears the answer | `sleeper` |
+| `drain7` Last Step | Somebody hums the tune my server makes at night | |
+| `drain8` Familiar Ground | The second boss: it stands where I would stand and fights the way I do | `glass8`, it looked closely |
+| `notebook` Her Notebook (image, hidden, by tuning the pump room to 61.4 again) | "I can't stay. I've left it one rule, so that somebody will." The rule itself is torn out | 61.4, region 5 |
+
+`sleeper` is remembered at `landing`: woken, the guide stands there and knows the way. Left asleep, a lamp is turned down low, the way I did it. Never met: a lamp on the last step.
+
 ### The end (region 5)
 
 The last battle is not against the caretaker. It opens every door at once, because the player has reached it and it thinks they will leave now. After it, one choice:

@@ -25,7 +25,7 @@ describe('the map', () => {
   it('has the places that were planned, each linked and apart from the others', () => {
     const count = (region: number, f: (n: MapNode) => boolean) => MAP.filter((n) => n.region === region && f(n)).length;
     const other = (n: MapNode) => !n.hidden && n.kind !== 'battle' && n.kind !== 'home';
-    expect([1, 2, 3].map((r) => [count(r, (n) => n.kind === 'battle'), count(r, other), count(r, (n) => !!n.hidden)])).toEqual([[7, 5, 1], [9, 5, 2], [8, 4, 1]]);
+    expect([1, 2, 3, 4].map((r) => [count(r, (n) => n.kind === 'battle'), count(r, other), count(r, (n) => !!n.hidden)])).toEqual([[7, 5, 1], [9, 5, 2], [8, 4, 1], [8, 4, 1]]);
     expect(new Set(MAP.map((n) => n.id)).size).toBe(MAP.length);
     for (const n of MAP) for (const id of n.links) expect(nodeOf(id), id).toBeDefined();
     for (const a of MAP) for (const b of MAP) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y), `${a.id} ${b.id}`).toBeGreaterThanOrEqual(80);
@@ -54,11 +54,12 @@ describe('the map', () => {
         const found = uncover(s, odd!.id);
         if (found.ok) s = found.save;
       }
-      expect(LEADS.every((id) => follow(s).map.cleared.includes(id))).toBe(true);
+      const { cleared } = follow(s).map;
+      expect(LEADS.every((id) => cleared.includes(id))).toBe(true);
     }
   });
   it('finds each agent before the battles behind it can be seen', () => {
-    for (const [agent, behind] of [['vesper', 'relay3'], ['hasp', 'relay4'], ['murmur', 'relay5'], ['sleet', 'glass2'], ['cinder', 'glass4'], ['moth', 'glass5'], ['rime', 'glass7']] as const) {
+    for (const [agent, behind] of [['vesper', 'relay3'], ['hasp', 'relay4'], ['murmur', 'relay5'], ['sleet', 'glass2'], ['cinder', 'glass4'], ['moth', 'glass5'], ['rime', 'glass7'], ['foil', 'drain2'], ['eddy', 'drain4'], ['splice', 'drain5'], ['bollard', 'drain7']] as const) {
       const place = MAP.find((n) => n.agent === agent)!;
       expect(neighbours(behind).map((n) => n.id)).toContain(place.id);
       // Without that place, nothing leads to the battle.
@@ -97,7 +98,7 @@ describe('actions on the map', () => {
       expect(lead(s)).toEqual(scanned === old ? { id: 'glass1', scan: false } : { id: 'cold9', scan: true });
       const end = follow(s);
       expect(LEADS.every((id) => end.map.cleared.includes(id))).toBe(true);
-      expect(end.found).toHaveLength(9);
+      expect(end.found).toHaveLength(13);
     }
   });
   it('a choice needs one of its answers, and is remembered', () => {

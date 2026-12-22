@@ -1,7 +1,7 @@
 import { AGENTS, BATTLE, BOOST, CHIP, HASP_SHIELD, MARK, POWER, RANK, SET3, SLEET_TARGETS, TICKS_PER_SECOND } from '../content/balance';
 import { sweep } from './abilities';
 import { chill, leaveTrace } from './effects';
-import { free, fullHp, hitEnemy, isActive, isHidden, mark, reveal } from './damage';
+import { free, fullHp, hitEnemy, isActive, isHidden, isSecret, mark, reveal } from './damage';
 import { slowAt } from './enemies';
 import { distance, graphOf, type Routes } from './graph';
 import { hasChip, hasRank, hasSet, loadoutOf } from './loadout';
@@ -118,7 +118,7 @@ export function stepAgents(state: BattleState, routes: Routes, events: BattleEve
       }
     }
     if (a.id === 'vesper') {
-      for (const e of state.enemies) if (isHidden(e) && distance(a.x, a.y, e.x, e.y) <= rangeOf(state, a)) reveal(e, events, true);
+      for (const e of state.enemies) if (isSecret(e) && distance(a.x, a.y, e.x, e.y) <= rangeOf(state, a)) reveal(e, events, true);
       if (hasChip(state, 'vesper', 'b') && state.tick % 15 === 0) {
         for (const e of state.enemies) if (!isHidden(e) && distance(a.x, a.y, e.x, e.y) <= rangeOf(state, a)) mark(state, e, state.tick + 20, CHIP.lantern.bonus);
       }
@@ -126,7 +126,7 @@ export function stepAgents(state: BattleState, routes: Routes, events: BattleEve
 
     if (a.id === 'moth') {
       const reach = rangeOf(state, a) * (hasChip(state, 'moth', 'b') ? CHIP.glow.reach : 1);
-      for (const e of state.enemies) if (isHidden(e) && distance(a.x, a.y, e.x, e.y) <= reach) reveal(e, events, true);
+      for (const e of state.enemies) if (isSecret(e) && distance(a.x, a.y, e.x, e.y) <= reach) reveal(e, events, true);
     }
     if (a.id === 'rime' && state.tick % TICKS_PER_SECOND === 0 && hasChip(state, 'rime', 'b')) {
       for (const ally of state.agents) if (ally.offlineWhy === null && !ally.lockedBy && distance(a.x, a.y, ally.x, ally.y) <= rangeOf(state, a) + 30) ally.hp = Math.min(fullHp(state, ally), ally.hp + CHIP.thaw.perSecond * loadoutOf(state, 'rime').hp);
@@ -152,7 +152,7 @@ export function stepAgents(state: BattleState, routes: Routes, events: BattleEve
       events.push({ type: 'shot', agent: a.id, enemy: e.id, x: e.x, y: e.y });
       const first = a.id === 'tine' && !e.struck && hasRank(state, 'tine', RANK.passive);
       if (first) e.struck = true;
-      hitEnemy(state, e, first ? damage * RANK.firstShot : damage * worn(state, a, e), events);
+      hitEnemy(state, e, first ? damage * RANK.firstShot : damage * worn(state, a, e), events, a.id);
       if (e.hp > 0) after(state, a, e, damage);
       if (a.id === 'vesper') {
         const spotlight = hasChip(state, 'vesper', 'a');

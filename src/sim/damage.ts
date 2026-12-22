@@ -1,21 +1,52 @@
-import { ABILITY, AGENTS, BATTLE, BOMB, CHIP, COLLECTOR, ENEMIES, MARK, RANK, SET3, TICKS_PER_SECOND } from '../content/balance';
+import { ABILITY, AGENTS, BATTLE, BOMB, CHIP, COLLECTOR, ENEMIES, LIKENESS, MARK, RANK, SET3, TICKS_PER_SECOND } from '../content/balance';
 import { near } from './agents';
 import { distance } from './graph';
 import { hasChip, hasRank, hasSet, loadoutOf } from './loadout';
-import type { AgentState, BattleEvent, BattleState, EnemyState, Swarm } from './types';
+import type { AgentId, AgentState, BattleEvent, BattleState, EnemyState, Swarm } from './types';
 
 export const isActive = (a: AgentState): boolean => a.offlineWhy === null && a.lockedBy === 0;
 export const isHidden = (e: EnemyState): boolean => e.kind === 'traffic' || ((e.kind === 'trojan' || e.kind === 'rootkit') && !e.revealed);
 
-/** A Trojan gives itself away to anyone it meets. A Rootkit is found only by a `ghost`. */
+export const isBoss = (e: EnemyState): boolean => e.kind === 'collector' || e.kind === 'likeness';
+/** What a Ghost still has to find: whoever is hidden, or wears a mask. */
+export const isSecret = (e: EnemyState): boolean => e.kind !== 'traffic' && (isHidden(e) || !!e.mask);
+export function unmask(e: EnemyState, events: BattleEvent[]): void {
+  if (!e.mask) return;
+  delete e.mask;
+  events.push({ type: 'revealed', enemy: e.id, kind: e.kind, x: e.x, y: e.y });
+}
+/** The second boss takes the look of whoever hurt it most, and has none in between. */
+export function changeFace(state: BattleState, e: EnemyState): void {
+  e.faceUntil ??= state.tick + LIKENESS.bare * TICKS_PER_SECOND;
+  if (state.tick < e.faceUntil) return;
+  if (e.face) {
+    delete e.face;
+    e.faceUntil = state.tick + LIKENESS.bare * TICKS_PER_SECOND;
+    return;
+  }
+  const most = (Object.keys(e.felt ?? {}) as AgentId[]).reduce<AgentId | undefined>((a, b) => (a && e.felt![a]! >= e.felt![b]! ? a : b), undefined);
+  if (!most) return;
+  e.face = most;
+  e.faceUntil = state.tick + LIKENESS.wears * TICKS_PER_SECOND;
+  delete e.felt;
+}
+
+/** A Trojan gives itself away to anyone it meets. A Rootkit is found only by a `ghost`, and so is a Spoofer, unless it is hit. */
 export function reveal(e: EnemyState, events: BattleEvent[], ghost = false): void {
+  if (ghost) unmask(e, events);
   if (e.revealed || !(e.kind === 'trojan' || (e.kind === 'rootkit' && ghost))) return;
   e.revealed = true;
   events.push({ type: 'revealed', enemy: e.id, kind: e.kind, x: e.x, y: e.y });
 }
 
-export function hitEnemy(state: BattleState, e: EnemyState, amount: number, events: BattleEvent[]): void {
+/** `by`: whose hit it is. Only the second boss cares. */
+export function hitEnemy(state: BattleState, e: EnemyState, amount: number, events: BattleEvent[], by?: AgentId): void {
   if (e.kind === 'traffic' || e.hp <= 0) return;
+  if (e.mask) return unmask(e, events); // the hit is wasted on it
+  if (by && e.kind === 'likeness') {
+    if (e.face === by) return void events.push({ type: 'parried', agent: by, x: e.x, y: e.y });
+    (e.felt ??= {})[by] = (e.felt[by] ?? 0) + amount;
+  }
   const marked = e.markedUntil > state.tick;
   const cold = (e.frozen ?? 0) > state.tick && hasRank(state, 'rime', RANK.ability) && state.agents.some((a) => a.id === 'rime');
   e.hp -= amount * (marked ? 1 + (e.mark ?? MARK.bonus) : 1) * (cold ? 1 + RANK.frozenMore : 1);
@@ -84,7 +115,7 @@ export function hitAgent(state: BattleState, a: AgentState, amount: number, even
   const absorbed = Math.min(a.shield, hit);
   a.shield -= absorbed;
   a.hp -= hit - absorbed;
-  if (absorbed > 0 && a.shield <= 0 && hasSet(state, a.id, 'overflow')) blast(state, a.x, a.y, SET3.overflow.reach, SET3.overflow.damage * loadoutOf(state, a.id).damage, events);
+  if (absorbed > 0 && a.shield <= 0 && hasSet(state, a.id, 'overflow')) blast(state, a.x, a.y, SET3.overflow.reach, SET3.overflow.damage * loadoutOf(state, a.id).damage, events, a.id);
   events.push({ type: 'agentHit', agent: a.id, amount });
   if (a.hp > 0) return;
   if (a.id === 'lintel' && !a.stoodUp && hasRank(state, 'lintel', RANK.passive)) {
@@ -102,9 +133,9 @@ export function hitAgent(state: BattleState, a: AgentState, amount: number, even
 }
 
 /** Hurts every enemy around a point. */
-export function blast(state: BattleState, x: number, y: number, reach: number, amount: number, events: BattleEvent[]): void {
+export function blast(state: BattleState, x: number, y: number, reach: number, amount: number, events: BattleEvent[], by: AgentId): void {
   events.push({ type: 'burst', x, y, reach });
-  for (const e of state.enemies) if (!isHidden(e) && distance(x, y, e.x, e.y) <= reach) hitEnemy(state, e, amount, events);
+  for (const e of state.enemies) if (!isHidden(e) && distance(x, y, e.x, e.y) <= reach) hitEnemy(state, e, amount, events, by);
 }
 /** Marks an enemy. A stronger mark that is still there stays. */
 export function mark(state: BattleState, e: EnemyState, until: number, bonus = MARK.bonus): void {

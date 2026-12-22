@@ -3,7 +3,7 @@ import { AGENT_IDS } from '../../src/economy/agents';
 import { LEADS } from '../../src/content/map';
 import { FAR, module, save, shot, withSave } from './helpers';
 
-const NINE = { ...FAR, found: [...AGENT_IDS], seen: ['system.levels', 'system.ranks', 'system.modules', 'open.replay', 'open.track', 'open.threat', 'open.away', 'open.intercept', ...AGENT_IDS.map((a) => `practice.${a}`)], cycles: 900, scrap: 40, modules: [module(1, 0), module(2, 1)] };
+const ALL = { ...FAR, found: [...AGENT_IDS], seen: ['system.levels', 'system.ranks', 'system.modules', 'open.replay', 'open.track', 'open.threat', 'open.away', 'open.intercept', ...AGENT_IDS.map((a) => `practice.${a}`)], cycles: 900, scrap: 40, modules: [module(1, 0), module(2, 1)] };
 /** Every button is large enough for a finger, inside the screen, and none covers another. */
 async function fits(page: Page, buttons: string): Promise<void> {
   const boxes = await page.locator(buttons).evaluateAll((all) => all.map((b) => b.getBoundingClientRect()).map((r) => [r.x, r.y, r.right, r.bottom] as const));
@@ -14,15 +14,15 @@ async function fits(page: Page, buttons: string): Promise<void> {
   }
 }
 
-test('with nine agents, a battle asks place by place', async ({ page }, info) => {
-  await withSave(page, NINE);
+test('with every agent, a battle asks place by place', async ({ page }, info) => {
+  await withSave(page, ALL);
   await page.getByRole('button', { name: 'Fight at' }).click();
   await expect(page.locator('.squad button')).toHaveCount(5);
   await fits(page, '.squad button');
   await shot(page, info, 'many-brief');
   await page.locator('.squad').getByRole('button', { name: 'Murmur' }).click();
   await expect(page.getByRole('heading', { name: 'Who goes?' })).toBeVisible();
-  await expect(page.locator('.family button')).toHaveCount(9);
+  await expect(page.locator('.family button')).toHaveCount(AGENT_IDS.length);
   await fits(page, '.family button');
   await shot(page, info, 'many-roster');
   await page.locator('[data-agent=rime]').click();
@@ -40,7 +40,7 @@ test('with nine agents, a battle asks place by place', async ({ page }, info) =>
   expect((await save(page)).squad).toEqual(['vesper', 'tine', 'rime', 'lintel', 'moth']);
 });
 test('any free place can be filled first', async ({ page }) => {
-  await withSave(page, { ...NINE, squad: ['lintel', 'tine'] });
+  await withSave(page, { ...ALL, squad: ['lintel', 'tine'] });
   await page.getByRole('button', { name: 'Fight at' }).click();
   await page.locator('.squad button').last().click();
   await page.locator('[data-agent=moth]').click();
@@ -50,7 +50,7 @@ test('any free place can be filled first', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Agents' })).toBeVisible();
 });
 test('from an agent to any other, and back', async ({ page }, info) => {
-  await withSave(page, NINE);
+  await withSave(page, ALL);
   await page.getByRole('button', { name: 'Agents' }).click();
   await expect(page.locator('.squad button')).toHaveCount(6);
   await fits(page, '.squad button');
@@ -64,10 +64,10 @@ test('from an agent to any other, and back', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Cinder', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Cinder' })).toBeVisible();
 });
-test('Signals, Help and Endless stay calm with nine agents', async ({ page }, info) => {
-  await withSave(page, { ...NINE, signals: 12, squad: ['lintel', 'tine', 'sleet'], seen: [...NINE.seen, 'open.endless', 'met.rootkit'], map: { cleared: [...LEADS], scanned: [...LEADS], uncovered: [], choices: {} }, variants: { owned: ['kiln', 'beacon', 'rake'], worn: { cinder: 'kiln' }, dry: 2 } });
+test('Signals, Help and Endless stay calm with every agent', async ({ page }, info) => {
+  await withSave(page, { ...ALL, signals: 12, squad: ['lintel', 'tine', 'sleet'], seen: [...ALL.seen, 'open.endless', 'met.rootkit'], map: { cleared: [...LEADS], scanned: [...LEADS], uncovered: [], choices: {} }, variants: { owned: ['kiln', 'beacon', 'rake'], worn: { cinder: 'kiln' }, dry: 2 } });
   await page.getByRole('button', { name: 'Signals' }).click();
-  await expect(page.locator('ul.sides button')).toHaveCount(18);
+  await expect(page.locator('ul.sides button')).toHaveCount(2 * AGENT_IDS.length);
   await fits(page, 'ul.sides button');
   await shot(page, info, 'many-signals');
   await page.locator('.back').click();
@@ -79,7 +79,7 @@ test('Signals, Help and Endless stay calm with nine agents', async ({ page }, in
   await shot(page, info, 'many-endless');
 });
 test('a module can be tried on by anyone', async ({ page }) => {
-  await withSave(page, NINE);
+  await withSave(page, ALL);
   await page.getByRole('button', { name: 'Modules', exact: true }).click();
   await page.locator('.plug').first().click();
   await page.getByRole('button', { name: 'All agents' }).click();

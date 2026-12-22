@@ -1,7 +1,7 @@
 import type { Loadout } from './loadout';
 
 export type AgentId = 'lintel' | 'tine' | 'murmur' | 'hasp' | 'vesper' | 'cinder' | 'sleet' | 'rime' | 'moth' | 'foil' | 'eddy' | 'splice' | 'bollard';
-export type EnemyKind = 'worm' | 'drone' | 'controller' | 'trojan' | 'ransomware' | 'traffic' | 'spyware' | 'bomb' | 'collector' | 'rootkit';
+export type EnemyKind = 'worm' | 'drone' | 'controller' | 'trojan' | 'ransomware' | 'traffic' | 'spyware' | 'bomb' | 'collector' | 'rootkit' | 'spoofer' | 'likeness';
 
 export interface NodeDef {
   id: string;
@@ -117,6 +117,12 @@ export interface EnemyState {
   swarm?: Swarm;
   /** How often Eddy has sent it back, and until when it walks away from the Core. */
   sent?: number;
+  /** Whom a Spoofer looks like, until its mask is off. */
+  mask?: EnemyKind;
+  /** The second boss: whose look it has and until when, or since when it has none, and how much each agent has hurt it since the last change. */
+  face?: AgentId;
+  faceUntil?: number;
+  felt?: Partial<Record<AgentId, number>>;
   back?: number;
 }
 
@@ -173,8 +179,8 @@ export type BattleEvent =
   | { type: 'blast'; x: number; y: number; reach: number }
   | { type: 'collected'; x: number; y: number; toX: number; toY: number }
   | { type: 'burst'; x: number; y: number; reach: number; agent?: AgentId }
-  /** Foil fooled a ransomware, Eddy sent someone back. */
-  | { type: 'foiled' | 'sent'; agent: AgentId; x: number; y: number }
+  /** Foil fooled a ransomware, Eddy sent someone back, a boss shrugged off a hit. */
+  | { type: 'foiled' | 'sent' | 'parried'; agent: AgentId; x: number; y: number }
   /** Moth's swarm goes on to the next enemy. */
   | { type: 'jumped'; x: number; y: number; toX: number; toY: number }
   | { type: 'coreHit'; kind: EnemyKind; amount: number }

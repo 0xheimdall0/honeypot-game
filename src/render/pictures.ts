@@ -76,6 +76,27 @@ export const PICTURES: Record<string, string> = {
     + line('M40 344V300H88V344M46 300V270H82V300', 3, 0.8)
     + line('M16 28H128V98H16ZM72 28V98M16 63H128', 3) + line('M26 92q8 -20 20 -8t16 -10M84 54q10 -14 18 -4t16 -8', 2, 0.6)
     + line('M150 40H176M150 52H170M150 64H176M150 76H166', 2.5, 0.6),
+  // Seven hooks. Six coats with a name, and someone inside one of them.
+  coats: rings(224, 250)
+    + line('M8 62H292M8 72H292', 4) + line('M0 372H300M34 372L20 400M110 372L104 400M190 372L196 400M266 372L280 400', 2, 0.5)
+    + [[26, 128], [64, 196], [102, 150], [140, 214], [178, 138], [216, 176]].map(([x, long], i) => {
+      const [y, end, wide] = [92 + (i % 2) * 5, 118 + long!, 21 + (i % 3)];
+      return line(`M${x} 72V${y}`, 3)
+        + `<path d="M${x! - 7} ${y}L${x! - 19} ${y + 12}L${x! - 25} ${y + 74 + (i % 2) * 10}L${x! - 16} ${y + 77 + (i % 2) * 10}L${x! - 13} ${y + 46}L${x! - wide} ${end}H${x! + wide}L${x! + 13} ${y + 46}L${x! + 16} ${y + 77 + (i % 3) * 6}L${x! + 25} ${y + 74 + (i % 3) * 6}L${x! + 19} ${y + 12}L${x! + 7} ${y}L${x} ${y + 16}Z" fill="#03070b" stroke="${MINE}" stroke-width="2.8" stroke-linejoin="round"/>`
+        + line(`M${x} ${y + 16}V${end}`, 2, 0.6) + solid(`M${x! - 11} 42h22v12h-22z`, 0.85) + [0, 1, 2].slice(0, 1 + (i % 3)).map((k) => solid(`M${x! + 4} ${y + 34 + k * 20}h5v5h-5z`, 0.8)).join('') + line(`M${x! - 13} ${y + 92 + i * 3}h8`, 2.5, 0.7);
+    }).join('')
+    + `<path d="M252 72V100Q252 112 262 108" fill="none" stroke="${MINE}" stroke-width="4" stroke-dasharray="6 6"/><path d="M241 42h22v12h-22z" fill="none" stroke="${MINE}" stroke-width="2.5" stroke-dasharray="4 4"/>`
+    + `<path d="M126 74Q140 64 154 74V92Q152 108 140 114Q128 108 126 92Z" fill="${FAMILY.murmur}"/><path d="M131 86h7M143 86h7" stroke="#03070b" stroke-width="3"/>`
+    + line('M14 352h20v16H10ZM52 356h22v12H48ZM88 350h18v18H84ZM166 354h22v14h-26ZM204 352h20v16h-24Z', 2.5, 0.8) + line('M270 372V132M262 132H292M262 160h8M262 188h8M262 216h8M262 244h8M262 272h8M262 300h8M262 328h8', 2, 0.7)
+    + line('M20 14H92M20 26H74M210 14H282M232 26H282', 2, 0.5),
+  // A desk from above: an open notebook with one page gone, a lamp, a pen and a cup.
+  notebook: rings(80, 96)
+    + `<circle cx="80" cy="96" r="104" fill="${warm}" opacity="0.13"/><path d="M36 74L80 40L124 74L108 116H52Z" fill="${warm}" opacity="0.9"/>` + line('M80 40V6M52 6H108', 4)
+    + line('M26 178L148 162V352L26 372ZM148 162L276 182V376L148 352', 4) + line('M148 170V350', 6, 0.7)
+    + line('M42 200L132 188M42 218L126 207M42 236L134 224M42 254L112 245M42 272L130 260M42 290L98 282', 2.5, 0.75) + line('M50 332q8 -26 16 -4t14 -8q6 -10 12 2t18 -8', 3) + line('M44 348L120 337', 2, 0.6)
+    + line('M160 178L172 190L164 206L178 224L166 246L176 266L164 288L174 312L162 340', 3) + line('M196 196L262 206M190 214L262 224M200 232L262 242M194 250L250 258', 2, 0.35) + line('M204 300h16v16h-16zM204 328h16v16h-16z', 2.5, 0.7) + line('M208 307l4 5l9 -14', 3)
+    + `<circle cx="236" cy="78" r="34" fill="none" stroke="${MINE}" stroke-width="4"/><circle cx="236" cy="78" r="25" fill="${MINE}" opacity="0.25"/>` + line('M268 68Q290 66 286 84Q282 98 264 94', 4) + line('M178 26H292V32H178Z', 2, 0.5)
+    + line('M160 128L254 140L262 136L255 132L161 120Z', 2.5) + line('M12 392H120M180 392H290M6 300V384M292 210V300', 2, 0.5) + line('M14 150q10 -8 20 0t20 0', 2, 0.6),
 };
 
 const violet = FAMILY.murmur;
@@ -98,6 +119,10 @@ export const FIGURES: Record<string, string> = {
     + line('M108 114V88L124 114V88M134 88H150V114H134ZM160 88H178M169 88V114', 4)
     + line('M90 160V134H104V147H90L104 160M128 134H114V160H128M114 147H126M138 160L146 134L154 160M141 151H151M164 134V160Q180 160 180 147Q180 134 164 134M190 134L198 146L206 134M198 146V160', 4)
     + line('M112 118v14M166 118v22M196 164v18M94 164v10', 2, 0.5),
+  // Stairs that go down, a rope, and a lamp on the last step.
+  landing: rings(150, 130) + line('M8 58H70V96H116V134H162V172H208V210H292', 5) + line('M8 58V252M70 96V252M116 134V252M162 172V252M208 210V252', 2, 0.35)
+    + `<path d="M244 152L212 210H288L262 152Z" fill="${warm}" opacity="0.22"/><path d="M238 152h30l-7 -20h-16z" fill="${warm}"/>` + line('M253 132v-10M253 152v52M240 208h26', 3.5)
+    + `<path d="M34 40Q92 40 122 86T206 150" fill="none" stroke="${FAMILY.lintel}" stroke-width="4" stroke-dasharray="9 4"/><path d="M22 56V28Q34 18 46 28V56Z" fill="${FAMILY.lintel}"/>`,
   // Asleep in its box.
   sleeper: rings(150, 150) + line('M66 126H234V222H66ZM66 126L46 98M234 126L254 98M46 98H112M254 98H188', 4) + solid('M112 98h76v62h-76z', 0.95)
     + `<path d="M124 124q8 7 16 0M160 124q8 7 16 0" fill="none" stroke="#03070b" stroke-width="4" stroke-linecap="round"/>` + line('M150 98V78', 3) + `<circle cx="150" cy="72" r="6" fill="${warm}"/>`

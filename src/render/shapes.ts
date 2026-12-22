@@ -157,6 +157,8 @@ export function agentShape(id: AgentId, rank = 1, variant?: VariantId): string {
   return base + GROWN[id](fill, line).slice(0, rank - 1).join('');
 }
 
+/** The look a Spoofer wears: right, except for one thin cut. */
+export const maskShape = (kind: EnemyKind): string => `${enemyShape(kind)}<path d="M-7 13L6 -13" fill="none" stroke="${VOID}" stroke-width="2.6"/>`;
 /** Enemy shapes around 0,0. A hidden Trojan is drawn as traffic. */
 export function enemyShape(kind: EnemyKind): string {
   const fill = `fill="${THREAT}"`;
@@ -171,6 +173,8 @@ export function enemyShape(kind: EnemyKind): string {
     bomb: `<circle cx="0" cy="1" r="9" ${fill}/><path d="M0 -8V-13H5" fill="none" stroke="${THREAT}" stroke-width="2.5"/><path d="M-4 1H4M0 -3V5" fill="none" stroke="${VOID}" stroke-width="2.5"/>`,
     collector: `<path d="M-17 -10L-7 -17H7L17 -10V10L7 17H-7L-17 10Z" ${hollow} stroke-width="3"/><path d="M-9 -3H9L5 7H-5Z" ${fill}/>`,
     rootkit: `<path d="M-11 -8H11M-11 0H11M-11 8H11" ${hollow} stroke-width="3.5"/><path d="M-5 -13V13" ${hollow} stroke-width="3.5"/><circle cx="6" cy="0" r="3.5" ${fill}/>`,
+    spoofer: `<path d="M-12 -9Q0 -14 12 -9V0Q11 9 0 13Q-11 9 -12 0Z" ${fill}/><path d="M-8 -3L-2 -1M8 -5L2 -1" fill="none" stroke="${VOID}" stroke-width="3"/><path d="M3 13L-1 5L2 2" fill="none" stroke="${VOID}" stroke-width="2"/>`,
+    likeness: `<path d="M0 -18L16 -9V9L0 18L-16 9V-9Z" ${hollow} stroke-width="3"/>`,
     traffic: `<circle cx="0" cy="0" r="5.5" fill="${VOID}" stroke="${QUIET}" stroke-width="2"/>`,
   }[kind];
 }

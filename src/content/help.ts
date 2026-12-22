@@ -12,6 +12,8 @@ export const REAL: Record<Exclude<EnemyKind, 'controller'>, string> = {
   bomb: 'A logic bomb is code hidden inside a normal program. It waits for a date or an event, and then does its damage.',
   rootkit: 'A rootkit hides deep in the system, so that normal tools don’t show it. Starting the computer from a clean disk and checking from there can find it.',
   collector: 'This one is made up. But real attackers do gather stolen data in one place before they send it out, and that’s a good moment to catch them.',
+  spoofer: 'Spoofing means pretending to be someone else, for example with a faked sender address in an email. If a message asks for something urgent, check it another way first.',
+  likeness: 'This one is made up. But attackers do study a defence and look for a way around its strongest part. That’s why several different layers protect better than a single one.',
   traffic: 'Almost everything that moves in a network is normal. Much of a defender’s work is telling the two apart.',
 };
 export const HELP_TEXT = {

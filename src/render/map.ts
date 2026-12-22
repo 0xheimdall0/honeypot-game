@@ -10,7 +10,7 @@ const SCAN_MS = 1500;
 const REACH = 150;
 const LIT = 78;
 /** Each region has its own light and its own ground. */
-const LIGHT = { 1: MINE, 2: '#8fc4e6', 3: '#c9dfc4' } as const;
+const LIGHT = { 1: MINE, 2: '#8fc4e6', 3: '#c9dfc4', 4: '#7cc4bb' } as const;
 
 function glow(): Texture {
   const size = 256;
@@ -61,7 +61,7 @@ export function createMapView(app: Application, reducedMotion: MediaQueryList) {
     const cleared = isCleared(save, n.id);
     if (n.kind === 'home') return g.circle(0, 0, 17).fill(VOID).stroke({ width: 2, color: MINE }).circle(0, 0, 6).fill(MINE);
     if (n.kind === 'battle') {
-      const boss = n.id === 'cold9';
+      const boss = n.id === 'cold9' || n.id === 'drain8';
       if (!cleared) {
         const r = boss ? 20 : 13;
         g.poly([0, -r, r, r * 0.7, -r, r * 0.7]).fill(VOID).stroke({ width: 2.5, color: THREAT });
@@ -135,6 +135,12 @@ export function createMapView(app: Application, reducedMotion: MediaQueryList) {
     for (let x = gx - 380; x < gx + 390; x += 38) survey.moveTo(x, -1200).lineTo(x, -1760);
     for (let y = -1200; y > -1760; y -= 76) survey.moveTo(gx - 380, y).lineTo(gx + 380, y);
     survey.stroke({ width: 1, color: LIGHT[3], alpha: 0.2 });
+    // Region 4 runs downhill: lines of a current that all bend back to the way I came.
+    for (let i = -14; i < 26; i++) {
+      const x = 224 + i * 26;
+      survey.moveTo(x + i * 9, -2330).bezierCurveTo(x + i * 9 + 60, -2120, x - 70 + i * 3, -1980, 238 + i * 9, -1680);
+    }
+    survey.stroke({ width: 1, color: LIGHT[4], alpha: 0.24 });
 
     for (const a of seen) {
       for (const b of neighbours(a.id)) {

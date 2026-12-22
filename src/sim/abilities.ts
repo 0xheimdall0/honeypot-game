@@ -1,6 +1,6 @@
 import { ABILITY, BOOST, CHILL, MARK, RANK, SET3, TICKS_PER_SECOND, VARIANT } from '../content/balance';
 import { freeze } from './effects';
-import { free, fullHp, hitEnemy, isActive, mark, removeDead, reveal } from './damage';
+import { free, fullHp, hitEnemy, isActive, isBoss, mark, removeDead, reveal } from './damage';
 import { makeRoom } from './enemies';
 import { routes, distance, graphOf } from './graph';
 import { hasRank, hasSet, loadoutOf, rechargeOf } from './loadout';
@@ -85,7 +85,7 @@ const anchor = (state: BattleState, x: number, y: number, reach: number): boolea
   return true;
 };
 /** Everything on a cable that can be moved about. A boss stands too firm. */
-const loose = (state: BattleState): EnemyState[] => state.enemies.filter((e) => e.kind !== 'traffic' && e.kind !== 'collector');
+const loose = (state: BattleState): EnemyState[] => state.enemies.filter((e) => e.kind !== 'traffic' && !isBoss(e));
 
 type Ability = (state: BattleState, agent: AgentState, x: number, y: number, events: BattleEvent[]) => boolean;
 
@@ -108,7 +108,7 @@ const abilities: Record<AgentId, Ability> = {
       const beside = Math.abs((e.x - agent.x) * dy - (e.y - agent.y) * dx);
       if (along < -ABILITY.lanceHalfWidth || along > ABILITY.lanceLength || beside > ABILITY.lanceHalfWidth) continue;
       reveal(e, events);
-      hitEnemy(state, e, ABILITY.lanceDamage * loadoutOf(state, 'tine').damage, events);
+      hitEnemy(state, e, ABILITY.lanceDamage * loadoutOf(state, 'tine').damage, events, 'tine');
     }
     removeDead(state);
     return true;
@@ -158,7 +158,7 @@ const abilities: Record<AgentId, Ability> = {
     const { cables } = graphOf(state.def.network);
     for (const e of state.enemies) {
       if (e.kind === 'traffic' || (e.mode !== 'move' && e.mode !== 'node') || distance(x, y, e.x, e.y) > ABILITY.turnRadius) continue;
-      e.back = state.tick + secs((ABILITY.turnSeconds + more(state, 'eddy', RANK.turnMore)) * (e.kind === 'collector' ? CHILL.boss : 1));
+      e.back = state.tick + secs((ABILITY.turnSeconds + more(state, 'eddy', RANK.turnMore)) * (isBoss(e) ? CHILL.boss : 1));
       // Away from the real Core, also for those an Echo has turned around.
       if (e.mode !== 'move' || (left.get(e.to) ?? Infinity) > (left.get(e.from) ?? Infinity)) continue;
       [e.from, e.to] = [e.to, e.from];
@@ -200,7 +200,7 @@ const others: Record<VariantId, Ability> = {
     if (distance(agent.x, agent.y, x, y) < 1) return false;
     for (const e of inFront(state, agent, x, y, VARIANT.rake.length, VARIANT.rake.spread)) {
       reveal(e, events);
-      hitEnemy(state, e, lance(state) * VARIANT.rake.damage, events);
+      hitEnemy(state, e, lance(state) * VARIANT.rake.damage, events, 'tine');
     }
     removeDead(state);
     return true;
@@ -209,7 +209,7 @@ const others: Record<VariantId, Ability> = {
     const target = inFront(state, agent, x, y, ABILITY.lanceLength).filter((e) => e.kind !== 'traffic').sort((a, b) => b.hp - a.hp)[0];
     if (!target) return false;
     reveal(target, events);
-    hitEnemy(state, target, lance(state) * VARIANT.spire.damage, events);
+    hitEnemy(state, target, lance(state) * VARIANT.spire.damage, events, 'tine');
     removeDead(state);
     return true;
   },
@@ -230,7 +230,7 @@ const others: Record<VariantId, Ability> = {
       // Back is away from the real Core, also for those an Echo has turned around.
       if ((left.get(e.from) ?? 0) < (left.get(e.to) ?? 0)) [e.from, e.to] = [e.to, e.from];
       e.pos = 0;
-      if (hasRank(state, 'lintel', RANK.ability)) hitEnemy(state, e, RANK.sealHurt * VARIANT.recoil.hurt * loadoutOf(state, 'lintel').damage, events);
+      if (hasRank(state, 'lintel', RANK.ability)) hitEnemy(state, e, RANK.sealHurt * VARIANT.recoil.hurt * loadoutOf(state, 'lintel').damage, events, 'lintel');
     }
     removeDead(state);
     return true;
@@ -307,7 +307,7 @@ const others: Record<VariantId, Ability> = {
       if (e.kind === 'traffic' || distance(x, y, e.x, e.y) > ABILITY.freezeRadius) continue;
       const cold = e.chill && e.chill.until > state.tick ? e.chill.share / CHILL.max : 0;
       if (!hasRank(state, 'rime', RANK.ability)) delete e.chill;
-      hitEnemy(state, e, (VARIANT.shatter.least + (VARIANT.shatter.most - VARIANT.shatter.least) * cold) * loadoutOf(state, 'rime').damage, events);
+      hitEnemy(state, e, (VARIANT.shatter.least + (VARIANT.shatter.most - VARIANT.shatter.least) * cold) * loadoutOf(state, 'rime').damage, events, 'rime');
     }
     removeDead(state);
     return true;
@@ -345,7 +345,7 @@ const others: Record<VariantId, Ability> = {
     if (!e || !entry) return false;
     reveal(e, events);
     Object.assign(e, { mode: 'node', from: entry.id, to: entry.id, pos: 0, x: entry.x, y: entry.y });
-    if (hasRank(state, 'eddy', RANK.ability)) hitEnemy(state, e, VARIANT.backwash.hurt * loadoutOf(state, 'eddy').damage, events);
+    if (hasRank(state, 'eddy', RANK.ability)) hitEnemy(state, e, VARIANT.backwash.hurt * loadoutOf(state, 'eddy').damage, events, 'eddy');
     removeDead(state);
     return true;
   },
@@ -370,7 +370,7 @@ const others: Record<VariantId, Ability> = {
     // Whoever is pulled over counts as the strongest.
     makeRoom(state, agent, { ...e, hp: Infinity });
     Object.assign(e, { mode: 'held', from: agent.node, to: agent.node, pos: 0, x: agent.x, y: agent.y });
-    if (hasRank(state, 'bollard', RANK.ability)) hitEnemy(state, e, VARIANT.capstan.hurt * loadoutOf(state, 'bollard').damage, events);
+    if (hasRank(state, 'bollard', RANK.ability)) hitEnemy(state, e, VARIANT.capstan.hurt * loadoutOf(state, 'bollard').damage, events, 'bollard');
     removeDead(state);
     return true;
   },

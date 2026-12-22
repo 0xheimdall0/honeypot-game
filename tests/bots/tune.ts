@@ -14,7 +14,7 @@ ZONES.forEach((zone, i) => {
     const def = { ...battleFor(save, zone.id), tough };
     return series(def, onNetwork(def, casual), games);
   };
-  let [low, high] = [0.3, 9];
+  let [low, high] = [0.3, 11];
   for (let n = 0; n < 7; n++) {
     const middle = (low + high) / 2;
     if (wins(middle, 15).wins >= goal) low = middle;

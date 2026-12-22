@@ -1,6 +1,6 @@
-import { BATTLE, BOMB, BOTNET_CUT, CHILL, CHIP, ENEMIES, FOIL, POWER, RANK, SET3, SPYWARE, TICKS_PER_SECOND, VARIANT, WORM } from '../content/balance';
+import { BATTLE, BOMB, BOTNET_CUT, CHILL, CHIP, ENEMIES, FOIL, MASKS, POWER, RANK, SET3, SPYWARE, TICKS_PER_SECOND, VARIANT, WORM } from '../content/balance';
 import { agentDamage, near, rangeOf } from './agents';
-import { explode, hitAgent, hitEnemy, isActive, mark, reveal, scaleOf } from './damage';
+import { explode, changeFace, hitAgent, hitEnemy, isActive, isBoss, mark, reveal, scaleOf, unmask } from './damage';
 import { distance, graphOf, isSealed, otherEnd, type Routes } from './graph';
 import { hasChip, hasRank, hasSet, loadoutOf } from './loadout';
 import { random } from './rng';
@@ -12,6 +12,7 @@ export function spawn(state: BattleState, kind: EnemyKind, entry: string): Enemy
     id: state.nextId++, kind, wave: state.wave, hp: ENEMIES[kind].hp * scaleOf(state, state), mode: 'node', from: entry, to: entry, cable: -1, pos: 0,
     x, y, lane: random(state) * 2 - 1, age: 0, revealed: false, markedUntil: 0, spent: false,
   };
+  if (kind === 'spoofer') e.mask = MASKS[Math.floor(random(state) * MASKS.length)]!;
   state.enemies.push(e);
   return e;
 }
@@ -68,7 +69,6 @@ export function makeRoom(state: BattleState, a: AgentState, e: EnemyState): bool
   weakest.age = 0; // it gets its full time again
   return true;
 }
-const isBoss = (e: EnemyState): boolean => e.kind === 'collector';
 
 /** Eddy sends whoever comes by back to where it came from. */
 function sendBack(state: BattleState, a: AgentState, e: EnemyState, came: string, events: BattleEvent[]): boolean {
@@ -79,7 +79,7 @@ function sendBack(state: BattleState, a: AgentState, e: EnemyState, came: string
   if (e.kind === 'worm') e.age = 0; // or it would copy itself on the way
   events.push({ type: 'sent', agent: 'eddy', x: a.x, y: a.y });
   if (hasRank(state, 'eddy', RANK.passive)) mark(state, e, state.tick + RANK.sentMark * TICKS_PER_SECOND);
-  if (hasChip(state, 'eddy', 'b')) hitEnemy(state, e, CHIP.riptide.hurt * (1 + BATTLE.overclockDamage * a.overclock) * loadoutOf(state, 'eddy').damage, events);
+  if (hasChip(state, 'eddy', 'b')) hitEnemy(state, e, CHIP.riptide.hurt * (1 + BATTLE.overclockDamage * a.overclock) * loadoutOf(state, 'eddy').damage, events, 'eddy');
   return true;
 }
 /** Foil near an agent takes the lock that was meant for it. */
@@ -110,6 +110,7 @@ function arrive(state: BattleState, e: EnemyState, events: BattleEvent[]): void 
   const a = state.agents.find((a) => a.node === e.from && a.offlineWhy === null);
   if (!a || e.kind === 'traffic') return;
   reveal(e, events);
+  unmask(e, events);
   if (sendBack(state, a, e, came, events)) return;
   if (isActive(a)) {
     if (hasSet(state, a.id, 'zeroTrust')) mark(state, e, state.tick + SET3.zeroTrust.seconds * TICKS_PER_SECOND);
@@ -127,7 +128,7 @@ function arrive(state: BattleState, e: EnemyState, events: BattleEvent[]): void 
     e.mode = 'held';
   } else {
     hitAgent(state, a, damageOf(state, e), events);
-    if (a.id === 'lintel' && isActive(a) && hasChip(state, 'lintel', 'b')) hitEnemy(state, e, agentDamage(state, a) * CHIP.threshold.hurt, events);
+    if (a.id === 'lintel' && isActive(a) && hasChip(state, 'lintel', 'b')) hitEnemy(state, e, agentDamage(state, a) * CHIP.threshold.hurt, events, 'lintel');
   }
 }
 const heldBy = (state: BattleState, a: AgentState): number => state.enemies.filter((e) => e.mode === 'held' && e.from === a.node && e.hp > 0).length;
@@ -164,6 +165,7 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
       continue;
     }
 
+    if (e.kind === 'likeness') changeFace(state, e);
     if (e.mode === 'attached') {
       const agent = state.agents.find((a) => a.lockedBy === e.id);
       if (agent && (e.frozen ?? 0) <= state.tick && e.age % TICKS_PER_SECOND === 0) hitAgent(state, agent, damageOf(state, e), events);
@@ -191,7 +193,7 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
       e.mode = 'move';
     }
     const seal = state.seals.length ? state.seals.find((s) => s.cable === e.cable && s.until > state.tick) : undefined;
-    if (seal?.hurt && state.tick % TICKS_PER_SECOND === 0) hitEnemy(state, e, seal.hurt, events);
+    if (seal?.hurt && state.tick % TICKS_PER_SECOND === 0) hitEnemy(state, e, seal.hurt, events, 'lintel');
     if (e.hp <= 0 || isSealed(state, e.cable)) continue;
 
     const { length } = graph.cables[e.cable]!;

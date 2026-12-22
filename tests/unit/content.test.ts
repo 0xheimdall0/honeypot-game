@@ -48,10 +48,11 @@ it('someone new is met alone, before anyone else joins in', () => {
   const met = new Set<EnemyKind>();
   for (const zone of ZONES.slice(1)) {
     const fresh = enemiesOf(zone).filter((k) => !met.has(k) && !enemiesOf(ZONES[0]!).includes(k) && k !== 'traffic');
-    if (fresh[0] === 'rootkit') expect(new Set(zone.waves[0]!.map((g) => g.kind))).toEqual(new Set(['rootkit']));
+    const [first] = fresh;
+    if (first === 'rootkit' || first === 'spoofer') expect(new Set(zone.waves[0]!.map((g) => g.kind))).toEqual(new Set([first]));
     for (const k of fresh) met.add(k);
   }
-  expect(met.has('rootkit')).toBe(true);
+  expect(met.has('rootkit') && met.has('spoofer')).toBe(true);
 });
 it('a place remembers what was decided elsewhere, and has a line for whoever never went there', () => {
   for (const [id, { recalls, line }] of Object.entries(PLACES)) {

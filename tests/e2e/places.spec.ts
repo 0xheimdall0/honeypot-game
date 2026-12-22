@@ -2,14 +2,15 @@ import { expect, test, type Page } from '@playwright/test';
 import { CIRCUITS, IMAGES, SIGNALS } from '../../src/content/puzzles';
 import { afterOf, nameOf } from '../../src/content/story';
 import { startCircuit, startImage, swap } from '../../src/economy/puzzles';
-import { MAP } from '../../src/content/map';
+import { LEADS, MAP } from '../../src/content/map';
 import { newGame } from '../../src/economy/agents';
 import { save, shot, spot, still, withSave } from './helpers';
 
-/** Everything is open up to region 2, and these places are the only ones left. */
+const SECRETS = MAP.filter((n) => n.hidden).map((n) => n.id);
+/** Everything is open, and these places are the only ones left. */
 const only = (...open: string[]) => {
-  const cleared = MAP.map((n) => n.id).filter((id) => !open.includes(id) && !['six', 'chair', 'well', 'cutting'].includes(id));
-  return { map: { cleared, scanned: cleared, uncovered: open.filter((id) => ['chair', 'well', 'six', 'cutting'].includes(id)), choices: {} } };
+  const cleared = MAP.map((n) => n.id).filter((id) => !open.includes(id) && !SECRETS.includes(id));
+  return { map: { cleared, scanned: cleared, uncovered: open.filter((id) => SECRETS.includes(id)), choices: {} } };
 };
 const enter = async (page: Page, id: string, patch = {}) => {
   await withSave(page, { ...only(id), ...patch });
@@ -114,12 +115,13 @@ test('a signal is caught by pulling and holding, and Vesper comes along', async 
   expect([s.found.includes('vesper'), s.squad.includes('vesper')]).toEqual([true, true]);
   await shot(page, info, 'signal-done');
 });
-test('the receiver can be visited again, and has more to say', async ({ page }, info) => {
-  const open = only('six');
-  await withSave(page, { map: { ...open.map, uncovered: [] } });
+for (const [from, to] of [['receiver', 'six'], ['pump', 'notebook']] as const) test(`the ${from} can be visited again, and has more to say`, async ({ page }, info) => {
+  // The map opens where the story goes on, so it ends right there.
+  const cleared = ['home', ...LEADS.slice(0, LEADS.indexOf(from === 'pump' ? 'drain4' : 'cold2')), from];
+  await withSave(page, { map: { cleared, scanned: cleared, uncovered: [], choices: {} } });
   await still(page);
   await expect(async () => {
-    const [x, y] = await spot(page, 'receiver');
+    const [x, y] = await spot(page, from);
     if (y < 150 || y > 480) {
       await page.mouse.move(190, 300);
       await page.mouse.down();
@@ -130,18 +132,18 @@ test('the receiver can be visited again, and has more to say', async ({ page }, 
       throw new Error('not in view yet');
     }
     await page.mouse.click(x, y);
-    await expect(page.getByRole('button', { name: `Look into ${nameOf('receiver')}` })).toBeVisible({ timeout: 500 });
+    await expect(page.getByRole('button', { name: `Look into ${nameOf(from)}` })).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 12000 });
-  await page.getByRole('button', { name: `Look into ${nameOf('receiver')}` }).click();
+  await page.getByRole('button', { name: `Look into ${nameOf(from)}` }).click();
   await hold(page, 61.4);
   await expect(page.getByText('A voice, between the stations.')).toBeVisible({ timeout: 4000 });
-  expect((await save(page)).map.uncovered).toContain('six');
-  await shot(page, info, 'voice');
+  expect((await save(page)).map.uncovered).toContain(to);
+  await shot(page, info, `voice-${from}`);
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('button', { name: `Look into ${nameOf('six')}` })).toBeVisible();
+  await expect(page.getByRole('button', { name: `Look into ${nameOf(to)}` })).toBeVisible();
 });
 test('a decision is kept, and says what came of it', async ({ page }, info) => {
-  for (const id of ['stray', 'six', 'sleeper', 'frost', 'station']) {
+  for (const id of ['stray', 'six', 'sleeper', 'frost', 'station', 'landing', 'pump']) {
     await enter(page, id);
     await fits(page);
     await shot(page, info, `figure-${id}`);

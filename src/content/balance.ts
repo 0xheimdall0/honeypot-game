@@ -38,10 +38,10 @@ export const AGENTS: Record<AgentId, AgentNumbers> = {
   sleet: { cost: 60, hp: 100, damage: 6, every: 0.4, range: 105, recharge: 18 },
   rime: { cost: 60, hp: 110, damage: 8, every: 0.6, range: 105, recharge: 18 },
   moth: { cost: 60, hp: 100, damage: 5, every: 0.5, range: 110, recharge: 18 },
-  foil: { cost: 60, hp: 240, damage: 9, every: 0.6, range: 95, recharge: 20 },
-  eddy: { cost: 60, hp: 200, damage: 8, every: 0.6, range: 90, recharge: 20 },
-  splice: { cost: 60, hp: 120, damage: 7, every: 0.6, range: 100, recharge: 20 },
-  bollard: { cost: 70, hp: 380, damage: 22, every: 0.8, range: 45, recharge: 20 },
+  foil: { cost: 60, hp: 240, damage: 11, every: 0.6, range: 95, recharge: 20 },
+  eddy: { cost: 60, hp: 200, damage: 11, every: 0.6, range: 90, recharge: 20 },
+  splice: { cost: 60, hp: 130, damage: 9, every: 0.6, range: 100, recharge: 20 },
+  bollard: { cost: 70, hp: 460, damage: 38, every: 0.8, range: 50, recharge: 20 },
 };
 
 /** One value per overclock level, 0 to 3. */
@@ -116,9 +116,15 @@ export const ENEMIES: Record<EnemyKind, EnemyNumbers> = {
   bomb: { hp: 90, speed: 22, damage: 5, core: 4, reward: 10 },
   rootkit: { hp: 95, speed: 23, damage: 14, core: 3, reward: 12 },
   collector: { hp: 1500, speed: 9, damage: 30, core: 20, reward: 60 },
+  spoofer: { hp: 135, speed: 25, damage: 15, core: 4, reward: 12 },
+  likeness: { hp: 1900, speed: 9, damage: 26, core: 20, reward: 60 },
   traffic: { hp: 1, speed: 25, damage: 0, core: 0, reward: 0 },
 };
 export const WORM = { copyAfter: 8, copyHp: 0.7 };
+/** Whom a Spoofer can look like. */
+export const MASKS: readonly EnemyKind[] = ['worm', 'spyware', 'ransomware', 'controller', 'bomb'];
+/** Seconds: how long the second boss wears a look, and how long it has none before the next. */
+export const LIKENESS = { wears: 8, bare: 3 };
 export const BOTNET_CUT = 0.5;
 export const SPYWARE = { perSecond: 3 };
 /** Seconds until it explodes by itself, and its damage to my agents and to other enemies around it. */

@@ -110,6 +110,11 @@ test('looks right in every region', async ({ page }, info) => {
   await expect(page.locator(home)).toContainText('The small program sits at the door');
   await still(page);
   await shot(page, info, 'map-region3-found');
+  const four = ['home', ...LEADS.slice(0, LEADS.indexOf('drain8')), 'stray', 'sleeper'];
+  await withSave(page, { map: { cleared: four, scanned: four, uncovered: ['well', 'cutting', 'notebook'], choices: { stray: 'free', sleeper: 'wake' } } });
+  await still(page);
+  await expect(page.locator(home)).toContainText('Undertow');
+  await shot(page, info, 'map-region4');
 });
 test('a place chosen with the keyboard during a scan does not lock the page', async ({ page }) => {
   await withSave(page, START);

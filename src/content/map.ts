@@ -1,7 +1,7 @@
 import type { AgentId } from '../sim/types';
 
 export type NodeKind = 'home' | 'battle' | 'image' | 'signal' | 'circuit' | 'choice';
-export type RegionId = 1 | 2 | 3;
+export type RegionId = 1 | 2 | 3 | 4;
 /** How a hidden place is found: its strange echo is touched, its neighbour is scanned twice, or another frequency is tuned in. */
 export type Secret = 'echo' | 'rescan' | 'tune';
 export interface MapNode {
@@ -25,6 +25,7 @@ const battle = (id: string, region: RegionId, x: number, y: number, ...links: st
 const FIRST = { cycles: 500, scrap: 15 };
 const SECOND = { cycles: 1800, scrap: 45 };
 const THIRD = { cycles: 3000, scrap: 60 };
+const FOURTH = { cycles: 4300, scrap: 75 };
 const SECRET = { cycles: 1200, scrap: 60 };
 
 /** Links are written once, from the place nearer to my server. North is negative y. */
@@ -73,7 +74,21 @@ export const MAP: readonly MapNode[] = [
   { id: 'cutting', region: 3, x: 2, y: -1370, kind: 'image', links: [], hidden: 'echo', reward: { cycles: 4000, scrap: 90 } },
   { id: 'frost', region: 3, x: 54, y: -1540, kind: 'choice', links: ['glass7'], agent: 'rime', options: ['knock', 'wait'], reward: THIRD },
   battle('glass7', 3, 150, -1590, 'glass8'),
-  battle('glass8', 3, 254, -1630),
+  battle('glass8', 3, 254, -1630, 'drain1'),
+
+  battle('drain1', 4, 212, -1744, 'coats'),
+  { id: 'coats', region: 4, x: 108, y: -1726, kind: 'image', links: ['drain2'], agent: 'foil', reward: FOURTH },
+  battle('drain2', 4, 124, -1832, 'drain3'),
+  battle('drain3', 4, 228, -1872, 'pump'),
+  { id: 'pump', region: 4, x: 328, y: -1828, kind: 'signal', links: ['drain4', 'notebook'], agent: 'eddy', reward: FOURTH },
+  { id: 'notebook', region: 4, x: 422, y: -1768, kind: 'image', links: [], hidden: 'tune', reward: { cycles: 5600, scrap: 120 } },
+  battle('drain4', 4, 368, -1926, 'junction'),
+  { id: 'junction', region: 4, x: 272, y: -1974, kind: 'circuit', links: ['drain5'], agent: 'splice', reward: FOURTH },
+  battle('drain5', 4, 170, -2006, 'drain6'),
+  battle('drain6', 4, 72, -1964, 'landing'),
+  { id: 'landing', region: 4, x: 44, y: -2070, kind: 'choice', links: ['drain7'], agent: 'bollard', options: ['promise', 'unsure'], reward: FOURTH },
+  battle('drain7', 4, 144, -2120, 'drain8'),
+  battle('drain8', 4, 250, -2164),
 ];
 
 /** The way through the story. Everything else is optional. */
@@ -81,6 +96,7 @@ export const LEADS: readonly string[] = [
   'relay1', 'relay2', 'lamp', 'relay3', 'cage', 'relay4', 'masks', 'relay5', 'relay6', 'relay7',
   'cold1', 'cold2', 'cold3', 'cold4', 'cold5', 'cold6', 'cold7', 'cold8', 'cold9',
   'glass1', 'station', 'glass2', 'glass3', 'boiler', 'glass4', 'pane', 'glass5', 'glass6', 'frost', 'glass7', 'glass8',
+  'drain1', 'coats', 'drain2', 'drain3', 'pump', 'drain4', 'junction', 'drain5', 'drain6', 'landing', 'drain7', 'drain8',
 ];
 /** Clearing one of these opens another place in the squad. */
 export const SLOT_NODES: readonly string[] = ['relay7', 'cold5', 'glass4'];

@@ -94,3 +94,30 @@ test('the last battle of the region, with everything on the field', async ({ pag
   expect(await page.evaluate(() => window.honeypot.state.enemies.some((e) => e.kind === 'collector'))).toBe(true);
   await shot(page, info, 'boss');
 });
+test('enemies in masks, and a boss that wears one of my agents', async ({ page }, info) => {
+  const cleared = LEADS.slice(0, LEADS.indexOf('drain8'));
+  await withSave(page, { found: [...AGENT_IDS], squad: ['tine', 'lintel', 'hasp', 'sleet', 'foil', 'vesper'], seen: AGENT_IDS.map((a) => `practice.${a}`), map: { cleared, scanned: cleared, uncovered: [], choices: {} } });
+  await page.evaluate(() => window.honeypot.menu.fight('drain8'));
+  await page.waitForFunction(() => window.honeypot.state?.def.agents.length === 6);
+  await page.evaluate(() => {
+    const { state: s, loop } = window.honeypot;
+    s.bandwidth = 900;
+    s.wave = 6;
+    s.waveStart = s.tick;
+    s.spawned = s.def.waves[6]!.map(() => 0);
+    for (const [agent, node] of [['tine', 'f'], ['lintel', 'j'], ['hasp', 'g'], ['sleet', 'c'], ['foil', 'e']] as const) loop.queue({ type: 'deploy', agent, node });
+    for (let i = 0; i < 400 && !s.enemies.some((e) => e.face); i++) loop.advance(100);
+  });
+  const now = await page.evaluate(() => window.honeypot.state.enemies.map((e) => [e.kind, e.face ?? null]));
+  expect(now.find(([kind]) => kind === 'likeness')?.[1]).not.toBeNull();
+  await page.waitForTimeout(200);
+  await shot(page, info, 'boss-2');
+  await page.evaluate(() => {
+    const { state: s, loop } = window.honeypot;
+    s.agents = s.agents.filter((a) => a.id === 'tine');
+    s.agents[0]!.nextShot = 1e9;
+    for (let i = 0; i < 90; i++) loop.advance(100);
+  });
+  await page.waitForTimeout(200);
+  await shot(page, info, 'masks');
+});

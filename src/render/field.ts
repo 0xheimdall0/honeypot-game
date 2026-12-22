@@ -2,12 +2,12 @@ import { Application, Container, Graphics, GraphicsContext, Sprite, Texture } fr
 import { ABILITY, BATTLE, BOMB, CHILL, CHIP, ENEMIES, TICKS_PER_SECOND, VARIANT, WORM } from '../content/balance';
 import { agentAt, cableAt, echoNodeAt, friendAt } from '../sim/abilities';
 import { rangeOf } from '../sim/agents';
-import { fullHp, isHidden } from '../sim/damage';
+import { fullHp, isBoss, isHidden } from '../sim/damage';
 import { distance, graphOf } from '../sim/graph';
 import { hasChip, loadoutOf } from '../sim/loadout';
 import type { AgentId, BattleEvent, BattleState, EnemyKind, EnemyState, VariantId } from '../sim/types';
 import { advanceSweep } from './sweep';
-import { agentShape, enemyShape, FAMILY, MINE, svg, THREAT, VOID } from './shapes';
+import { agentShape, enemyShape, FAMILY, maskShape, MINE, svg, THREAT, VOID } from './shapes';
 
 const TURN = Math.PI * 2;
 const TOP = -Math.PI / 2;
@@ -26,7 +26,7 @@ interface Effect {
 }
 interface Token {
   view: Graphics;
-  kind: EnemyKind;
+  look: string;
   fromX: number;
   fromY: number;
   x: number;
@@ -67,10 +67,16 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
   await app.init({ resizeTo: host, background: VOID, antialias: true, autoDensity: true, resolution: Math.min(window.devicePixelRatio, 3) });
   host.append(app.canvas);
 
-  const contexts = new Map<EnemyKind, GraphicsContext>();
-  const contextOf = (kind: EnemyKind): GraphicsContext => {
-    if (!contexts.has(kind)) contexts.set(kind, new GraphicsContext().svg(svg(enemyShape(kind))));
-    return contexts.get(kind)!;
+  const contexts = new Map<string, GraphicsContext>();
+  /** An enemy as it looks right now: in someone else's mask, or with the face of one of my agents. */
+  const lookOf = (e: EnemyState): string => (isHidden(e) ? 'traffic' : `${e.mask ?? e.kind}${e.mask ? ' mask' : e.face ? ` ${e.face}` : ''}`);
+  const contextOf = (look: string): GraphicsContext => {
+    if (!contexts.has(look)) {
+      const [kind, more] = look.split(' ') as [EnemyKind, string?];
+      const face = more && more !== 'mask' ? `<g transform="scale(.62)">${agentShape(more as AgentId).replaceAll(FAMILY[more as AgentId], THREAT)}</g>` : '';
+      contexts.set(look, new GraphicsContext().svg(svg(more === 'mask' ? maskShape(kind) : enemyShape(kind) + face)));
+    }
+    return contexts.get(look)!;
   };
 
   const world = new Container();
@@ -189,16 +195,17 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       alive.add(e.id);
       // A hidden Rootkit isn't drawn at all. Only its cable trembles.
       const unseen = e.kind === 'rootkit' && isHidden(e);
-      const kind = isHidden(e) ? 'traffic' : e.kind;
+      const kind = isHidden(e) ? 'traffic' : e.mask ?? e.kind;
+      const look = lookOf(e);
       let t = tokens.get(e.id);
       if (!t) {
         const view = spare.pop() ?? new Graphics();
-        view.context = contextOf(kind);
-        view.scale.set(kind === 'collector' ? 1.5 : 1);
+        view.context = contextOf(look);
+        view.scale.set(isBoss(e) ? 1.5 : 1);
         view.visible = true;
         enemyLayer.addChild(view);
         const [x, y] = placeOf(e, false);
-        t = { view, kind, fromX: x, fromY: y, x, y, wasX: e.x, wasY: e.y };
+        t = { view, look, fromX: x, fromY: y, x, y, wasX: e.x, wasY: e.y };
         tokens.set(e.id, t);
       } else if (ticked) {
         t.fromX = t.view.x;
@@ -207,9 +214,9 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
         t.wasX = e.x;
         t.wasY = e.y;
       }
-      if (t.kind !== kind) {
-        t.kind = kind;
-        t.view.context = contextOf(kind);
+      if (t.look !== look) {
+        t.look = look;
+        t.view.context = contextOf(look);
       }
       t.view.position.set(t.fromX + (t.x - t.fromX) * blend, t.fromY + (t.y - t.fromY) * blend);
       const p = nodes.get(e.from)!;
@@ -231,13 +238,13 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       const { x, y } = t.view;
       const full = ENEMIES[e.kind].hp * (1 + BATTLE.hpPerWave * e.wave) * (s.def.tough ?? 1);
       if (kind !== 'traffic' && kind !== 'drone' && e.hp < full) {
-        const top = e.mode === 'attached' ? y - 40 : kind === 'collector' ? y - 34 : y - 18;
+        const top = e.mode === 'attached' ? y - 40 : isBoss(e) ? y - 34 : y - 18;
         bars.push([x - 10, top, (20 * e.hp) / full]);
       }
       if (e.markedUntil > s.tick) marks.push([x, y]);
       drawTouch(s, e, x, y);
       // A closing ring warns that a worm is about to copy itself.
-      if (kind === 'bomb') copies.push([x, y, Math.min(e.age / (BOMB.counter * TICKS_PER_SECOND), 0.99)]);
+      if (e.kind === 'bomb') copies.push([x, y, Math.min(e.age / (BOMB.counter * TICKS_PER_SECOND), 0.99)]);
       // What it carries: Bandwidth, or what it has taken in.
       for (let i = 0; i < Math.min(5, Math.floor((e.loot ?? 0) / 6)); i++) over.rect(x - 11 + i * 5, y + 12, 3, 3).fill(MINE);
       for (let i = 0; i < Math.min(24, e.pieces ?? 0); i++) {
@@ -245,7 +252,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
         over.circle(x + Math.cos(a) * (27 + (i % 3) * 5), y + Math.sin(a) * (27 + (i % 3) * 5), 2.2).fill(THREAT);
       }
       const copying = (e.age / TICKS_PER_SECOND - WORM.copyAfter + 3) / 3;
-      if (kind === 'worm' && e.mode !== 'held' && copying > 0) copies.push([x, y, Math.min(copying, 0.99)]);
+      if (e.kind === 'worm' && e.mode !== 'held' && copying > 0) copies.push([x, y, Math.min(copying, 0.99)]);
     }
     if (bars.length) {
       for (const [x, y] of bars) over.rect(x, y, 20, 2.5);
@@ -453,7 +460,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       const reach = variant === 'needle' || variant === 'backwash' || variant === 'capstan' ? VARIANT[variant].reach : ABILITY.swarmReach;
       over.circle(p.x, p.y, reach).stroke({ width: 1, color, alpha: 0.5 });
       // Only those the player can tell apart. Anything else would give away a Trojan.
-      const e = s.enemies.filter((e) => !isHidden(e) && !(firm && e.kind === 'collector')).sort((a, b) => distance(a.x, a.y, p.x, p.y) - distance(b.x, b.y, p.x, p.y))[0];
+      const e = s.enemies.filter((e) => !isHidden(e) && !(firm && isBoss(e))).sort((a, b) => distance(a.x, a.y, p.x, p.y) - distance(b.x, b.y, p.x, p.y))[0];
       if (e && distance(e.x, e.y, p.x, p.y) <= reach) over.circle(e.x, e.y, 15).stroke({ width: 2.5, color });
     } else if (variant === 'rake') {
       const d = distance(agent.x, agent.y, p.x, p.y) || 1;
@@ -533,6 +540,8 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
           const foil = agent('foil');
           add(0.5, (g, left) => g.moveTo(foil.x, foil.y).lineTo(e.x, e.y).stroke({ width: 5 * left, color: FAMILY.foil, alpha: left }));
           ring(foil.x, foil.y, 50, 26, FAMILY.foil, 0.5, 4);
+        } else if (e.type === 'parried') {
+          add(0.2, (g, left) => g.circle(e.x, e.y, 31).stroke({ width: 3, color: THREAT, alpha: left }));
         } else if (e.type === 'sent') {
           // A turn and a half, inwards.
           add(0.35, (g, left) => {
