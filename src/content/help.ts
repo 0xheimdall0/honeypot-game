@@ -29,7 +29,7 @@ export interface Topic {
   from?: keyof Systems;
 }
 export const TOPICS: readonly Topic[] = [
-  { title: 'A battle', text: 'Enemies follow the cables to your Core. Drag an agent from below to a socket. Agents cost Bandwidth, which comes in over time and for every enemy destroyed. The battle is lost when the Core has nothing left.' },
+  { title: 'A battle', text: 'Enemies follow the cables to your Core. Drag an agent from below to a socket. Hold its button first to see what it’s good for. Agents cost Bandwidth, which comes in over time and for every enemy destroyed. The battle is lost when the Core has nothing left.' },
   { title: 'Abilities', text: 'Once an agent is on the field, drag its button to aim its ability. Time slows down while you aim. Let go to use it, or drag back down to cancel.' },
   { title: 'Overclock and move', text: 'Tap an agent on the field to overclock it for this battle. Drag it to a free socket to move it. It’s offline for a moment after a move.' },
   { title: 'The map', text: 'Scan from a place you have cleared to see what lies around it. Some places stay hidden. An odd echo is worth a tap, and some places are worth a second scan.' },

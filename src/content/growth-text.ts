@@ -113,7 +113,7 @@ export const MENU = {
   giveUp: 'End this battle',
   giveUpTitle: 'End this battle?',
   giveUpText: 'It counts as a loss. You keep half of the fragments earned so far.',
-  leave: 'Leave. You can resume from the start of this wave.',
+  leave: 'Leave',
   fight: (zone: string) => `Fight at ${zone}`,
   recommended: (n: number) => `Recommended power ${n}. Yours is `,
   canDrop: 'One module per win',

@@ -104,7 +104,7 @@ export const ZONES: readonly Zone[] = [
     drops: { cycles: 2650, scrap: 50, fragments: { hunter: 3, firewall: 3, crypto: 3 }, sets: ['handshake', 'coldStart', 'fork'], odds: [42, 37, 17, 4] },
   },
   {
-    id: 'relay7', power: 192, tough: 1.5, challenge: 'noneDown', network: NETWORKS.bounceLoop,
+    id: 'relay7', power: 192, tough: 1.4, challenge: 'noneDown', network: NETWORKS.bounceLoop,
     waves: [
       [w(5, 'worm', 5, 1.8, 'west'), w(6, 'worm', 5, 1.8, 'east')],
       [w(0, 'trojan', 3, 3, 'west'), w(0, 'traffic', 5, 2, 'west'), w(3, 'drone', 14, 0.45, 'east')],
@@ -131,7 +131,7 @@ export const ZONES: readonly Zone[] = [
     drops: { cycles: 2850, scrap: 54, fragments: { firewall: 6 }, sets: ['coldStart', 'packetLoss'], odds: [40, 37, 18, 5] },
   },
   {
-    id: 'cold2', power: 217, tough: 2.5, challenge: 'noLocks', network: NETWORKS.loadingDock,
+    id: 'cold2', power: 217, tough: 2.25, challenge: 'noLocks', network: NETWORKS.loadingDock,
     waves: [
       [w(5, 'drone', 14, 0.45, 'in'), w(7, 'spyware', 2, 3, 'in')],
       [w(0, 'ransomware', 2, 4, 'in'), w(3, 'worm', 5, 1.6, 'in')],

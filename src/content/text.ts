@@ -44,7 +44,7 @@ export const UI_TEXT = {
   nextMany: 'Next: every kind',
   lastWave: 'Last wave',
   slowed: 'Time slowed',
-  paused: 'Paused. You can still give orders. Hold a button below to see what an agent does.',
+  paused: 'Paused. You can still give orders. If you leave, this wave starts over.',
   bandwidth: 'Bandwidth',
   pause: 'Pause',
   resume: 'Resume',

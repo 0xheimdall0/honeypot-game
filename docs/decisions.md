@@ -57,3 +57,15 @@
 - Chip numbers changed after measuring. **Lantern** marked everything for 15% and stopped shooting, which was much worse than no chip: it now marks for 50% and shoots for half. **Guardian** gained little from faster shields: they are now also twice as big, and it slows half as much instead of not at all.
 - High levels cost more than planned, so the story lasts long enough. Cycles per win were raised in the early zones, so nobody waits there.
 - The story estimate (8.1 hours, 95 battles) comes from an automatic player on a sketch of 40 zones. It assumes 4.7 minutes per battle with everything around it, which nobody has measured yet.
+
+## Map, squad and places, added while building M3
+
+- Two agents (Tine and Lintel) from the start. Vesper, Hasp and Murmur are found on the map, each just before the battle that needs it. The squad has 3 places, a 4th after Relay 7, a 5th after Deep Freeze.
+- A practice with each agent, the briefing, the card behind a held button, and Help all use the same words about who does what.
+- The game suggests a squad for each battle. It is a good one, not the only one: with a few extra levels, every battle can be won without any one agent, except the one the map has just given.
+- Every kind of enemy arrives alone first. **Spyware** takes 3 Bandwidth a second and gives all of it back when destroyed. A **logic bomb** explodes when destroyed or after 14 seconds, and hurts everyone near, also other enemies. **The Collector**, the boss of region 2, heals from everything destroyed near it.
+- The first battle has 5 short waves instead of 8, because only two agents play it.
+- Squad power is the average of the squad, not of all agents.
+- Places without a battle save the moment they are solved, before their last page is shown. The receiver can be visited again.
+- Help opens over a paused battle. Practice is offered only from the map, so a battle is never left for it.
+- Measured with automatic players: 28 battles through both regions, about 2 losses, never more than 2 extra wins in a row. The estimate for the whole story stays at 8.1 hours.
