@@ -15,7 +15,17 @@
       "iconURL": "https://raw.githubusercontent.com/0xheimdall0/honeypot-game/main/assets/icon-1024.png",
       "tintColor": "#D3E9F7",
       "category": "games",
-      "versions": []
+      "versions": [
+        {
+          "version": "0.0.1",
+          "buildVersion": "1",
+          "date": "2026-12-22",
+          "localizedDescription": "Honeypot 0.0.1 (build 1).",
+          "downloadURL": "https://github.com/0xheimdall0/honeypot-game/releases/download/v0.0.1/Honeypot.ipa",
+          "size": 706609,
+          "minOSVersion": "16.0"
+        }
+      ]
     }
   ]
 }
