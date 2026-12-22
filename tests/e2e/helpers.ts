@@ -61,8 +61,9 @@ export const save = async (page: Page): Promise<Save> => {
 /** One win behind, so growing is open. */
 export const WON: Partial<Save> = { map: { cleared: ['home', 'relay1'], scanned: ['home'], uncovered: [], choices: {} }, zones: { relay1: { wins: 1, stars: [true, false, false], dry: 1 } } };
 export const module = (id: number, slot: 0 | 1 | 2, more: Partial<Module> = {}): Module => ({ id, set: 'fork', slot, rarity: 1, main: (['damage', 'hp', 'range'] as const)[slot], plus: 0, extras: [{ stat: 'refund', value: 5 }], spent: 0, locked: false, ...more });
-/** The whole map open, with a squad of five. */
-export const FAR: Partial<Save> = { squad: ['lintel', 'tine', 'murmur', 'hasp', 'vesper'], map: { cleared: LEADS.slice(0, -1), scanned: LEADS.slice(0, -1), uncovered: [], choices: {} }, zones: Object.fromEntries(ZONES.slice(0, -1).map((z) => [z.id, { wins: 1, stars: [true, true, true], dry: 1 }])) };
+/** The map open up to the last battle of region 2, with a squad of five. */
+const SO_FAR = LEADS.slice(0, LEADS.indexOf('cold9'));
+export const FAR: Partial<Save> = { squad: ['lintel', 'tine', 'murmur', 'hasp', 'vesper'], map: { cleared: SO_FAR, scanned: SO_FAR, uncovered: [], choices: {} }, zones: Object.fromEntries(ZONES.filter((z) => SO_FAR.includes(z.id)).map((z) => [z.id, { wins: 1, stars: [true, true, true], dry: 1 }])) };
 export async function startBattle(page: Page, squad: AgentId[] = ['lintel', 'tine', 'murmur', 'hasp', 'vesper']): Promise<void> {
   await openApp(page);
   // Most tests want everyone on the field, which the map allows only later.

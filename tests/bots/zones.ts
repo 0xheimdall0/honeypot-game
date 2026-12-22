@@ -7,7 +7,7 @@ import { squadAt } from './squads';
 const [share, shares] = (process.env['SHARE'] ?? '0/1').split('/').map(Number) as [number, number];
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 let index = 0;
-for (const zone of ZONES) {
+for (const zone of ZONES.slice(Number(process.env['FROM'] ?? 0))) {
   for (const part of [0.75, 0.9, 1, 1.15]) {
     if (index++ % shares !== share) continue;
     const save = squadAt(zone.id, zone.power * part);

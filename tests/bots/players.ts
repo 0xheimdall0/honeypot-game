@@ -3,7 +3,8 @@ import { createBattle, step } from '../../src/sim/battle';
 import { fullHp, isHidden } from '../../src/sim/damage';
 import { distance } from '../../src/sim/graph';
 import { whyNot } from '../../src/sim/orders';
-import type { AgentId, BattleDef, BattleState, EnemyState, Order } from '../../src/sim/types';
+import { FAMILY_OF } from '../../src/economy/agents';
+import type { AgentId, BattleDef, BattleState, EnemyState, NetworkDef, Order } from '../../src/sim/types';
 
 export type Player = (state: BattleState) => Order[];
 export type Layout = [AgentId, string][];
@@ -39,6 +40,21 @@ export const LAYOUTS_ON: Record<string, Record<string, Layout>> = {
     front: [['tine', 'n'], ['vesper', 'a'], ['lintel', 'c'], ['murmur', 'b'], ['hasp', 'd']],
     back: [['tine', 'e'], ['vesper', 'n'], ['lintel', 'f'], ['murmur', 'd'], ['hasp', 'c']],
   },
+  frontRoom: {
+    base: [['tine', 'd'], ['vesper', 'e'], ['lintel', 'g'], ['murmur', 'c'], ['hasp', 'f']],
+    front: [['tine', 'b'], ['vesper', 'a'], ['lintel', 'd'], ['murmur', 'e'], ['hasp', 'g']],
+    back: [['tine', 'g'], ['murmur', 'd'], ['lintel', 'e'], ['vesper', 'f'], ['hasp', 'h']],
+  },
+  longTable: {
+    base: [['tine', 'd'], ['vesper', 'e'], ['lintel', 'i'], ['murmur', 'f'], ['hasp', 'j']],
+    front: [['tine', 'b'], ['vesper', 'c'], ['lintel', 'd'], ['murmur', 'a'], ['hasp', 'e']],
+    back: [['tine', 'i'], ['vesper', 'e'], ['lintel', 'j'], ['murmur', 'h'], ['hasp', 'd']],
+  },
+  winterGarden: {
+    base: [['tine', 'g'], ['vesper', 'e'], ['lintel', 'j'], ['murmur', 'f'], ['hasp', 'i']],
+    front: [['tine', 'e'], ['vesper', 'a'], ['lintel', 'g'], ['murmur', 'f'], ['hasp', 'j']],
+    back: [['tine', 'i'], ['vesper', 'g'], ['lintel', 'j'], ['murmur', 'h'], ['hasp', 'e']],
+  },
   undertow: {
     base: [['tine', 'd'], ['vesper', 'e'], ['lintel', 'h'], ['murmur', 'f'], ['hasp', 'g']],
     front: [['tine', 'd'], ['vesper', 'b'], ['lintel', 'e'], ['murmur', 'a'], ['hasp', 'h']],
@@ -60,8 +76,24 @@ export const LAYOUTS_ON: Record<string, Record<string, Layout>> = {
     back: [['tine', 'g'], ['vesper', 'd'], ['lintel', 'e'], ['murmur', 'f'], ['hasp', 'b']],
   },
 };
-/** The same bot on every layout of a battle's network, with only the agents that came along. */
-export const onNetwork = (def: BattleDef, make: (layout: Layout) => Player): (() => Player) => acrossLayouts(make, (a) => def.agents.includes(a), LAYOUTS_ON[def.network.id]);
+/** Those five, and for everyone who came later the place of their family: the same one when it is free, else the nearest to it. */
+export function layoutsFor(network: NetworkDef, squad: readonly AgentId[]): Layout[] {
+  const sockets = network.nodes.filter((n) => n.kind === 'socket');
+  return Object.values(LAYOUTS_ON[network.id]!).map((five) => {
+    const taken = new Set(five.filter(([a]) => squad.includes(a)).map(([, at]) => at));
+    return five.flatMap(([first, at]) => {
+      const here = sockets.find((n) => n.id === at)!;
+      const near = [...sockets].sort((a, b) => distance(a.x, a.y, here.x, here.y) - distance(b.x, b.y, here.x, here.y));
+      return squad.filter((a) => FAMILY_OF[a] === FAMILY_OF[first]).sort((a, b) => Number(b === first) - Number(a === first)).flatMap((a): Layout => {
+        if (a === first) return [[a, at]];
+        const free = near.find((n) => !taken.has(n.id));
+        return free ? (taken.add(free.id), [[a, free.id]]) : [];
+      });
+    });
+  });
+}
+/** The same bot on every layout of a battle's network, with the agents that came along. */
+export const onNetwork = (def: BattleDef, make: (layout: Layout) => Player): (() => Player) => acrossLayouts(make, undefined, Object.fromEntries(layoutsFor(def.network, def.agents).entries()));
 
 /** Plays every layout in turn, with some agents left out. */
 export function acrossLayouts(make: (layout: Layout) => Player, keep: (a: AgentId) => boolean = () => true, layouts: Record<string, Layout> = LAYOUTS): () => Player {
@@ -109,7 +141,15 @@ export const active = (layout: Layout = LAYOUT): Player => {
     // Traffic is worth checking: a Trojan looks the same.
     const unknown = state.enemies.filter(isHidden);
     const crowd = best([...unknown, ...threats], (e) => around(e, 70, state.enemies).length);
-    if (crowd && (unknown.length ? around(crowd, 70, unknown).length >= 2 : around(crowd, 70).length >= 4)) cast('vesper', crowd.x, crowd.y);
+    // A cable that trembles is a Rootkit for certain, so one is enough.
+    const trembling = best(unknown.filter((e) => e.kind === 'rootkit'), (e) => e.y);
+    if (trembling) cast('vesper', trembling.x, trembling.y);
+    else if (crowd && (unknown.length ? around(crowd, 70, unknown).length >= 2 : around(crowd, 70).length >= 4)) cast('vesper', crowd.x, crowd.y);
+    // The four from region 3: three for crowds, and Moth for whoever takes longest.
+    const throng = best(threats, (e) => around(e, 50).reduce((sum, o) => sum + Math.min(o.hp, 120), 0));
+    if (throng && around(throng, 50).length >= 3) for (const a of ['sleet', 'cinder', 'rime'] as const) cast(a, throng.x, throng.y);
+    const tough = best(threats, (e) => e.hp);
+    if (tough && tough.hp >= 120) cast('moth', tough.x, tough.y);
     const close = threats.filter((e) => e.y > 300);
     if (close.length >= 2) {
       const murmur = state.def.network.id === 'oldMailRelay' ? { x: 110, y: 220 } : state.agents.find((a) => a.id === 'murmur');
@@ -149,9 +189,13 @@ export function series(def: BattleDef, player: () => Player, games = 20) {
 export const casual = (layout: Layout = LAYOUT): Player => {
   const attentive = active(layout);
   const place = placement(layout);
+  const five = LAYOUT.map(([a]) => a);
   return (state) => {
     if (state.tick % 184 !== 0) return place(state);
     const orders = attentive(state);
-    return [...orders.filter((o) => o.type !== 'ability'), ...orders.filter((o) => o.type === 'ability').slice(0, 1)];
+    const abilities = orders.filter((o) => o.type === 'ability');
+    // With six agents, the same ones would always come first.
+    const first = state.def.agents.every((a) => five.includes(a)) ? 0 : (state.tick / 184) % Math.max(1, abilities.length);
+    return [...orders.filter((o) => o.type !== 'ability'), ...abilities.slice(first, first + 1)];
   };
 };

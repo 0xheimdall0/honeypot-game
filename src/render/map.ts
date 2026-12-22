@@ -10,7 +10,7 @@ const SCAN_MS = 1500;
 const REACH = 150;
 const LIT = 78;
 /** Each region has its own light and its own ground. */
-const LIGHT = { 1: MINE, 2: '#8fc4e6' } as const;
+const LIGHT = { 1: MINE, 2: '#8fc4e6', 3: '#c9dfc4' } as const;
 
 function glow(): Texture {
   const size = 256;
@@ -121,7 +121,7 @@ export function createMapView(app: Application, reducedMotion: MediaQueryList) {
       known.circle(n.x, n.y, LIT);
     }
     known.fill(MINE);
-    // Region 1 is measured from my server. Region 2 is shelves, one above the other.
+    // Region 1 is measured from my server. Region 2 is shelves, one above the other. Region 3 is the first again, behind glass, around nothing.
     for (let r = 30; r < 520; r += 30) survey.circle(0, 0, r);
     survey.stroke({ width: 1, color: MINE, alpha: 0.15 });
     for (let y = -545; y > -1200; y -= 22) {
@@ -129,6 +129,12 @@ export function createMapView(app: Application, reducedMotion: MediaQueryList) {
       for (let x = -20 + (Math.abs(y) % 4) * 14; x < 520; x += 54) survey.moveTo(x, y).lineTo(x, y + 8);
     }
     survey.stroke({ width: 1, color: LIGHT[2], alpha: 0.2 });
+    const [gx, gy] = [170, -1392];
+    for (let r = 30; r < 420; r += 30) survey.circle(gx, gy, r);
+    survey.stroke({ width: 1, color: LIGHT[3], alpha: 0.13 });
+    for (let x = gx - 380; x < gx + 390; x += 38) survey.moveTo(x, -1200).lineTo(x, -1760);
+    for (let y = -1200; y > -1760; y -= 76) survey.moveTo(gx - 380, y).lineTo(gx + 380, y);
+    survey.stroke({ width: 1, color: LIGHT[3], alpha: 0.2 });
 
     for (const a of seen) {
       for (const b of neighbours(a.id)) {

@@ -24,7 +24,7 @@ export const VARIANTS: Record<VariantId, VariantDef> = {
   skeleton: { agent: 'hasp', name: 'Skeleton', ability: 'Release', aim: 'Free every locked agent, and wake those that are down.', better: 'Agents wake with full integrity.' },
   bulwark: { agent: 'hasp', name: 'Bulwark', ability: 'Brace', aim: 'Shield every agent. It frees nobody.', better: 'Brace shields much stronger.' },
   kiln: { agent: 'cinder', name: 'Kiln', ability: 'Fire', aim: `Burn a cable ${VARIANT.kiln.heat} times as hot, for a third of the time.`, better: 'Fire spreads to the cables that lead into it, half as hot.' },
-  smoke: { agent: 'cinder', name: 'Smoke', ability: 'Smoke', aim: `Slow a cable by ${VARIANT.smoke.slow * 100}%. Nobody can lock or copy there.`, better: `Smoke lasts ${VARIANT.smoke.more} seconds longer.` },
+  smoke: { agent: 'cinder', name: 'Smoke', ability: 'Smoke', aim: `Slow a cable by ${VARIANT.smoke.slow * 100}% and singe it a little. Nobody can lock or copy there.`, better: `Smoke lasts ${VARIANT.smoke.more} seconds longer.` },
   squall: { agent: 'sleet', name: 'Squall', ability: 'Drift', aim: 'Send Hail along a cable, away from the Core.', better: `Drift lasts ${RANK.hailMore} seconds longer.` },
   icicle: { agent: 'sleet', name: 'Icicle', ability: 'Drop', aim: `One very hard hit, ${VARIANT.icicle.wait} seconds later.`, better: 'Whoever survives Drop stands still for 1 second.' },
   glaze: { agent: 'rime', name: 'Glaze', ability: 'Glaze', aim: `Ice a cable for ${VARIANT.glaze.seconds} seconds. Everyone on it stops once.`, better: `Enemies that stand still take ${RANK.frozenMore * 100}% more damage.` },

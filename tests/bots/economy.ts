@@ -11,7 +11,7 @@ import { suggestSquad } from '../../src/economy/squad';
 import type { Family, Result, Save, SetId } from '../../src/economy/types';
 import { createBattle, step } from '../../src/sim/battle';
 import { random } from '../../src/sim/rng';
-import { casual, LAYOUTS_ON } from './players';
+import { casual, layoutsFor } from './players';
 
 /** A guess, not a measurement: 3.3 minutes per battle now, about 4 in later regions, and 1 minute for loot, upgrades and the map. */
 const BATTLE_MINUTES = 3.7;
@@ -114,7 +114,7 @@ export function playMap(seed: number): Journey {
       const ratio = squadPower(save) / target.power;
       take(startBattle(save, target.id));
       const state = createBattle(battleFor(save, target.id), seed * 131 + battles);
-      const layouts = Object.values(LAYOUTS_ON[target.network.id]!).map((l) => l.filter(([id]) => save.squad.includes(id)));
+      const layouts = layoutsFor(target.network, save.squad);
       const bot = casual(layouts[battles % layouts.length]!);
       while (state.phase === 'playing') step(state, bot(state));
       const won = state.phase as string === 'won';
@@ -145,17 +145,16 @@ const summary = (save: Save, battles: number, losses: number, extra: number[], g
 /** The battle before which the sixth place opens. */
 const SIXTH = 20;
 const SETS: SetId[] = ['overflow', 'packetLoss', 'zeroTrust', 'fork', 'handshake', 'coldStart'];
-/** A sketch of the 40 zones of the whole story, to see where these numbers lead. The first 16 are the real ones. */
+/** A sketch of the 40 zones of the whole story, to see where these numbers lead. The first 24 are the real ones. */
 export const STORY: { power: number; drops: Zone['drops'] }[] = Array.from({ length: 40 }, (_, i) => {
   if (ZONES[i]) return ZONES[i]!;
   const last = ZONES.at(-1)!;
   const n = i - ZONES.length + 1;
   const share = Math.min(1, i / 39);
   return {
-    power: Math.round(last.power * (1 + 0.0345 * n)),
+    power: Math.round(last.power * (1 + 0.031 * n)),
     drops: {
-      cycles: Math.round(last.drops.cycles * 1.062 ** n * (i >= SIXTH ? 1.2 : 1)), // six to grow instead of five
-       scrap: Math.round(last.drops.scrap * 1.035 ** n), fragments: { [FAMILIES[i % 5]!]: 6 } as Partial<Record<Family, number>>,
+      cycles: Math.round(last.drops.cycles * 1.062 ** n),  scrap: Math.round(last.drops.scrap * 1.035 ** n), fragments: { [FAMILIES[i % 5]!]: 6 } as Partial<Record<Family, number>>,
       sets: [SETS[i % 6]!, SETS[(i + 2) % 6]!], odds: [Math.round(42 - 24 * share), 37, Math.round(17 + 15 * share), 100 - 37 - Math.round(42 - 24 * share) - Math.round(17 + 15 * share)],
     },
   };

@@ -234,7 +234,7 @@ const others: Record<VariantId, Ability> = {
   smoke(state, _agent, x, y) {
     const cable = cableAt(state, x, y);
     if (cable === undefined) return false;
-    (state.burns ??= []).push({ cable, until: state.tick + secs(VARIANT.smoke.seconds + (hasRank(state, 'cinder', RANK.ability) ? VARIANT.smoke.more : 0)), hurt: 0, smoke: true });
+    (state.burns ??= []).push({ cable, until: state.tick + secs(VARIANT.smoke.seconds + (hasRank(state, 'cinder', RANK.ability) ? VARIANT.smoke.more : 0)), hurt: ABILITY.flareHurt * VARIANT.smoke.heat * loadoutOf(state, 'cinder').damage, smoke: true });
     return true;
   },
   squall(state, _agent, x, y) {

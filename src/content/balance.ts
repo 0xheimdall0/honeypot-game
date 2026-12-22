@@ -36,7 +36,7 @@ export const AGENTS: Record<AgentId, AgentNumbers> = {
   vesper: { cost: 60, hp: 100, damage: 9, every: 0.5, range: 110, recharge: 18 },
   cinder: { cost: 70, hp: 220, damage: 12, every: 0.5, range: 75, recharge: 18 },
   sleet: { cost: 60, hp: 100, damage: 6, every: 0.4, range: 105, recharge: 18 },
-  rime: { cost: 60, hp: 110, damage: 7, every: 0.6, range: 105, recharge: 20 },
+  rime: { cost: 60, hp: 110, damage: 8, every: 0.6, range: 105, recharge: 18 },
   moth: { cost: 60, hp: 100, damage: 5, every: 0.5, range: 110, recharge: 18 },
 };
 
@@ -70,7 +70,7 @@ export const ABILITY = {
   hailSeconds: 3,
   hailHurt: 40,
   freezeRadius: 65,
-  freezeSeconds: 2.5,
+  freezeSeconds: 3.2,
   swarmReach: 50,
   swarmSeconds: 6,
   swarmHurt: 34,
@@ -178,12 +178,12 @@ export const VARIANT = {
   skeleton: { hp: 0.5 },
   bulwark: { share: 0.4, better: 0.7 },
   kiln: { heat: 4, seconds: 5 / 3 },
-  smoke: { slow: 0.4, seconds: 5, more: 3 },
+  smoke: { slow: 0.4, seconds: 6, more: 3, heat: 0.4 },
   squall: { speed: 45 },
   icicle: { wait: 1.5, reach: 38, damage: 230, hold: 1 },
   glaze: { seconds: 8, hold: 1.5 },
-  shatter: { least: 40, most: 170 },
-  beacon: { reach: 80, seconds: 8, more: 4 },
+  shatter: { least: 35, most: 145 },
+  beacon: { reach: 75, seconds: 6, more: 4 },
   siphon: { perSecond: 5 },
 };
 /** What threat levels 2 and 3 change, next to level 1. `rarer`: this share of the common modules becomes something better. */
@@ -230,7 +230,7 @@ export const CHIP = {
   blackIce: { reach: 45, share: 0.5 },
   thaw: { perSecond: 6 },
   gnaw: { most: 3 },
-  glow: { reach: 1.5 },
+  glow: { reach: 1.5, trace: 0.5 },
 };
 /** Better abilities at rank 3, new passives at rank 5. */
 export const RANK = {

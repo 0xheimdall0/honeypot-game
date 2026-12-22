@@ -140,7 +140,8 @@ describe('Cinder', () => {
     e.age = 8 * T - 5;
     cast(s, 'cinder', 0, 150);
     expect(walked(s, e)).toBeCloseTo(26 * (1 - VARIANT.smoke.slow), 1);
-    expect([lost(e), s.enemies.length, agent(s, 'cinder').lockedBy, lock.from]).toEqual([0, 2, 0, 'b']);
+    expect([s.enemies.length, agent(s, 'cinder').lockedBy, lock.from]).toEqual([2, 0, 'b']);
+    expect(lost(e)).toBeCloseTo(ABILITY.flareHurt * VARIANT.smoke.heat, 0);
   });
 });
 
@@ -232,7 +233,8 @@ describe('Rime', () => {
     const [e, boss] = [put(s, 'worm', 'a', 10), put(s, 'collector', 'a', 10)];
     cast(s, 'rime', 0, 110);
     expect(walked(s, e)).toBe(0);
-    expect(boss.y).toBeGreaterThan(110);
+    run(s, Math.ceil(ABILITY.freezeSeconds * CHILL.boss * T) - T + 5);
+    expect([boss.y > 110, e.y]).toEqual([true, 110]);
     run(s, ABILITY.freezeSeconds * T);
     expect(e.y).toBeGreaterThan(110);
   });
@@ -335,7 +337,7 @@ describe('Moth', () => {
       expect(isHidden(e)).toBe(rank === 4);
     }
   });
-  it('Gnaw leaves up to three traces. Glow leaves none, and finds farther', () => {
+  it('Gnaw leaves up to three traces. Glow leaves half of one, and finds farther', () => {
     const s = field(['moth', 'b', { chip: 'a' }]);
     const e = put(s, 'collector', 'a', 60);
     run(s, 120);
@@ -343,7 +345,7 @@ describe('Moth', () => {
     const g = field(['moth', 'b', { chip: 'b' }]);
     const [seen, shot] = [put(g, 'rootkit', 'in', 60), put(g, 'worm', 'a', 60)];
     run(g, 2);
-    expect([isHidden(seen), shot.traces]).toEqual([false, undefined]);
+    expect([isHidden(seen), shot.traces!.map((x) => x.hurt)]).toEqual([false, [TRACE.perSecond / 2]]);
   });
   it('Beacon finds everything inside and leaves a trace. Siphon brings Bandwidth', () => {
     const s = as('beacon');

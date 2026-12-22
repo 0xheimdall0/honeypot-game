@@ -81,7 +81,7 @@ function after(state: BattleState, a: AgentState, e: EnemyState, damage: number)
     const share = POWER.rimeChill[a.overclock]!;
     chill(state, e, share);
     if (hasChip(state, 'rime', 'a')) for (const o of state.enemies) if (o !== e && o.hp > 0 && o.kind !== 'traffic' && distance(o.x, o.y, e.x, e.y) <= CHIP.blackIce.reach) chill(state, o, share * CHIP.blackIce.share);
-  } else if (a.id === 'moth' && !hasChip(state, 'moth', 'b')) leaveTrace(state, e, 1 + BATTLE.overclockDamage * a.overclock, tracesOf(state));
+  } else if (a.id === 'moth') leaveTrace(state, e, (1 + BATTLE.overclockDamage * a.overclock) * (hasChip(state, 'moth', 'b') ? CHIP.glow.trace : 1), tracesOf(state));
 }
 
 export function stepAgents(state: BattleState, routes: Routes, events: BattleEvent[]): void {

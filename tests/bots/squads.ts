@@ -4,6 +4,7 @@ import { zoneOf } from '../../src/content/zones';
 import { nodeOf } from '../../src/economy/map';
 import { suggestSquad } from '../../src/economy/squad';
 import { squadPower } from '../../src/economy/power';
+import type { AgentId } from '../../src/sim/types';
 import type { Save } from '../../src/economy/types';
 
 /** The game as it is when the lead reaches this zone. */
@@ -21,8 +22,9 @@ export function squadAt(zone: string, power: number): Save {
   save.squad = suggestSquad(save, zoneOf(zone));
   return grow(save, power);
 }
-/** All five agents with about this much power each. */
-export const squadOf = (power: number): Save => grow({ ...newGame(1), found: [...AGENT_IDS], squad: [...AGENT_IDS] }, power);
+export const FIVE: readonly AgentId[] = AGENT_IDS.slice(0, 5);
+/** These agents, or the first five, with about this much power each. */
+export const squadOf = (power: number, squad: readonly AgentId[] = FIVE): Save => grow({ ...newGame(1), found: [...squad], squad: [...squad] }, power);
 function grow(save: Save, power: number): Save {
   for (let step = 0; squadPower(save) < power && step < 39; step++) {
     for (const a of AGENT_IDS) {

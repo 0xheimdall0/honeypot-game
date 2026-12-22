@@ -24,7 +24,7 @@ describe('the map', () => {
   it('has the places that were planned, each linked and apart from the others', () => {
     const count = (region: number, f: (n: MapNode) => boolean) => MAP.filter((n) => n.region === region && f(n)).length;
     const other = (n: MapNode) => !n.hidden && n.kind !== 'battle' && n.kind !== 'home';
-    expect([1, 2].map((r) => [count(r, (n) => n.kind === 'battle'), count(r, other), count(r, (n) => !!n.hidden)])).toEqual([[7, 5, 1], [9, 5, 2]]);
+    expect([1, 2, 3].map((r) => [count(r, (n) => n.kind === 'battle'), count(r, other), count(r, (n) => !!n.hidden)])).toEqual([[7, 5, 1], [9, 5, 2], [8, 4, 1]]);
     expect(new Set(MAP.map((n) => n.id)).size).toBe(MAP.length);
     for (const n of MAP) for (const id of n.links) expect(nodeOf(id), id).toBeDefined();
     for (const a of MAP) for (const b of MAP) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y), `${a.id} ${b.id}`).toBeGreaterThanOrEqual(80);
@@ -57,7 +57,7 @@ describe('the map', () => {
     }
   });
   it('finds each agent before the battles behind it can be seen', () => {
-    for (const [agent, behind] of [['vesper', 'relay3'], ['hasp', 'relay4'], ['murmur', 'relay5']] as const) {
+    for (const [agent, behind] of [['vesper', 'relay3'], ['hasp', 'relay4'], ['murmur', 'relay5'], ['sleet', 'glass2'], ['cinder', 'glass4'], ['moth', 'glass5'], ['rime', 'glass7']] as const) {
       const place = MAP.find((n) => n.agent === agent)!;
       expect(neighbours(behind).map((n) => n.id)).toContain(place.id);
       // Without that place, nothing leads to the battle.
@@ -87,6 +87,17 @@ describe('actions on the map', () => {
     expect(once.cycles - near.cycles).toBe(nodeOf('sorting')!.reward!.cycles);
     expect(clear(once, 'sorting')).toEqual({ ok: false, reason: 'done' });
     expect(winNode(winNode(open, 'relay1'), 'relay1')).toEqual(winNode(open, 'relay1'));
+  });
+  it('goes on from a game where everything so far was done', () => {
+    const old = MAP.filter((n) => n.region < 3).map((n) => n.id);
+    // The last place of 0.4.0 had nothing behind it, so nobody was asked to look around there. Some did.
+    for (const scanned of [old.filter((id) => id !== 'cold9'), old]) {
+      const s: Save = { ...newGame(1), found: [...AGENT_IDS].slice(0, 5), map: { cleared: old, scanned, uncovered: ['well', 'six', 'chair'], choices: { stray: 'free' } } };
+      expect(lead(s)).toEqual(scanned === old ? { id: 'glass1', scan: false } : { id: 'cold9', scan: true });
+      const end = follow(s);
+      expect(LEADS.every((id) => end.map.cleared.includes(id))).toBe(true);
+      expect(end.found).toHaveLength(9);
+    }
   });
   it('a choice needs one of its answers, and is remembered', () => {
     const s: Save = { ...open, map: { ...open.map, scanned: ['home', 'relay4'], cleared: ['home', 'relay4'] } };
@@ -121,6 +132,9 @@ describe('actions on the map', () => {
 
 describe('the squad', () => {
   const all: Save = { ...newGame(1), found: [...AGENT_IDS] };
+  it('has a sixth place in region 3', () => {
+    expect(slots(['relay7', 'cold5', 'glass4'].reduce(winNode, all))).toBe(6);
+  });
   it('has 3 places, then 4, then 5', () => {
     expect(slots(all)).toBe(3);
     expect(slots(winNode(all, 'relay7'))).toBe(4);

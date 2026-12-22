@@ -5,18 +5,19 @@ import { casual, onNetwork, series } from './players';
 import { squadAt } from './squads';
 
 const [share, shares] = (process.env['SHARE'] ?? '0/1').split('/').map(Number) as [number, number];
+const from = Number(process.env['FROM'] ?? 0);
 ZONES.forEach((zone, i) => {
-  if (i % shares !== share) return;
+  if (i < from || i % shares !== share) return;
   const goal = i < 2 ? 0.95 : 0.85;
   const save = squadAt(zone.id, zone.power);
   const wins = (tough: number, games: number) => {
     const def = { ...battleFor(save, zone.id), tough };
     return series(def, onNetwork(def, casual), games);
   };
-  let [low, high] = [0.3, 4];
+  let [low, high] = [0.3, 9];
   for (let n = 0; n < 7; n++) {
     const middle = (low + high) / 2;
-    if (wins(middle, 12).wins >= goal) low = middle;
+    if (wins(middle, 15).wins >= goal) low = middle;
     else high = middle;
   }
   const r = wins(low, 18);

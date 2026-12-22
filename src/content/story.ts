@@ -3,13 +3,15 @@ export interface Place {
   name: string;
   /** Before it is done: one line on the map. */
   line: string;
+  /** Another first line, when something was decided elsewhere. */
+  recalls?: { place: string; lines: Record<string, string> };
   /** After it is done. One line per answer where something was decided. */
   after: string | Record<string, string>;
   /** The question and its two answers. */
   ask?: string;
   answers?: Record<string, string>;
 }
-export const REGIONS = { 1: 'Quiet Subnet', 2: 'Cold Storage' } as const;
+export const REGIONS = { 1: 'Quiet Subnet', 2: 'Cold Storage', 3: 'The Glasshouse' } as const;
 
 export const PLACES: Record<string, Place> = {
   home: { name: 'My server', line: 'Quiet, for now. The cables go on into the dark.', after: 'Quiet, for now. The cables go on into the dark.' },
@@ -55,6 +57,32 @@ export const PLACES: Record<string, Place> = {
   cold7: { name: 'Shredder', line: 'Somebody is getting rid of something.', after: 'The strips can be put together. Someone already had begun.' },
   cold8: { name: 'Last Aisle', line: 'It’s quiet. They’re all waiting further on.', after: 'Something large was dragged through here.' },
   cold9: { name: 'Collection Point', line: 'It’s here for the folders.', after: 'When it fell, every light went out for a second. Like someone closing their eyes.' },
+
+  glass1: { name: 'Front Room', line: 'It looks exactly like my server.', after: 'The same desk, the same cables. Only the door is on the wrong side.' },
+  station: { name: 'Weather Station', line: 'It has been trying to say something for a while.', after: 'The snow it promised is here. It’s called Sleet, and asks if it’s late.' },
+  glass2: { name: 'Second Front Room', line: 'The same room again. One of the cables trembles.', after: 'This time the door is right. The window is painted on.' },
+  glass3: { name: 'Potting Shed', line: 'Things are grown here, from cuttings.', after: 'Rows of small servers, none of them finished. Each is a little more like mine.' },
+  boiler: { name: 'Boiler Room', line: 'The heating is off. The pipes are still warm.', after: 'Cinder went straight to the valve. It has never been here before.' },
+  glass4: { name: 'Long Table', line: 'The table is laid. I must be early.', after: 'One chair, one cup. By the dust, they’re put out every evening.' },
+  pane: { name: 'Broken Pane', line: 'A window lies on the floor, in pieces.', after: 'Moth sat down on the lamp in it. It says the lamp used to be on the left.' },
+  glass5: { name: 'Relay 7, Again', line: 'It repeats a word too. With pauses, as if it were practising.', after: 'The same word. Here it comes out as “tay”.' },
+  glass6: { name: 'Rehearsal Room', line: 'Steps on gravel. Always the same eleven.', after: 'They’re on a tape. They come in, they stop, and they never leave.' },
+  cutting: {
+    name: 'The First Copy', line: 'It isn’t locked. It never was.',
+    recalls: { place: 'stray', lines: { free: 'The small program sits at the door, with its key. It has been waiting for me.', keep: 'The small program’s key fits. So this is what it was always facing.' } },
+    after: 'The oldest of them all. Someone else’s desk, someone else’s cup, and a six on the door.',
+  },
+  frost: {
+    name: 'Frosted Door', line: 'There is writing on the glass, from the other side.', ask: '“Not ready.” It’s written backwards, so that I can read it.',
+    answers: { knock: 'Knock', wait: 'Wait until it’s ready' }, after: { knock: 'Something was quickly put away. Then Rime opened, as if nothing had happened.', wait: 'After a while the words were wiped off. Rime opened, and thanked me for waiting.' },
+  },
+  glass7: { name: 'Winter Garden', line: 'Flowers of ice. All of them face me.', after: 'They turned while I walked past. Someone must have taught them.' },
+  glass8: { name: 'The Best Copy', line: 'This one could really be mine.', after: 'Everything was right, down to the scratch on the desk. I made that scratch yesterday.' },
+};
+/** What is said about a place before it is done. */
+export const lineOf = (id: string, choices: Readonly<Record<string, string>>): string => {
+  const { line, recalls } = PLACES[id]!;
+  return recalls?.lines[choices[recalls.place] ?? ''] ?? line;
 };
 export const nameOf = (id: string): string => PLACES[id]!.name;
 export const afterOf = (id: string, choice: string | undefined): string => {

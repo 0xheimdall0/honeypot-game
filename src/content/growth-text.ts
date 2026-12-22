@@ -52,7 +52,7 @@ export const CHIP_TEXT: Record<AgentId, Record<Chip, { name: string; what: strin
   },
   moth: {
     a: { name: 'Gnaw', what: `Leaves up to ${CHIP.gnaw.most} traces on the same enemy.`, overclock: 'Hits harder' },
-    b: { name: 'Glow', what: 'Finds hidden enemies much farther away, but leaves no trace.', overclock: 'Hits harder' },
+    b: { name: 'Glow', what: 'Finds hidden enemies much farther away, but its traces are half as strong.', overclock: 'Hits harder' },
   },
 };
 export const RANK_TEXT: Record<AgentId, { better: string; passive: string }> = {

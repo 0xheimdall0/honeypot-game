@@ -3,7 +3,7 @@ import { zoneOf } from '../../src/content/zones';
 import { choose, payBlock, startRun } from '../../src/economy/endless';
 import type { Save } from '../../src/economy/types';
 import { step } from '../../src/sim/battle';
-import { casual, LAYOUTS_ON } from './players';
+import { casual, layoutsFor } from './players';
 import { squadOf } from './squads';
 
 /** A relaxed person right after the story so far, or stronger. Picks one of the three by chance. */
@@ -13,7 +13,7 @@ export function playRun(network: string, seed: number, strength = 1): { waves: n
   const began = startRun(start, network);
   if (!began.ok) throw new Error(began.reason);
   let save = began.save;
-  const layout = Object.values(LAYOUTS_ON[network]!)[seed % 3]!;
+  const layout = layoutsFor(save.run!.state.def.network, save.squad)[seed % 3]!;
   let [slowest, size, biggest] = [0, 0, 0];
   for (;;) {
     const { state } = save.run!;
