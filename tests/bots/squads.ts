@@ -1,10 +1,29 @@
 import { AGENT_IDS, newGame } from '../../src/economy/agents';
+import { LEADS } from '../../src/content/map';
+import { zoneOf } from '../../src/content/zones';
+import { nodeOf } from '../../src/economy/map';
+import { suggestSquad } from '../../src/economy/squad';
 import { squadPower } from '../../src/economy/power';
 import type { Save } from '../../src/economy/types';
 
-/** Five equal agents with about this much power each: levels first, ranks alongside. */
-export function squadOf(power: number): Save {
-  const save = newGame(1);
+/** The game as it is when the lead reaches this zone. */
+export function savedAt(zone: string): Save {
+  let save = newGame(1);
+  for (const id of LEADS.slice(0, LEADS.indexOf(zone))) {
+    const agent = nodeOf(id)!.agent;
+    save = { ...save, map: { ...save.map, cleared: [...save.map.cleared, id], scanned: [...save.map.scanned, id] }, found: agent ? [...save.found, agent] : save.found };
+  }
+  return save;
+}
+/** The suggested squad at that moment, everyone with about this much power: levels first, ranks alongside. */
+export function squadAt(zone: string, power: number): Save {
+  const save = savedAt(zone);
+  save.squad = suggestSquad(save, zoneOf(zone));
+  return grow(save, power);
+}
+/** All five agents with about this much power each. */
+export const squadOf = (power: number): Save => grow({ ...newGame(1), found: [...AGENT_IDS], squad: [...AGENT_IDS] }, power);
+function grow(save: Save, power: number): Save {
   for (let step = 0; squadPower(save) < power && step < 39; step++) {
     for (const a of AGENT_IDS) {
       save.agents[a].level = 2 + step;

@@ -56,8 +56,9 @@ export const winNode = (save: Save, id: string): Save =>
 export const slotsOf = (map: Save['map']): number => FIRST_SLOTS + SLOT_NODES.filter((id) => map.cleared.includes(id)).length;
 export const slots = (save: Save): number => slotsOf(save.map);
 export const setSquad = (save: Save, agents: AgentId[]): Result => {
-  if (agents.length > slots(save)) return no('full');
-  if (!agents.length || new Set(agents).size !== agents.length || !agents.every((a) => save.found.includes(a))) return no('missing');
+  if (agents.length > slots(save)) return no('noPlace');
+  if (!agents.length) return no('notEmpty');
+  if (new Set(agents).size !== agents.length || !agents.every((a) => save.found.includes(a))) return no('missing');
   return edit(save, (s) => void (s.squad = [...agents]));
 };
 

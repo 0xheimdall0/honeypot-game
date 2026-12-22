@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { OLD_MAIL_RELAY } from '../../src/content/networks';
+import { OLD_MAIL_RELAY } from '../bots/reference';
 import { hashState } from '../../src/sim/battle';
 import type { BattleState, Order } from '../../src/sim/types';
 import { agent, battle, createBattle, line, one, run, runUntil, step } from './helpers';

@@ -77,7 +77,7 @@ export interface Save {
 }
 
 export type Reason =
-  | 'cycles' | 'fragments' | 'scrap' | 'max' | 'level' | 'slot' | 'locked' | 'equipped' | 'inBuild' | 'waiting' | 'missing' | 'full' | 'dark' | 'notCleared' | 'done';
+  | 'cycles' | 'fragments' | 'scrap' | 'max' | 'level' | 'slot' | 'locked' | 'equipped' | 'inBuild' | 'waiting' | 'missing' | 'full' | 'dark' | 'notCleared' | 'done' | 'noPlace' | 'notEmpty';
 export type Result = { ok: true; save: Save } | { ok: false; reason: Reason };
 
 export interface Loot {

@@ -1,4 +1,4 @@
-import { AGENTS, BATTLE, CHIP, ENEMIES, MARK, RANK, SET3, TICKS_PER_SECOND } from '../content/balance';
+import { AGENTS, BATTLE, BOMB, CHIP, COLLECTOR, ENEMIES, MARK, RANK, SET3, TICKS_PER_SECOND } from '../content/balance';
 import { distance } from './graph';
 import { hasChip, hasRank, hasSet, loadoutOf } from './loadout';
 import type { AgentState, BattleEvent, BattleState, EnemyState } from './types';
@@ -23,7 +23,27 @@ export function hitEnemy(state: BattleState, e: EnemyState, amount: number, even
   if (e.kind === 'controller') state.cutWaves.push(e.wave);
   const locked = state.agents.find((a) => a.lockedBy === e.id);
   if (locked) free(state, locked, events);
+  if (e.loot) state.bandwidth += e.loot;
   events.push({ type: 'killed', enemy: e.id, kind: e.kind, x: e.x, y: e.y });
+  for (const c of state.enemies) {
+    if (c.kind !== 'collector' || c === e || c.hp <= 0 || distance(c.x, c.y, e.x, e.y) > COLLECTOR.reach) continue;
+    const scale = scaleOf(state, c);
+    c.pieces = (c.pieces ?? 0) + 1;
+    c.hp = Math.min(ENEMIES.collector.hp * scale, c.hp + COLLECTOR.heal * scale);
+    events.push({ type: 'collected', x: e.x, y: e.y, toX: c.x, toY: c.y });
+  }
+  if (e.kind === 'bomb') explode(state, e, events);
+}
+
+/** How much tougher an enemy is than its numbers, from its wave and its zone. */
+export const scaleOf = (state: BattleState, e: Pick<EnemyState, 'wave'>): number => (1 + BATTLE.hpPerWave * e.wave) * (state.def.tough ?? 1);
+
+/** A logic bomb goes off, and doesn't care who stands near. */
+export function explode(state: BattleState, e: EnemyState, events: BattleEvent[]): void {
+  e.hp = 0;
+  events.push({ type: 'blast', x: e.x, y: e.y, reach: BOMB.reach });
+  for (const a of state.agents) if (distance(a.x, a.y, e.x, e.y) <= BOMB.reach) hitAgent(state, a, BOMB.agents * (state.def.tough ?? 1), events);
+  for (const o of state.enemies) if (o !== e && distance(o.x, o.y, e.x, e.y) <= BOMB.reach) hitEnemy(state, o, BOMB.enemies * scaleOf(state, e), events);
 }
 
 /** Ends a lock. The ransomware, if alive, moves on and can't lock again. */

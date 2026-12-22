@@ -1,17 +1,17 @@
 import type { Family, SetId } from '../economy/types';
-import type { BattleDef, EnemyKind, WaveGroup } from '../sim/types';
-import { OLD_MAIL_RELAY } from './networks';
+import type { EnemyKind, NetworkDef, WaveGroup } from '../sim/types';
+import { NETWORKS } from './networks';
 
-export type Challenge = 'noCopies' | 'noLocks' | 'noneDown' | 'fourAgents';
-/** A place to fight. Adding one needs only another entry here. */
+export type Challenge = 'noCopies' | 'noLocks' | 'noneDown' | 'noBlast';
+/** A battle on the map. Its name is in `story.ts`, its place in `map.ts`. Adding one needs only another entry in each. */
 export interface Zone {
   id: string;
-  name: string;
   /** Recommended squad power. */
   power: number;
   /** Times the integrity and damage of every enemy. */
   tough: number;
-  battle: BattleDef;
+  network: NetworkDef;
+  waves: WaveGroup[][];
   challenge: Challenge;
   drops: {
     cycles: number;
@@ -23,84 +23,222 @@ export interface Zone {
   };
 }
 
-const w = (at: number, kind: EnemyKind, count: number, gap: number, entry: 'west' | 'east'): WaveGroup => ({ at, kind, count, gap, entry });
-const field = (waves: WaveGroup[][]): BattleDef => ({ ...OLD_MAIL_RELAY, waves });
+/** Seconds into the wave, who, how many, seconds between them, and where they come in. */
+const w = (at: number, kind: EnemyKind, count: number, gap: number, entry: string): WaveGroup => ({ at, kind, count, gap, entry });
 
-/** Test zones, all on one network. The map replaces them in M3. */
+/** Every kind of enemy arrives alone first: worms, the botnet, Trojans, ransomware, then spyware and logic bombs. */
 export const ZONES: readonly Zone[] = [
   {
-    id: 'relay1', name: 'Old Mail Relay', power: 100, tough: 1, battle: OLD_MAIL_RELAY, challenge: 'noCopies',
+    id: 'relay1', power: 100, tough: 0.75, challenge: 'noCopies', network: NETWORKS.oldMailRelay,
+    waves: [
+      [w(5, 'worm', 3, 4, 'west')],
+      [w(0, 'worm', 3, 3.5, 'east')],
+      [w(0, 'drone', 8, 0.7, 'west')],
+      [w(0, 'worm', 4, 3, 'west'), w(8, 'drone', 6, 0.7, 'east')],
+      [w(0, 'drone', 12, 0.6, 'east'), w(6, 'worm', 4, 3, 'west')],
+    ],
     drops: { cycles: 500, scrap: 20, fragments: { hunter: 6 }, sets: ['fork', 'overflow'], odds: [75, 22, 3, 0] },
   },
   {
-    id: 'relay2', name: 'Spam Queue', power: 114, tough: 1.45, challenge: 'noneDown',
-    battle: field([
+    id: 'relay2', power: 114, tough: 0.85, challenge: 'noneDown', network: NETWORKS.oldMailRelay,
+    waves: [
       [w(5, 'drone', 12, 0.6, 'west')],
-      [w(0, 'drone', 16, 0.5, 'east'), w(2, 'controller', 1, 1, 'east')],
-      [w(0, 'worm', 6, 2, 'west'), w(4, 'drone', 10, 0.5, 'west')],
-      [w(0, 'drone', 20, 0.4, 'west'), w(2, 'controller', 1, 1, 'west'), w(4, 'drone', 14, 0.5, 'east')],
-      [w(0, 'traffic', 6, 2, 'east'), w(1, 'trojan', 3, 4, 'east'), w(4, 'drone', 14, 0.5, 'west')],
-      [w(0, 'worm', 7, 1.8, 'east'), w(4, 'ransomware', 1, 1, 'west')],
-      [w(0, 'drone', 26, 0.4, 'east'), w(1, 'controller', 2, 5, 'east'), w(6, 'worm', 4, 2, 'west')],
-      [w(0, 'drone', 28, 0.4, 'west'), w(2, 'controller', 2, 6, 'west'), w(3, 'drone', 20, 0.5, 'east'), w(8, 'trojan', 3, 3, 'east')],
-    ]),
+      [w(0, 'drone', 14, 0.5, 'east'), w(2, 'controller', 1, 1, 'east')],
+      [w(0, 'worm', 5, 2, 'west'), w(4, 'drone', 8, 0.5, 'west')],
+      [w(0, 'drone', 16, 0.45, 'west'), w(2, 'controller', 1, 1, 'west'), w(5, 'drone', 10, 0.5, 'east')],
+      [w(0, 'worm', 6, 1.8, 'east'), w(4, 'drone', 12, 0.5, 'west')],
+      [w(0, 'drone', 20, 0.4, 'east'), w(1, 'controller', 2, 5, 'east'), w(6, 'worm', 4, 2, 'west')],
+    ],
     drops: { cycles: 800, scrap: 25, fragments: { firewall: 6 }, sets: ['overflow', 'packetLoss'], odds: [70, 25, 5, 0] },
   },
   {
-    id: 'relay3', name: 'Dead Letters', power: 131, tough: 1.35, challenge: 'noCopies',
-    battle: field([
-      [w(5, 'worm', 5, 2.5, 'east')],
-      [w(0, 'traffic', 6, 2, 'west'), w(3, 'trojan', 2, 5, 'west')],
-      [w(0, 'worm', 6, 2, 'east'), w(3, 'worm', 4, 2.5, 'west')],
-      [w(0, 'traffic', 6, 2, 'east'), w(1, 'trojan', 3, 4, 'east'), w(4, 'worm', 5, 2, 'west')],
-      [w(0, 'ransomware', 2, 5, 'west'), w(3, 'traffic', 5, 2, 'east'), w(4, 'trojan', 2, 4, 'east')],
-      [w(0, 'worm', 9, 1.5, 'west'), w(5, 'worm', 6, 1.8, 'east')],
-      [w(0, 'traffic', 7, 1.8, 'west'), w(1, 'trojan', 4, 3, 'west'), w(3, 'drone', 18, 0.5, 'east')],
-      [w(0, 'worm', 8, 1.6, 'east'), w(2, 'trojan', 4, 3, 'west'), w(3, 'traffic', 6, 2, 'west'), w(8, 'ransomware', 2, 4, 'east')],
-    ]),
-    drops: { cycles: 1150, scrap: 30, fragments: { ghost: 6 }, sets: ['zeroTrust', 'fork'], odds: [64, 28, 8, 0] },
+    id: 'relay3', power: 131, tough: 1.5, challenge: 'noCopies', network: NETWORKS.deadLetters,
+    waves: [
+      [w(5, 'worm', 4, 2.5, 'in')],
+      [w(0, 'traffic', 6, 2, 'in'), w(3, 'trojan', 2, 5, 'in')],
+      [w(0, 'worm', 6, 2, 'in'), w(4, 'drone', 8, 0.5, 'in')],
+      [w(0, 'traffic', 6, 2, 'in'), w(1, 'trojan', 3, 4, 'in'), w(8, 'worm', 3, 2, 'in')],
+      [w(0, 'drone', 18, 0.45, 'in'), w(2, 'controller', 1, 1, 'in'), w(6, 'trojan', 2, 4, 'in')],
+      [w(0, 'traffic', 7, 1.8, 'in'), w(1, 'trojan', 4, 3, 'in'), w(5, 'worm', 5, 1.8, 'in')],
+      [w(0, 'worm', 7, 1.6, 'in'), w(2, 'trojan', 4, 3, 'in'), w(3, 'traffic', 6, 2, 'in'), w(8, 'drone', 14, 0.45, 'in')],
+    ],
+    drops: { cycles: 1200, scrap: 30, fragments: { ghost: 6 }, sets: ['zeroTrust', 'fork'], odds: [64, 28, 8, 0] },
   },
   {
-    id: 'relay4', name: 'Held Attachments', power: 150, tough: 1.6, challenge: 'noLocks',
-    battle: field([
-      [w(5, 'ransomware', 1, 1, 'west'), w(7, 'drone', 8, 0.6, 'east')],
-      [w(0, 'worm', 6, 2, 'east'), w(4, 'ransomware', 1, 1, 'east')],
-      [w(0, 'ransomware', 2, 6, 'west'), w(2, 'drone', 16, 0.5, 'west')],
-      [w(0, 'traffic', 5, 2, 'east'), w(1, 'trojan', 3, 4, 'east'), w(4, 'ransomware', 1, 1, 'west')],
-      [w(0, 'drone', 22, 0.45, 'east'), w(2, 'controller', 1, 1, 'east'), w(4, 'ransomware', 2, 5, 'west')],
-      [w(0, 'worm', 8, 1.6, 'west'), w(3, 'ransomware', 2, 5, 'east')],
-      [w(0, 'ransomware', 3, 4, 'west'), w(3, 'drone', 20, 0.5, 'east'), w(5, 'controller', 1, 1, 'east')],
-      [w(0, 'ransomware', 2, 5, 'east'), w(1, 'ransomware', 2, 5, 'west'), w(3, 'worm', 7, 1.8, 'west'), w(6, 'trojan', 3, 3, 'east')],
-    ]),
-    drops: { cycles: 1550, scrap: 36, fragments: { crypto: 6 }, sets: ['handshake', 'coldStart'], odds: [57, 31, 11, 1] },
+    id: 'relay4', power: 150, tough: 1.2, challenge: 'noLocks', network: NETWORKS.deadLetters,
+    waves: [
+      [w(5, 'ransomware', 1, 1, 'in'), w(8, 'drone', 8, 0.6, 'in')],
+      [w(0, 'worm', 5, 2, 'in'), w(5, 'ransomware', 1, 1, 'in')],
+      [w(0, 'ransomware', 2, 6, 'in'), w(3, 'drone', 12, 0.5, 'in')],
+      [w(0, 'traffic', 5, 2, 'in'), w(1, 'trojan', 3, 4, 'in'), w(6, 'ransomware', 1, 1, 'in')],
+      [w(0, 'drone', 18, 0.45, 'in'), w(2, 'controller', 1, 1, 'in'), w(5, 'ransomware', 2, 5, 'in')],
+      [w(0, 'worm', 6, 1.6, 'in'), w(3, 'ransomware', 2, 5, 'in'), w(8, 'trojan', 2, 3, 'in')],
+      [w(0, 'ransomware', 3, 4, 'in'), w(3, 'worm', 6, 1.8, 'in'), w(6, 'drone', 14, 0.5, 'in'), w(8, 'controller', 1, 1, 'in')],
+    ],
+    drops: { cycles: 1650, scrap: 36, fragments: { crypto: 6 }, sets: ['handshake', 'coldStart'], odds: [57, 31, 11, 1] },
   },
   {
-    id: 'relay5', name: 'Bounce Loop', power: 171, tough: 1.8, challenge: 'fourAgents',
-    battle: field([
-      [w(5, 'worm', 4, 2, 'west'), w(6, 'worm', 4, 2, 'east')],
-      [w(0, 'drone', 20, 0.45, 'west'), w(2, 'controller', 1, 1, 'west')],
-      [w(0, 'traffic', 6, 2, 'west'), w(1, 'trojan', 3, 4, 'west'), w(3, 'worm', 5, 2, 'east')],
-      [w(0, 'drone', 22, 0.45, 'east'), w(2, 'controller', 1, 1, 'east'), w(4, 'ransomware', 2, 4, 'west')],
-      [w(0, 'worm', 9, 1.5, 'east'), w(4, 'trojan', 3, 3, 'west'), w(4, 'traffic', 4, 2, 'west')],
-      [w(0, 'drone', 24, 0.4, 'west'), w(2, 'controller', 2, 4, 'west'), w(5, 'worm', 5, 2, 'east')],
-      [w(0, 'ransomware', 2, 4, 'east'), w(2, 'trojan', 4, 3, 'east'), w(3, 'traffic', 5, 2, 'east'), w(4, 'drone', 16, 0.5, 'west')],
-      [w(0, 'worm', 8, 1.6, 'west'), w(1, 'worm', 6, 1.8, 'east'), w(4, 'drone', 26, 0.4, 'east'), w(5, 'controller', 2, 4, 'east'), w(8, 'ransomware', 2, 4, 'west')],
-    ]),
-    drops: { cycles: 2000, scrap: 43, fragments: { decoy: 6 }, sets: ['packetLoss', 'zeroTrust'], odds: [50, 34, 14, 2] },
+    id: 'relay5', power: 167, tough: 1.7, challenge: 'noneDown', network: NETWORKS.bounceLoop,
+    waves: [
+      [w(5, 'worm', 3, 2, 'west'), w(6, 'worm', 3, 2, 'east')],
+      [w(0, 'drone', 16, 0.45, 'west'), w(2, 'controller', 1, 1, 'west')],
+      [w(0, 'traffic', 6, 2, 'west'), w(1, 'trojan', 3, 4, 'west'), w(3, 'worm', 4, 2, 'east')],
+      [w(0, 'drone', 18, 0.45, 'east'), w(2, 'controller', 1, 1, 'east'), w(4, 'ransomware', 1, 4, 'west')],
+      [w(0, 'worm', 7, 1.5, 'east'), w(4, 'trojan', 3, 3, 'west'), w(4, 'traffic', 4, 2, 'west')],
+      [w(0, 'ransomware', 2, 4, 'east'), w(4, 'drone', 18, 0.4, 'west'), w(6, 'controller', 1, 4, 'west')],
+      [w(0, 'worm', 6, 1.6, 'west'), w(1, 'worm', 5, 1.8, 'east'), w(5, 'drone', 16, 0.4, 'east'), w(7, 'controller', 1, 4, 'east'), w(9, 'ransomware', 1, 4, 'west')],
+    ],
+    drops: { cycles: 2200, scrap: 43, fragments: { decoy: 6 }, sets: ['packetLoss', 'zeroTrust'], odds: [50, 34, 14, 2] },
   },
   {
-    id: 'relay6', name: 'Postmaster', power: 193, tough: 2.05, challenge: 'noneDown',
-    battle: field([
-      [w(5, 'drone', 14, 0.5, 'east'), w(6, 'controller', 1, 1, 'east')],
-      [w(0, 'worm', 7, 1.8, 'west'), w(3, 'ransomware', 1, 1, 'east')],
-      [w(0, 'traffic', 6, 2, 'east'), w(1, 'trojan', 4, 3, 'east'), w(3, 'drone', 14, 0.5, 'west')],
-      [w(0, 'ransomware', 2, 4, 'west'), w(1, 'worm', 6, 1.8, 'east'), w(4, 'drone', 12, 0.5, 'east')],
-      [w(0, 'drone', 26, 0.4, 'west'), w(1, 'controller', 2, 4, 'west'), w(4, 'trojan', 3, 3, 'east'), w(4, 'traffic', 4, 2, 'east')],
-      [w(0, 'worm', 10, 1.4, 'east'), w(4, 'ransomware', 2, 4, 'west')],
-      [w(0, 'trojan', 4, 3, 'west'), w(0, 'traffic', 6, 2, 'west'), w(3, 'drone', 24, 0.4, 'east'), w(4, 'controller', 2, 4, 'east')],
-      [w(0, 'ransomware', 3, 4, 'east'), w(1, 'worm', 9, 1.5, 'west'), w(4, 'drone', 28, 0.4, 'west'), w(5, 'controller', 2, 5, 'west'), w(7, 'trojan', 4, 3, 'east')],
-    ]),
-    drops: { cycles: 2500, scrap: 50, fragments: { hunter: 3, firewall: 3, crypto: 3 }, sets: ['handshake', 'coldStart', 'fork'], odds: [42, 37, 17, 4] },
+    id: 'relay6', power: 178, tough: 1.5, challenge: 'noLocks', network: NETWORKS.bounceLoop,
+    waves: [
+      [w(5, 'drone', 12, 0.5, 'east'), w(6, 'controller', 1, 1, 'east')],
+      [w(0, 'worm', 6, 1.8, 'west'), w(3, 'ransomware', 1, 1, 'east')],
+      [w(0, 'traffic', 6, 2, 'east'), w(1, 'trojan', 4, 3, 'east'), w(3, 'drone', 10, 0.5, 'west')],
+      [w(0, 'ransomware', 2, 4, 'west'), w(1, 'worm', 5, 1.8, 'east')],
+      [w(0, 'drone', 20, 0.4, 'west'), w(1, 'controller', 2, 4, 'west'), w(4, 'trojan', 3, 3, 'east'), w(4, 'traffic', 4, 2, 'east')],
+      [w(0, 'worm', 7, 1.4, 'east'), w(4, 'ransomware', 2, 4, 'west'), w(7, 'drone', 10, 0.5, 'west')],
+      [w(0, 'ransomware', 2, 4, 'east'), w(1, 'worm', 7, 1.5, 'west'), w(4, 'drone', 20, 0.4, 'west'), w(5, 'controller', 2, 5, 'west'), w(7, 'trojan', 3, 3, 'east')],
+    ],
+    drops: { cycles: 2650, scrap: 50, fragments: { hunter: 3, firewall: 3, crypto: 3 }, sets: ['handshake', 'coldStart', 'fork'], odds: [42, 37, 17, 4] },
+  },
+  {
+    id: 'relay7', power: 192, tough: 1.5, challenge: 'noneDown', network: NETWORKS.bounceLoop,
+    waves: [
+      [w(5, 'worm', 5, 1.8, 'west'), w(6, 'worm', 5, 1.8, 'east')],
+      [w(0, 'trojan', 3, 3, 'west'), w(0, 'traffic', 5, 2, 'west'), w(3, 'drone', 14, 0.45, 'east')],
+      [w(0, 'ransomware', 2, 4, 'west'), w(2, 'ransomware', 1, 4, 'east')],
+      [w(0, 'drone', 20, 0.4, 'west'), w(2, 'controller', 1, 1, 'west'), w(1, 'drone', 14, 0.45, 'east'), w(4, 'controller', 1, 1, 'east')],
+      [w(0, 'worm', 8, 1.4, 'west'), w(3, 'trojan', 4, 3, 'east'), w(3, 'traffic', 5, 2, 'east')],
+      [w(0, 'ransomware', 2, 4, 'east'), w(2, 'worm', 6, 1.6, 'east'), w(5, 'trojan', 3, 3, 'west')],
+      [w(0, 'drone', 24, 0.35, 'east'), w(2, 'controller', 2, 4, 'east'), w(3, 'ransomware', 2, 4, 'west'), w(6, 'worm', 6, 1.6, 'west')],
+      [w(0, 'worm', 8, 1.4, 'east'), w(2, 'trojan', 4, 3, 'west'), w(2, 'traffic', 5, 2, 'west'), w(5, 'ransomware', 2, 4, 'east'), w(7, 'drone', 22, 0.4, 'west'), w(9, 'controller', 2, 4, 'west')],
+    ],
+    drops: { cycles: 2750, scrap: 52, fragments: { hunter: 3, decoy: 3, ghost: 3 }, sets: ['fork', 'zeroTrust', 'overflow'], odds: [41, 37, 18, 4] },
+  },
+  {
+    id: 'cold1', power: 206, tough: 2.6, challenge: 'noCopies', network: NETWORKS.loadingDock,
+    waves: [
+      [w(5, 'spyware', 2, 4, 'in')],
+      [w(0, 'drone', 16, 0.45, 'in'), w(4, 'spyware', 2, 4, 'in')],
+      [w(0, 'worm', 7, 1.6, 'in'), w(5, 'spyware', 2, 4, 'in')],
+      [w(0, 'traffic', 6, 2, 'in'), w(1, 'trojan', 4, 3, 'in'), w(6, 'spyware', 2, 3, 'in')],
+      [w(0, 'drone', 22, 0.4, 'in'), w(2, 'controller', 2, 4, 'in'), w(5, 'spyware', 3, 3, 'in')],
+      [w(0, 'ransomware', 2, 4, 'in'), w(3, 'spyware', 4, 2.5, 'in'), w(6, 'worm', 5, 1.6, 'in')],
+      [w(0, 'spyware', 5, 2, 'in'), w(2, 'drone', 24, 0.4, 'in'), w(5, 'controller', 2, 4, 'in'), w(8, 'trojan', 3, 3, 'in')],
+    ],
+    drops: { cycles: 2850, scrap: 54, fragments: { firewall: 6 }, sets: ['coldStart', 'packetLoss'], odds: [40, 37, 18, 5] },
+  },
+  {
+    id: 'cold2', power: 217, tough: 2.5, challenge: 'noLocks', network: NETWORKS.loadingDock,
+    waves: [
+      [w(5, 'drone', 14, 0.45, 'in'), w(7, 'spyware', 2, 3, 'in')],
+      [w(0, 'ransomware', 2, 4, 'in'), w(3, 'worm', 5, 1.6, 'in')],
+      [w(0, 'spyware', 4, 2.5, 'in'), w(2, 'traffic', 6, 2, 'in'), w(3, 'trojan', 3, 3, 'in')],
+      [w(0, 'drone', 24, 0.4, 'in'), w(2, 'controller', 2, 4, 'in'), w(6, 'ransomware', 1, 1, 'in')],
+      [w(0, 'worm', 9, 1.4, 'in'), w(4, 'spyware', 4, 2.5, 'in')],
+      [w(0, 'ransomware', 3, 4, 'in'), w(3, 'trojan', 4, 3, 'in'), w(3, 'traffic', 5, 2, 'in'), w(8, 'spyware', 2, 3, 'in')],
+      [w(0, 'spyware', 5, 2, 'in'), w(2, 'worm', 8, 1.5, 'in'), w(5, 'drone', 24, 0.4, 'in'), w(8, 'controller', 2, 4, 'in'), w(10, 'ransomware', 2, 4, 'in')],
+    ],
+    drops: { cycles: 2950, scrap: 55, fragments: { crypto: 6 }, sets: ['handshake', 'fork'], odds: [38, 37, 20, 5] },
+  },
+  {
+    id: 'cold3', power: 229, tough: 2.85, challenge: 'noBlast', network: NETWORKS.loadingDock,
+    waves: [
+      [w(5, 'bomb', 1, 1, 'in'), w(6, 'drone', 10, 0.45, 'in')],
+      [w(0, 'bomb', 2, 6, 'in'), w(2, 'worm', 6, 1.8, 'in')],
+      [w(0, 'drone', 22, 0.4, 'in'), w(3, 'bomb', 2, 5, 'in'), w(5, 'controller', 1, 1, 'in')],
+      [w(0, 'traffic', 6, 2, 'in'), w(1, 'trojan', 4, 3, 'in'), w(4, 'bomb', 2, 5, 'in')],
+      [w(0, 'worm', 9, 1.4, 'in'), w(3, 'bomb', 2, 5, 'in'), w(6, 'spyware', 3, 3, 'in')],
+      [w(0, 'ransomware', 2, 4, 'in'), w(2, 'bomb', 3, 4, 'in'), w(5, 'drone', 16, 0.45, 'in')],
+      [w(0, 'bomb', 4, 4, 'in'), w(2, 'worm', 9, 1.4, 'in'), w(6, 'drone', 26, 0.4, 'in'), w(9, 'controller', 2, 4, 'in'), w(12, 'trojan', 3, 3, 'in')],
+    ],
+    drops: { cycles: 3050, scrap: 57, fragments: { hunter: 6 }, sets: ['overflow', 'zeroTrust'], odds: [37, 37, 21, 5] },
+  },
+  {
+    id: 'cold4', power: 240, tough: 2.85, challenge: 'noneDown', network: NETWORKS.mirrorHall,
+    waves: [
+      [w(5, 'worm', 5, 1.8, 'west'), w(5, 'worm', 5, 1.8, 'east')],
+      [w(0, 'drone', 16, 0.45, 'west'), w(0, 'drone', 16, 0.45, 'east'), w(3, 'controller', 1, 1, 'west'), w(3, 'controller', 1, 1, 'east')],
+      [w(0, 'spyware', 3, 3, 'west'), w(1, 'spyware', 3, 3, 'east')],
+      [w(0, 'trojan', 3, 3, 'west'), w(0, 'traffic', 4, 2, 'west'), w(1, 'trojan', 3, 3, 'east'), w(1, 'traffic', 4, 2, 'east')],
+      [w(0, 'bomb', 2, 5, 'west'), w(2, 'bomb', 2, 5, 'east'), w(3, 'drone', 14, 0.45, 'west')],
+      [w(0, 'ransomware', 2, 4, 'west'), w(1, 'ransomware', 2, 4, 'east'), w(4, 'worm', 6, 1.6, 'west')],
+      [w(0, 'worm', 8, 1.4, 'west'), w(0, 'worm', 8, 1.4, 'east'), w(5, 'bomb', 2, 5, 'west'), w(5, 'spyware', 3, 3, 'east')],
+      [w(0, 'drone', 24, 0.4, 'west'), w(0, 'drone', 24, 0.4, 'east'), w(3, 'controller', 2, 4, 'west'), w(3, 'controller', 2, 4, 'east'), w(6, 'trojan', 3, 3, 'west'), w(8, 'bomb', 2, 4, 'east')],
+    ],
+    drops: { cycles: 3150, scrap: 59, fragments: { decoy: 6 }, sets: ['fork', 'coldStart'], odds: [36, 37, 22, 5] },
+  },
+  {
+    id: 'cold5', power: 251, tough: 2.7, challenge: 'noCopies', network: NETWORKS.mirrorHall,
+    waves: [
+      [w(5, 'trojan', 3, 3, 'west'), w(5, 'traffic', 5, 2, 'west')],
+      [w(0, 'worm', 8, 1.5, 'east'), w(3, 'spyware', 3, 3, 'west')],
+      [w(0, 'drone', 24, 0.4, 'west'), w(2, 'controller', 2, 4, 'west'), w(4, 'bomb', 2, 5, 'east')],
+      [w(0, 'ransomware', 3, 4, 'east'), w(2, 'worm', 7, 1.5, 'west')],
+      [w(0, 'trojan', 4, 3, 'east'), w(0, 'traffic', 5, 2, 'east'), w(3, 'spyware', 4, 2.5, 'west'), w(6, 'bomb', 1, 1, 'west')],
+      [w(0, 'worm', 10, 1.2, 'west'), w(3, 'drone', 20, 0.4, 'east'), w(6, 'controller', 2, 4, 'east')],
+      [w(0, 'ransomware', 3, 4, 'west'), w(2, 'bomb', 3, 4, 'east'), w(5, 'trojan', 3, 3, 'west')],
+      [w(0, 'worm', 10, 1.2, 'east'), w(1, 'spyware', 5, 2, 'west'), w(4, 'drone', 26, 0.4, 'west'), w(7, 'controller', 2, 4, 'west'), w(8, 'ransomware', 2, 4, 'east'), w(10, 'trojan', 3, 3, 'east')],
+    ],
+    drops: { cycles: 3250, scrap: 61, fragments: { ghost: 6 }, sets: ['packetLoss', 'handshake'], odds: [35, 36, 23, 6] },
+  },
+  {
+    id: 'cold6', power: 259, tough: 3.5, challenge: 'noBlast', network: NETWORKS.mirrorHall,
+    waves: [
+      [w(5, 'bomb', 2, 4, 'west'), w(6, 'drone', 14, 0.45, 'east')],
+      [w(0, 'spyware', 4, 2.5, 'east'), w(2, 'worm', 7, 1.5, 'west')],
+      [w(0, 'ransomware', 3, 4, 'west'), w(3, 'bomb', 2, 5, 'east'), w(5, 'trojan', 3, 3, 'east')],
+      [w(0, 'drone', 26, 0.35, 'west'), w(1, 'drone', 22, 0.4, 'east'), w(3, 'controller', 2, 4, 'west'), w(4, 'controller', 1, 1, 'east')],
+      [w(0, 'bomb', 4, 3, 'west'), w(2, 'spyware', 4, 2.5, 'east'), w(4, 'worm', 7, 1.5, 'east')],
+      [w(0, 'trojan', 5, 2.5, 'west'), w(0, 'traffic', 6, 2, 'west'), w(3, 'ransomware', 3, 4, 'east')],
+      [w(0, 'worm', 10, 1.2, 'west'), w(3, 'bomb', 3, 4, 'west'), w(4, 'drone', 24, 0.4, 'east'), w(7, 'controller', 2, 4, 'east')],
+      [w(0, 'ransomware', 3, 4, 'east'), w(1, 'spyware', 5, 2, 'west'), w(4, 'bomb', 4, 3, 'east'), w(5, 'worm', 10, 1.2, 'west'), w(8, 'trojan', 4, 3, 'east')],
+    ],
+    drops: { cycles: 3350, scrap: 64, fragments: { firewall: 6 }, sets: ['zeroTrust', 'overflow'], odds: [34, 36, 24, 6] },
+  },
+  {
+    id: 'cold7', power: 278, tough: 3.35, challenge: 'noLocks', network: NETWORKS.collection,
+    waves: [
+      [w(5, 'worm', 5, 1.6, 'top'), w(6, 'drone', 14, 0.45, 'west')],
+      [w(0, 'ransomware', 2, 4, 'west'), w(1, 'ransomware', 2, 4, 'east')],
+      [w(0, 'spyware', 4, 2.5, 'top'), w(2, 'trojan', 3, 3, 'west'), w(2, 'traffic', 4, 2, 'west')],
+      [w(0, 'drone', 22, 0.4, 'west'), w(1, 'drone', 22, 0.4, 'east'), w(3, 'controller', 2, 4, 'west'), w(4, 'controller', 1, 1, 'east')],
+      [w(0, 'bomb', 3, 4, 'top'), w(2, 'worm', 7, 1.5, 'west'), w(3, 'worm', 5, 1.6, 'east')],
+      [w(0, 'ransomware', 3, 4, 'top'), w(2, 'spyware', 4, 2.5, 'west'), w(4, 'trojan', 4, 3, 'east'), w(4, 'traffic', 4, 2, 'east')],
+      [w(0, 'drone', 26, 0.35, 'top'), w(2, 'controller', 2, 4, 'top'), w(3, 'bomb', 3, 4, 'west'), w(5, 'ransomware', 2, 4, 'east')],
+      [w(0, 'worm', 10, 1.2, 'top'), w(2, 'trojan', 4, 3, 'west'), w(4, 'ransomware', 3, 4, 'east'), w(5, 'spyware', 5, 2, 'west'), w(7, 'bomb', 3, 4, 'top')],
+    ],
+    drops: { cycles: 3450, scrap: 66, fragments: { hunter: 6 }, sets: ['coldStart', 'fork'], odds: [33, 36, 25, 6] },
+  },
+  {
+    id: 'cold8', power: 290, tough: 2.75, challenge: 'noneDown', network: NETWORKS.collection,
+    waves: [
+      [w(5, 'spyware', 3, 3, 'west'), w(6, 'spyware', 3, 3, 'east')],
+      [w(0, 'worm', 7, 1.5, 'top'), w(3, 'bomb', 2, 4, 'east')],
+      [w(0, 'trojan', 4, 3, 'west'), w(0, 'traffic', 5, 2, 'west'), w(1, 'trojan', 3, 3, 'east'), w(4, 'ransomware', 2, 4, 'top')],
+      [w(0, 'drone', 28, 0.35, 'west'), w(2, 'controller', 2, 4, 'west'), w(3, 'spyware', 4, 2.5, 'east')],
+      [w(0, 'bomb', 4, 3, 'top'), w(2, 'ransomware', 3, 4, 'west'), w(4, 'worm', 7, 1.5, 'east')],
+      [w(0, 'worm', 10, 1.2, 'west'), w(2, 'trojan', 5, 2.5, 'top'), w(2, 'traffic', 5, 2, 'top'), w(4, 'drone', 20, 0.4, 'east'), w(6, 'controller', 1, 1, 'east')],
+      [w(0, 'ransomware', 4, 3, 'east'), w(2, 'bomb', 3, 4, 'west'), w(4, 'spyware', 5, 2, 'top')],
+      [w(0, 'drone', 28, 0.35, 'top'), w(2, 'controller', 2, 4, 'top'), w(2, 'worm', 10, 1.2, 'east'), w(4, 'bomb', 4, 3, 'west'), w(6, 'ransomware', 3, 4, 'east'), w(8, 'trojan', 4, 3, 'west')],
+    ],
+    drops: { cycles: 3550, scrap: 68, fragments: { decoy: 3, crypto: 6 }, sets: ['handshake', 'packetLoss'], odds: [32, 36, 26, 6] },
+  },
+  {
+    id: 'cold9', power: 305, tough: 2.95, challenge: 'noneDown', network: NETWORKS.collection,
+    waves: [
+      [w(5, 'drone', 20, 0.4, 'west'), w(5, 'drone', 20, 0.4, 'east'), w(8, 'controller', 1, 1, 'west')],
+      [w(0, 'worm', 8, 1.4, 'top'), w(3, 'spyware', 4, 2.5, 'west')],
+      [w(0, 'ransomware', 3, 4, 'east'), w(2, 'trojan', 4, 3, 'west'), w(2, 'traffic', 5, 2, 'west')],
+      [w(0, 'bomb', 4, 3, 'top'), w(2, 'worm', 8, 1.4, 'east'), w(4, 'drone', 18, 0.4, 'west')],
+      [w(0, 'spyware', 5, 2, 'east'), w(2, 'ransomware', 3, 4, 'west'), w(4, 'trojan', 4, 3, 'top'), w(4, 'traffic', 4, 2, 'top')],
+      [w(0, 'collector', 1, 1, 'top'), w(6, 'worm', 8, 2.5, 'west'), w(8, 'drone', 20, 0.8, 'east'), w(14, 'bomb', 3, 7, 'west'), w(18, 'spyware', 3, 4, 'east')],
+    ],
+    drops: { cycles: 3650, scrap: 71, fragments: { hunter: 3, firewall: 3, ghost: 3 }, sets: ['fork', 'coldStart', 'zeroTrust'], odds: [28, 36, 28, 8] },
   },
 ];
 export const zoneOf = (id: string): Zone => ZONES.find((z) => z.id === id) ?? ZONES[0]!;
+/** Who comes, in the order they appear. A controller is part of the botnet. */
+export const enemiesOf = (zone: Zone): EnemyKind[] => [...new Set(zone.waves.flat().map((g) => g.kind))].filter((k) => k !== 'controller');

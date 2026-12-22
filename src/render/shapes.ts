@@ -70,6 +70,9 @@ export function enemyShape(kind: EnemyKind): string {
     controller: `<path d="M0 -14L14 10H-14Z" ${hollow} stroke-width="2.5"/><circle cx="0" cy="2" r="3.5" ${fill}/>`,
     trojan: `<path d="M0 -11L10 -5.5V5.5L0 11L-10 5.5V-5.5Z" ${fill}/><circle cx="0" cy="0" r="4.5" fill="${VOID}"/>`,
     ransomware: `<rect x="-9" y="-9" width="18" height="18" ${hollow} stroke-width="3"/><path d="M-4 0H4" fill="none" stroke="${THREAT}" stroke-width="3"/>`,
+    spyware: `<path d="M-13 0Q0 -13 13 0Q0 13 -13 0Z" ${hollow} stroke-width="2.5"/><circle cx="0" cy="0" r="4" ${fill}/>`,
+    bomb: `<circle cx="0" cy="1" r="9" ${fill}/><path d="M0 -8V-13H5" fill="none" stroke="${THREAT}" stroke-width="2.5"/><path d="M-4 1H4M0 -3V5" fill="none" stroke="${VOID}" stroke-width="2.5"/>`,
+    collector: `<path d="M-17 -10L-7 -17H7L17 -10V10L7 17H-7L-17 10Z" ${hollow} stroke-width="3"/><path d="M-9 -3H9L5 7H-5Z" ${fill}/>`,
     traffic: `<circle cx="0" cy="0" r="5.5" fill="${VOID}" stroke="${QUIET}" stroke-width="2"/>`,
   }[kind];
 }

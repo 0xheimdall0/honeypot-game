@@ -99,12 +99,12 @@ export function topBar(menu: Menu, back: [string, Screen] | null): HTMLElement {
     back ? el('button', { class: 'back', type: 'button', onclick: () => menu.go(back[1]) }, el('span', { textContent: back[0] })) : el('h1', { textContent: T.title }),
     el('p', { class: 'purse' }, el('b', { textContent: number(cycles) }), ' Cycles', el('b', { textContent: number(scrap) }), ' Scrap'));
 }
-/** My agents in thumb reach. */
-export function squad(menu: Menu, chosen: AgentId | null, pick: (agent: AgentId) => void, label = (a: AgentId): string => T.power(agentPower(menu.store.save, a))): HTMLElement {
+/** My agents in thumb reach. With `team`, it shows who is in it. */
+export function squad(menu: Menu, chosen: AgentId | null, pick: (agent: AgentId) => void, label = (a: AgentId): string => T.power(agentPower(menu.store.save, a)), team?: readonly AgentId[]): HTMLElement {
   return el('nav', { class: 'squad' }, ...AGENT_IDS.filter((id) => menu.store.save.found.includes(id)).map((id) => {
-    const button = el('button', { type: 'button', class: id === chosen ? 'on' : '', onclick: () => pick(id) }, glyph(id, menu.store.save.agents[id].rank, 44), el('span', { textContent: label(id) }));
+    const button = el('button', { type: 'button', class: id === chosen || team?.includes(id) ? 'on' : team ? 'out' : '', onclick: () => pick(id) }, glyph(id, menu.store.save.agents[id].rank, 44), el('span', { textContent: label(id) }));
     button.ariaLabel = AGENT_TEXT[id].name;
-    button.ariaPressed = String(id === chosen);
+    button.ariaPressed = String(team ? team.includes(id) : id === chosen);
     return button;
   }));
 }

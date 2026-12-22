@@ -128,9 +128,9 @@ describe('the squad', () => {
   });
   it('takes only agents that were found, each once, and never none or too many', () => {
     expect(get(setSquad(all, ['hasp', 'murmur'])).squad).toEqual(['hasp', 'murmur']);
-    expect(setSquad(all, [])).toEqual({ ok: false, reason: 'missing' });
+    expect(setSquad(all, [])).toEqual({ ok: false, reason: 'notEmpty' });
     expect(setSquad(all, ['tine', 'tine'])).toEqual({ ok: false, reason: 'missing' });
     expect(setSquad(newGame(1), ['tine', 'hasp'])).toEqual({ ok: false, reason: 'missing' });
-    expect(setSquad(all, ['tine', 'hasp', 'lintel', 'vesper'])).toEqual({ ok: false, reason: 'full' });
+    expect(setSquad(all, ['tine', 'hasp', 'lintel', 'vesper'])).toEqual({ ok: false, reason: 'noPlace' });
   });
 });

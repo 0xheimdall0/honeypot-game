@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OLD_MAIL_RELAY } from '../../../src/content/networks';
+import { OLD_MAIL_RELAY } from '../../bots/reference';
 import { newGame as fresh } from '../../../src/economy/agents';
 import { MAP } from '../../../src/content/map';
 import { MEETING_ORDER } from '../../../src/content/practice';

@@ -320,3 +320,7 @@ h2 { font: 500 21px/1.1 Gemunu, sans-serif; }
 .pulse::after { content: ''; inset: -2px; animation-delay: 1.3s; animation-duration: 2.6s; }
 @keyframes pulse { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.9); opacity: 0; } }
 .place .middle { margin: auto 0; display: grid; gap: 14px; font-size: 18px; }
+
+.choose { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.choose .plain { padding: 0; }
+.squad button.out .glyph { opacity: .35; }

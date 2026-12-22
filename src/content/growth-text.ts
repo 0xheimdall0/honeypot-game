@@ -65,7 +65,7 @@ export const CHALLENGE_TEXT: Record<Challenge, { star: string; tip: string }> = 
   noCopies: { star: 'No worm copies itself', tip: 'A worm copied itself. Hold worms with Lintel, or reach them sooner with Tine.' },
   noLocks: { star: 'No agent gets locked', tip: 'An agent was locked. Destroy ransomware before it reaches a socket, or move the agent away in time.' },
   noneDown: { star: 'No agent goes offline', tip: 'An agent went offline. Shield it with Unlock, or move it before it falls.' },
-  fourAgents: { star: 'Win with 4 agents or fewer', tip: 'You used all 5 agents. Try leaving out the one that helped least here.' },
+  noBlast: { star: 'No bomb goes off by itself', tip: 'A logic bomb ran out of time. Destroy it early, while it is among other enemies.' },
 };
 export const REASON_TEXT: Record<Reason, string> = {
   cycles: 'Not enough Cycles. Every win gives some.',
@@ -82,6 +82,8 @@ export const REASON_TEXT: Record<Reason, string> = {
   dark: 'You can’t see that yet.',
   notCleared: 'Clear this place first.',
   done: 'Nothing new here.',
+  noPlace: 'The squad is full. Tap someone in it to make room.',
+  notEmpty: 'Someone has to go.',
   full: `${GROWTH.maxBuilds} builds are the most. Remove one first.`,
 };
 const s = (n: number, one: string, many = `${one}s`): string => `${number(n)} ${n === 1 ? one : many}`;
@@ -122,6 +124,8 @@ export const MENU = {
   whoHelps: 'Good against them',
   handledBy: (names: string) => `Good against it: ${names}`,
   about: 'About',
+  squad: (n: number, of: number) => `Your squad: ${n} of ${of}`,
+  suggested: 'Take the suggested squad',
   step: {
     practice: (a: string) => `Meet ${a}`,
     rank: (a: string) => `Rank up ${a}`,

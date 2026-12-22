@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OLD_MAIL_RELAY } from '../../src/content/networks';
+import { OLD_MAIL_RELAY } from '../bots/reference';
 import { agent, applyOrder, battle, enemy, line, one, run, runUntil } from './helpers';
 
 describe('abilities', () => {

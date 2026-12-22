@@ -22,7 +22,7 @@ export interface MapNode {
 }
 
 const battle = (id: string, region: RegionId, x: number, y: number, ...links: string[]): MapNode => ({ id, region, x, y, kind: 'battle', links });
-const FIRST = { cycles: 300, scrap: 15 };
+const FIRST = { cycles: 500, scrap: 15 };
 const SECOND = { cycles: 1800, scrap: 45 };
 const SECRET = { cycles: 1200, scrap: 60 };
 

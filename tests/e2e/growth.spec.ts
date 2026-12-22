@@ -6,9 +6,9 @@ import { deploy, module, openApp, save, shot, startBattle, withSave, WON } from 
 
 const win = (page: Page) => page.evaluate(() => {
   const s = window.honeypot.state;
-  s.wave = 7;
+  s.wave = s.def.waves.length - 1;
   s.enemies = [];
-  s.spawned = s.def.waves[7]!.map((g) => g.count);
+  s.spawned = s.def.waves.at(-1)!.map((g) => g.count);
 });
 const RICH: Partial<Save> = { ...WON, cycles: 60_000, scrap: 900, fragments: { firewall: 30, hunter: 14, decoy: 0, crypto: 0, ghost: 0 }, seen: ['system.levels'], nextModule: 50 };
 const MANY: Module[] = [
@@ -41,7 +41,7 @@ test('the first win pays once, and opens levels and a scan', async ({ page }, in
   const paid = await save(page);
   expect([paid.cycles, paid.modules.length, paid.battle]).toEqual([ZONES[0]!.drops.cycles, 1, null]);
   await page.reload();
-  expect(await save(page)).toEqual(paid);
+  expect(await save(page)).toEqual({ ...paid, squad: paid.squad.slice(0, 3) }); // only three fit so early
   await expect(page.getByRole('button', { name: /^Level up/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Scan from Old Mail Relay' })).toBeVisible();
   await reachable(page, '.home .foot button');

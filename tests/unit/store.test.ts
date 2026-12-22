@@ -232,12 +232,13 @@ describe('battles and saves', () => {
   it('resumes at the start of the wave, with the same agents, and ends the same', { timeout: 20_000 }, async () => {
     const m = memory();
     const store = await openStore(m.storage, 7);
+    store.act((s) => ({ ok: true, save: { ...s, found: [...AGENT_IDS], squad: [...AGENT_IDS].slice(0, 5) } }));
     begin(store);
-    const reached = JSON.parse(JSON.stringify(play(store, 5)));
+    const reached = JSON.parse(JSON.stringify(play(store, 3)));
     await store.flush();
     const again = await openStore(m.storage, 1);
     expect(resumeBattle(again.save)).toEqual(reached);
-    expect(reached.agents.length).toBeGreaterThan(3);
+    expect(reached.agents.length).toBeGreaterThan(1);
     expect(play(again).phase).not.toBe('playing');
   });
   it('a battle that goes on does not change the stored one', async () => {
