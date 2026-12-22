@@ -1,0 +1,27 @@
+:root {
+  --void: #03070b;
+  --mine: #d3e9f7;
+  --quiet: #7d95a5;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--void);
+  color: var(--mine);
+  font: 15px/1.4 system-ui, sans-serif;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#radar { position: fixed; inset: 0; }
+#radar canvas { display: block; }
+#radar p { position: absolute; inset: 40% 32px auto; }
+#version {
+  position: fixed;
+  left: calc(20px + env(safe-area-inset-left));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  font-size: 13px;
+  color: var(--quiet);
+}

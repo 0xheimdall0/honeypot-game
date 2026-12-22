@@ -1,0 +1,24 @@
+# Honeypot
+
+Cybersecurity tower defense for iPhone, also runs in a PC browser. Offline, no server.
+Design: `docs/spec.md`. `docs/decisions.md` overrides it. Current milestone: **M0**.
+
+## Commands
+- `pnpm dev`: play in the browser
+- `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`: run all three before a commit, in parallel
+- `pnpm build && pnpm exec cap sync ios`: refresh the iPhone project
+- Release: raise `version` in `package.json`, push tag `vX.Y.Z`. See `docs/install-iphone.md`
+
+## Structure
+- `src/render/`, `src/ui/`: display only, no rules
+- `src/sim/`, `src/economy/`: pure code, no graphics (from M1 and M2)
+- `src/content/`: game data, never engine code (from M1)
+- `tests/unit` Vitest, `tests/e2e` Playwright at iPhone sizes
+- `design/`: still screens, never shipped
+
+## Conventions
+- TypeScript strict. TDD for simulation, economy, loot and saves.
+- Story solution goes only in `docs/story-spoilers.md`. Never reveal it in chat, plans, commits or summaries.
+- The repo may be public: no personal data. Commits use the GitHub no-reply address.
+- App identifier `dev.heimdall.honeypot` never changes, or saves are lost.
+- Color always has a meaning: ice is my network, red is threats, one accent per family.

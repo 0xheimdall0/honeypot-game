@@ -1,0 +1,19 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const iphone = { ...devices['iPhone 15'], baseURL: 'http://127.0.0.1:4173' };
+
+export default defineConfig({
+  testDir: 'tests/e2e',
+  fullyParallel: true,
+  reporter: 'list',
+  projects: [
+    { name: 'iphone', use: { ...iphone, viewport: { width: 393, height: 852 } } },
+    { name: 'iphone-small', use: { ...iphone, viewport: { width: 375, height: 667 } } },
+  ],
+  webServer: {
+    command: 'pnpm build && pnpm preview --host 127.0.0.1',
+    url: 'http://127.0.0.1:4173',
+    reuseExistingServer: false,
+    timeout: 60_000,
+  },
+});
