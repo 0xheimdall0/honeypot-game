@@ -113,7 +113,7 @@ export const INTERCEPT_TEXT = {
   again: (left: number) => `Intercept again (${left} Signals)`,
   need: (n: number) => `${s(n, 'more Signal')} to go. Every battle you win gives one.`,
   from: 'Where do Signals come from?',
-  how: 'Every battle you win gives 1, every new star 1 more, and the first win on a higher level 3 more.',
+  how: 'Every battle you win gives 1, every new star 1 more, and the first win on a higher level 3 more. Endless gives 5 for a new record at every 10th wave.',
   unknown: (a: string) => `A side of ${a} you haven’t found.`,
   sideOf: (a: string) => `Another side of ${a}`,
   wear: (v: string) => `Play as ${v}`,
@@ -142,12 +142,12 @@ export const ENDLESS_TEXT = {
   endTitle: 'End this run?',
   endText: 'Your record and everything you found stay.',
   thenChoose: 'Then: a choice',
-  away: (cycles: number, scrap: number) => `While you were away: ${cycles.toLocaleString('en-US')} Cycles and ${scrap} Scrap.`,
+  away: (cycles: number, scrap: number) => `While you were away: ${number(cycles)} Cycles and ${number(scrap)} Scrap.`,
 };
 /** One sentence when something opens. */
 export const NEWS_TEXT: Record<SystemId, string> = {
   replay: 'You have 3 stars somewhere. Now a Replay gives you its full loot at once. Every battle you win gives 2.',
-  track: 'Missing something? Pin it on an agent’s page, and the map marks where to get it.',
+  track: 'Missing something? Pin a rank on an agent’s page, or a set on a module’s, and the map marks where to get it.',
   threat: 'Places you’ve won now have a level 2: tougher, with better loot. You never have to.',
   away: 'From now on your agents collect Cycles and Scrap while you’re away.',
   intercept: 'Strange signals. Intercept them: there may be another side to an agent you know.',

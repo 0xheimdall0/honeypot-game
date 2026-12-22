@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { REPLAY, SIGNALS } from '../../../src/content/balance';
 import { levelOf, ZONES, zoneOf } from '../../../src/content/zones';
-import { newGame, resetAgent, SAVE_VERSION } from '../../../src/economy/agents';
+import { intercept } from '../../../src/economy/intercept';
+import { startRun } from '../../../src/economy/endless';
+import type { AgentId, VariantId } from '../../../src/sim/types';
+import { newGame, rankUp, resetAgent, SAVE_VERSION } from '../../../src/economy/agents';
 import { startBattle } from '../../../src/economy/battles';
 import { rewardFor, winsToRare, zoneSave } from '../../../src/economy/loot';
 import { readSave } from '../../../src/economy/migrations';
@@ -128,6 +131,43 @@ describe('tracking', () => {
     const t = ok(resetAgent(ok(track({ ...s, fragments: { ...s.fragments, hunter: 0 } }, { kind: 'rank', agent: 'tine' })), 'tine'));
     expect([missing(t), sources(t)]).toEqual([null, []]);
   });
+});
+
+describe('a pin that is reached goes away', () => {
+  const pinned = (): Save => ({ ...far(), track: { kind: 'rank', agent: 'tine' } });
+  it('by a reset, and by a rank', () => {
+    const s = pinned();
+    s.agents = { ...s.agents, tine: { ...s.agents.tine, rank: 3, spentFragments: 500 } };
+    const back = ok(resetAgent(s, 'tine'));
+    expect([back.track, missing(back)]).toEqual([null, null]);
+    const rich = { ...pinned(), fragments: { ...pinned().fragments, hunter: 999 } };
+    expect(missing(rich)).toBe(null);
+    expect(ok(rankUp(rich, 'tine')).track).toBe(null);
+  });
+  it('by a draw', () => {
+    const need = missing({ ...pinned(), fragments: { ...pinned().fragments, hunter: 0 } })!;
+    let done = 0;
+    for (let rng = 1; rng < 60; rng++) {
+      const s = { ...pinned(), rng, signals: 10, fragments: { hunter: need - 1, firewall: 999, decoy: 999, crypto: 999, ghost: 999 } };
+      const r = intercept(s)!;
+      if (r.got.kind !== 'fragments') continue;
+      done++;
+      expect(r.save.track).toBe(null);
+    }
+    expect(done).toBeGreaterThan(5);
+  });
+});
+it('ids that this version does not know are left out, not fatal', () => {
+  let s: Save = { ...far(), seen: [...SYSTEMS.map((x) => `open.${x}`)] };
+  s = ok(startRun(s, 'undertow'));
+  s.records = { undertow: { wave: 7, squad: ['newbie' as AgentId, 'tine'] } };
+  s.run!.state.def.loadouts!.tine!.variant = 'zzz' as VariantId;
+  const read = readSave(JSON.parse(JSON.stringify(s))) as Save;
+  expect(read.records['undertow']).toEqual({ wave: 7, squad: ['tine'] });
+  expect(read.run!.state.def.loadouts!.tine!.variant).toBeUndefined();
+  const empty = JSON.parse(JSON.stringify(s)) as Save;
+  Object.assign(empty.run!, { offer: [] }).state.phase = 'won';
+  expect((readSave(empty) as Save).run).toBe(null);
 });
 
 describe('new systems', () => {

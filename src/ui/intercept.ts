@@ -53,7 +53,7 @@ const foundPage = (menu: Menu, got: Draw | { kind: 'module'; module: Module }): 
     el('div', { class: 'middle' }, picture, el('div', { class: 'words' }, el('h1', { textContent: words[0] }), words[1] && el('p', { class: 'quiet', textContent: words[1] }), el('p', { textContent: words[2] }))),
     el('div', { class: 'foot' }, first, can ? action(X.again(save.signals), () => draw(menu), !!first) : action(T.network, () => menu.go(homePage(menu)), !!first)));
   // A tap anywhere but on a button ends the show.
-  view.onpointerdown = () => view.classList.add('shown');
+  view.onclick = () => view.classList.add('shown');
   return view;
 };
 function draw(menu: Menu): void {

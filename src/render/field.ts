@@ -330,7 +330,8 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
     over.circle(p.x, p.y, 5).fill(color);
     if (variant === 'needle') {
       over.circle(p.x, p.y, VARIANT.needle.reach).stroke({ width: 1, color, alpha: 0.5 });
-      const e = [...s.enemies].sort((a, b) => distance(a.x, a.y, p.x, p.y) - distance(b.x, b.y, p.x, p.y))[0];
+      // Only those the player can tell apart. Anything else would give away a Trojan.
+      const e = s.enemies.filter((e) => !isHidden(e)).sort((a, b) => distance(a.x, a.y, p.x, p.y) - distance(b.x, b.y, p.x, p.y))[0];
       if (e && distance(e.x, e.y, p.x, p.y) <= VARIANT.needle.reach) over.circle(e.x, e.y, 15).stroke({ width: 2.5, color });
     } else if (variant === 'rake') {
       const d = distance(agent.x, agent.y, p.x, p.y) || 1;
@@ -421,6 +422,14 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
           const color = FAMILY[e.agent];
           if (e.agent === 'tine') {
             const d = distance(e.fromX, e.fromY, e.x, e.y) || 1;
+            if (loadoutOf(state, 'tine').variant === 'rake') {
+              const [ux, uy] = [(e.x - e.fromX) / d, (e.y - e.fromY) / d];
+              const { length, spread } = VARIANT.rake;
+              const [near, far] = [ABILITY.lanceHalfWidth, ABILITY.lanceHalfWidth + length * spread];
+              const [tx, ty] = [e.fromX + ux * length, e.fromY + uy * length];
+              add(0.4, (g, left) => g.poly([e.fromX - uy * near, e.fromY + ux * near, tx - uy * far, ty + ux * far, tx + uy * far, ty - ux * far, e.fromX + uy * near, e.fromY - ux * near]).fill({ color, alpha: left * 0.6 }));
+              continue;
+            }
             const ex = e.fromX + ((e.x - e.fromX) / d) * ABILITY.lanceLength;
             const ey = e.fromY + ((e.y - e.fromY) / d) * ABILITY.lanceLength;
             add(0.4, (g, left) => g.moveTo(e.fromX, e.fromY).lineTo(ex, ey).stroke({ width: ABILITY.lanceHalfWidth * 2 * left, color, alpha: 0.35 + left * 0.5 }));

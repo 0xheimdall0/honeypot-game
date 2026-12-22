@@ -32,7 +32,9 @@ let returning = true;
 let placed = false;
 /** What the page is telling about. Once the player goes on, it isn't new any more. */
 let telling: SystemId | null = null;
-export const heard = (menu: Menu): void => {
+/** `opened`: the player went straight to this system, so there is nothing left to tell. */
+export const heard = (menu: Menu, opened?: SystemId): void => {
+  if (opened) menu.store.act((s) => ({ ok: true, save: told(s, opened) }));
   const what = telling;
   if (what) menu.store.act((s) => ({ ok: true, save: told(s, what) }));
   telling = null;
@@ -125,13 +127,13 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
     const last = save.map.cleared.at(-1)!;
     const words = stranger ? M.meet(AGENT_TEXT[stranger].name) : about ? lineOf(save, about) : M.allDone;
     const latest = save.battle || stranger ? null : news(save);
-    telling = latest;
+    telling = selected ? null : latest;
     const gathered = menu.gathered;
     menu.gathered = null;
     const line = latest && !selected ? NEWS_TEXT[latest] : returning && !selected && !stranger && next && last !== 'home' && last !== next.id ? M.wasAt(nameOf(last), nameOf(next.id)) : words;
     const growth = nextStep(save);
     const toDeep = (): void => {
-      heard(menu);
+      heard(menu, 'endless');
       menu.go(deepPage(menu));
     };
     const main = (): HTMLElement[] => {
@@ -177,7 +179,7 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
       el('nav', { class: 'tabs' },
         el('button', { type: 'button', textContent: M.agents, onclick: () => menu.go(agentPage(menu, save.squad[0]!)) }),
         open.modules && el('button', { type: 'button', textContent: T.modules, onclick: () => menu.go(moduleList(menu)) }),
-        isOpen(save, 'intercept') && el('button', { type: 'button', class: save.signals >= INTERCEPT.cost ? 'ready' : '', textContent: INTERCEPT_TEXT.tab, onclick: () => { heard(menu); menu.go(interceptPage(menu)); } }),
+        isOpen(save, 'intercept') && el('button', { type: 'button', class: save.signals >= INTERCEPT.cost ? 'ready' : '', textContent: INTERCEPT_TEXT.tab, onclick: () => { heard(menu, 'intercept'); menu.go(interceptPage(menu)); } }),
         el('button', { type: 'button', textContent: HELP_TEXT.title, onclick: () => menu.go(helpPage(menu)) }),
         el('button', { type: 'button', textContent: T.settings, onclick: () => menu.go(settingsPage(menu)) })));
     const head = el('div', { class: 'head' }, topBar(menu, null), title, still);

@@ -69,6 +69,16 @@ describe('variants', () => {
     expect(enemy(s).y).toBeLessThan(3);
     expect(speed(s)).toBeGreaterThan(10);
   });
+  it('Recoil never throws a turned enemy toward the Core', () => {
+    const s = wearing('recoil', one('trojan'));
+    run(s, 330);
+    const e = enemy(s);
+    // As after an Echo behind it: on the last cable, walking away from the Core.
+    Object.assign(e, { mode: 'move', cable: 2, from: 'core', to: 'b', pos: 60 });
+    s.nextId++;
+    use(s, 'lintel', 0, 250);
+    expect([e.from, e.to, e.pos]).toEqual(['b', 'core', 0]);
+  });
   it('Sluice and Recoil hurt from rank 3', () => {
     for (const [variant, wait] of [['sluice', 40], ['recoil', 1]] as const) {
       const s = wearing(variant, one('trojan'), 'b', 3);

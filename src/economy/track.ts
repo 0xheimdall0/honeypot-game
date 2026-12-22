@@ -12,7 +12,8 @@ export function missing(save: Save, t = save.track): number | null {
   if (!t) return null;
   if (t.kind === 'rank') {
     const cost = rankCost(save.agents[t.agent].rank);
-    return cost === null ? null : cost - save.fragments[FAMILY_OF[t.agent]] || null;
+    const left = (cost ?? 0) - save.fragments[FAMILY_OF[t.agent]];
+    return left > 0 ? left : null;
   }
   return ([0, 1, 2] as Slot[]).filter((slot) => !save.modules.some((m) => m.set === t.set && m.slot === slot)).length || null;
 }

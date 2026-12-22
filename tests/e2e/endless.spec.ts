@@ -80,7 +80,7 @@ test('a story battle and a run wait side by side, and a run can be ended', async
 });
 test('coming back shows one quiet line, once', async ({ page }, info) => {
   await withSave(page, { ...DONE, away: { since: Date.now() - 6 * 3_600_000 } });
-  await expect(page.getByText(/^While you were away: [\d,]+ Cycles and \d+ Scrap\.$/)).toBeVisible();
+  await expect(page.getByText(/^While you were away: [\d\s]+ Cycles and \d+ Scrap\.$/)).toBeVisible();
   await shot(page, info, 'away');
   const { cycles } = await save(page);
   expect(cycles).toBeGreaterThan(0);

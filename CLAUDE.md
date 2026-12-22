@@ -1,7 +1,7 @@
 # Honeypot
 
 Cybersecurity tower defense for iPhone, also runs in a PC browser. Offline, no server.
-Design: `docs/spec.md`. `docs/decisions.md` overrides it. Current milestone: **M4** (being built on branch `m4-return`, plan in `docs/superpowers/plans/`). 0.3.1 with M3 is published.
+Design: `docs/spec.md`. `docs/decisions.md` overrides it. Current milestone: **M4** (built on branch `m4-return`, waiting to be published as 0.4.0; plan in `docs/superpowers/plans/`). 0.3.1 with M3 is published.
 
 ## Commands
 - `pnpm dev`: play in the browser

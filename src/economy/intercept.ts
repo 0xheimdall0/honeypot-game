@@ -5,6 +5,7 @@ import type { AgentId, VariantId } from '../sim/types';
 import { edit, FAMILY_OF, no } from './agents';
 import { rollRarity } from './loot';
 import { rollModule } from './modules';
+import { untrack } from './track';
 import type { Family, Module, Result, Save, SetId } from './types';
 
 export type Draw = { kind: 'variant'; id: VariantId } | { kind: 'module'; module: Module } | { kind: 'fragments'; family: Family; amount: number };
@@ -42,6 +43,7 @@ export function intercept(save: Save): { save: Save; got: Draw } | null {
       s.fragments[family] += INTERCEPT.fragments;
       got = { kind: 'fragments', family, amount: INTERCEPT.fragments };
     }
+    untrack(s);
   });
   return next.ok ? { save: next.save, got } : null;
 }
@@ -52,6 +54,7 @@ export function exchange(save: Save): { save: Save; module: Module } | null {
   const next = edit(save, (s) => {
     s.signals -= INTERCEPT.cost;
     module = add(s, 2);
+    untrack(s);
   });
   return next.ok ? { save: next.save, module } : null;
 }

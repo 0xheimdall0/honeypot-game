@@ -348,7 +348,8 @@ ul.sides svg { width: 46px; height: 46px; }
 .found .words, .found .foot { animation: arrive .35s 2.3s both; }
 .found.shown .torn i, .found.shown .words, .found.shown .foot { animation: none; }
 @keyframes lock { 0% { transform: translateX(var(--off)); opacity: 0; } 25% { opacity: .5; } 60% { transform: translateX(calc(var(--off) * -.4)); } 85% { opacity: .8; } 100% { transform: none; opacity: 1; } }
-@keyframes arrive { from { opacity: 0; } }
+/* Hidden, not only clear: a button nobody can see yet must not react. */
+@keyframes arrive { from { opacity: 0; visibility: hidden; } to { visibility: visible; } }
 .tabs button { min-height: 44px; min-width: 0; flex: 1; font: 500 20px/1 Gemunu, sans-serif; color: var(--quiet); }
 .spot { position: absolute; left: -28px; top: -28px; width: 56px; height: 56px; color: var(--quiet); }
 .spot span { position: absolute; left: 50%; bottom: 47px; transform: translateX(-50%); white-space: nowrap; font-size: 14px; text-shadow: 0 0 4px var(--void), 0 0 4px var(--void), 0 0 4px var(--void); }

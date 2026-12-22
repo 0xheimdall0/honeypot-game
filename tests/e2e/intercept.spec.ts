@@ -13,6 +13,9 @@ test('intercepting: the odds, the find, and playing as it', async ({ page }, inf
   await expect(page.getByText('For certain on the next one')).toBeVisible();
   await shot(page, info, 'intercept');
   await page.getByRole('button', { name: 'Intercept for 10 Signals' }).click();
+  // A second tap, while the buttons can't be seen yet, spends nothing.
+  const { x, y } = await page.evaluate(() => { const r = [...document.querySelectorAll('.found .foot button')].at(-1)!.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)!.closest('button') === null, [x, y])).toBe(true);
   await page.waitForTimeout(700);
   await shot(page, info, 'intercept-torn');
   const s = await save(page);
@@ -82,4 +85,25 @@ test('every variant can be aimed and used in a battle', async ({ page }, info) =
     // Nobody is locked or down, so there is nothing to release.
     await expect.poll(() => page.evaluate(() => window.honeypot.state.agents[0]!.abilityReadyAt > 0), { message: v }).toBe(v !== 'skeleton');
   }
+});
+test('the tab stays after a draw next to a waiting battle, and news is told before it counts as told', async ({ page }) => {
+  await withSave(page, { ...LATE, signals: 10, seen: LATE.seen.filter((x) => x !== 'open.away') });
+  // Someone who tapped a place doesn't see the news, so it stays new.
+  await page.evaluate(() => window.honeypot.menu.say(''));
+  await page.locator('[data-place=relay1]').focus();
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => window.honeypot.menu.fight('relay1'));
+  await page.waitForFunction(() => !!window.honeypot.state);
+  expect((await save(page)).seen).not.toContain('open.away');
+  await page.evaluate(() => {
+    const { store, menu, home } = window.honeypot;
+    store.act((s) => ({ ok: true, save: { ...s, seen: [...s.seen, 'open.away'] } }));
+    menu.go(home);
+  });
+  await expect(page.getByRole('button', { name: /^Resume/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Signals' }).click();
+  await page.getByRole('button', { name: 'Intercept for 10 Signals' }).click();
+  await page.locator('.back').click();
+  await page.locator('.back').click();
+  await expect(page.getByRole('button', { name: 'Signals' })).toBeVisible();
 });

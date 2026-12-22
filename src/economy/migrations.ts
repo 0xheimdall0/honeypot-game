@@ -92,10 +92,12 @@ export function readSave(data: unknown): Save | 'damaged' | 'newer' {
   const owned = [...new Set(s.variants.owned)].filter((v) => v in VARIANTS);
   const worn = Object.fromEntries(Object.entries(s.variants.worn).filter(([a, v]) => owned.includes(v) && VARIANTS[v].agent === a));
   if (!object(s.away) || !count(s.away.since) || !object(s.records)) return 'damaged';
-  const records = Object.fromEntries(Object.entries(s.records).filter(([id, r]) => DEEP.some((d) => d.id === id) && object(r) && count(r.wave) && Array.isArray(r.squad)));
+  const records = Object.fromEntries(Object.entries(s.records).filter(([id, r]) => DEEP.some((d) => d.id === id) && object(r) && count(r.wave) && Array.isArray(r.squad)).map(([id, r]) => [id, { wave: r.wave, squad: r.squad.filter((a) => AGENT_IDS.includes(a)) }]));
   const r = s.run;
   const known3 = (list: unknown): boolean => Array.isArray(list) && list.every((m) => MODIFIER_IDS.includes(m as ModifierId));
-  const run = object(r) && DEEP.some((d) => d.id === r.network) && Number.isInteger(r.seed) && Number.isFinite(r.loot) && count(r.before) && known3(r.modifiers) && (r.offer === null || known3(r.offer)) && goodBattle(r.state, r.offer ? 'won' : 'playing') ? r : null;
+  const run = object(r) && DEEP.some((d) => d.id === r.network) && Number.isInteger(r.seed) && Number.isFinite(r.loot) && count(r.before) && known3(r.modifiers) && (r.offer === null || (known3(r.offer) && r.offer.length === 3)) && goodBattle(r.state, r.offer ? 'won' : 'playing') ? r : null;
+  // A battle with a variant this version doesn't know goes on with the agent's own ability.
+  for (const state of [battle?.state, run?.state]) for (const l of Object.values(state?.def.loadouts ?? {})) if (l?.variant && !(l.variant in VARIANTS)) delete l.variant;
   const t = s.track;
   const track = object(t) && found.includes(t.agent) && (t.kind === 'rank' || (t.kind === 'set' && t.set in SET_BONUS)) ? t : null;
   return { ...s, run, records, track, variants: { owned, worn, dry: s.variants.dry }, map: known, found, squad: chosen.length ? chosen : fresh.squad, agents, battle, reroll, seen: s.seen.filter((x) => typeof x === 'string') };

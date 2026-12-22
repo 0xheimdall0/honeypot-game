@@ -52,6 +52,7 @@ export const rankUp = (save: Save, agent: AgentId): Result => edit(save, (s) => 
   s.fragments[FAMILY_OF[agent]] -= cost;
   a.spentFragments += cost;
   a.rank++;
+  if (s.track?.kind === 'rank' && s.track.agent === agent) s.track = null;
 });
 export const setChip = (save: Save, agent: AgentId, chip: Chip): Result => edit(save, (s) => {
   if (s.agents[agent].level < GROWTH.chipLevel) return 'level';
@@ -63,4 +64,5 @@ export const resetAgent = (save: Save, agent: AgentId): Result => edit(save, (s)
   s.cycles += a.spentCycles;
   s.fragments[FAMILY_OF[agent]] += a.spentFragments;
   Object.assign(a, { level: 1, rank: 1, chip: null, spentCycles: 0, spentFragments: 0 });
+  if (s.track?.kind === 'rank' && s.track.agent === agent && s.fragments[FAMILY_OF[agent]] >= rankCost(1)!) s.track = null;
 });

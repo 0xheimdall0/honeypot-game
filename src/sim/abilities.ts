@@ -1,6 +1,6 @@
 import { ABILITY, MARK, RANK, SET3, TICKS_PER_SECOND, VARIANT } from '../content/balance';
 import { free, fullHp, hitEnemy, isActive, mark, removeDead, reveal } from './damage';
-import { distance, graphOf } from './graph';
+import { routes, distance, graphOf } from './graph';
 import { hasRank, hasSet, loadoutOf, rechargeOf } from './loadout';
 import type { AgentId, AgentState, BattleEvent, BattleState, EnemyState, VariantId } from './types';
 
@@ -142,8 +142,11 @@ const others: Record<VariantId, Ability> = {
   recoil(state, _agent, x, y, events) {
     const cable = cableAt(state, x, y);
     if (cable === undefined) return false;
+    const { left } = routes({ ...state, echo: null, seals: [], agents: [] });
     for (const e of state.enemies) {
       if (e.mode !== 'move' || e.cable !== cable || e.kind === 'traffic') continue;
+      // Back is away from the real Core, also for those an Echo has turned around.
+      if ((left.get(e.from) ?? 0) < (left.get(e.to) ?? 0)) [e.from, e.to] = [e.to, e.from];
       e.pos = 0;
       if (hasRank(state, 'lintel', RANK.ability)) hitEnemy(state, e, RANK.sealHurt * VARIANT.recoil.hurt * loadoutOf(state, 'lintel').damage, events);
     }
