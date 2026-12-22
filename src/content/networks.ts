@@ -110,5 +110,61 @@ export const NETWORKS = {
     ],
     cables: [['top', 'a'], ['west', 'b'], ['east', 'c'], ['a', 'b'], ['a', 'c'], ['a', 'd'], ['b', 'd'], ['c', 'd'], ['b', 'e'], ['c', 'f'], ['d', 'g'], ['e', 'g'], ['f', 'g'], ['e', 'core'], ['f', 'core'], ['g', 'core']],
   },
+  /** Endless: two ways in that meet early. */
+  undertow: {
+    id: 'undertow',
+    nodes: [
+      { id: 'west', x: 96, y: -2, kind: 'entry' },
+      { id: 'east', x: 264, y: -2, kind: 'entry' },
+      { id: 'a', x: 36, y: 96, kind: 'socket' },
+      { id: 'b', x: 180, y: 84, kind: 'socket' },
+      { id: 'c', x: 324, y: 96, kind: 'socket' },
+      { id: 'd', x: 104, y: 178, kind: 'socket' },
+      { id: 'e', x: 256, y: 178, kind: 'socket' },
+      { id: 'm', x: 180, y: 252, kind: 'relay' },
+      { id: 'f', x: 42, y: 290, kind: 'socket' },
+      { id: 'g', x: 318, y: 290, kind: 'socket' },
+      { id: 'h', x: 180, y: 342, kind: 'socket' },
+      { id: 'core', x: 180, y: 436, kind: 'core' },
+    ],
+    cables: [['west', 'a'], ['west', 'b'], ['east', 'b'], ['east', 'c'], ['a', 'd'], ['b', 'd'], ['b', 'e'], ['c', 'e'], ['d', 'm'], ['e', 'm'], ['a', 'f'], ['c', 'g'], ['m', 'h'], ['f', 'h'], ['g', 'h'], ['f', 'core'], ['g', 'core'], ['h', 'core']],
+  },
+  /** Endless: three ways in, and little room in the middle. */
+  crossfire: {
+    id: 'crossfire',
+    nodes: [
+      { id: 'top', x: 180, y: -2, kind: 'entry' },
+      { id: 'west', x: 4, y: 150, kind: 'entry' },
+      { id: 'east', x: 356, y: 150, kind: 'entry' },
+      { id: 'a', x: 116, y: 82, kind: 'socket' },
+      { id: 'b', x: 244, y: 82, kind: 'socket' },
+      { id: 'c', x: 88, y: 204, kind: 'socket' },
+      { id: 'm', x: 180, y: 166, kind: 'relay' },
+      { id: 'd', x: 272, y: 204, kind: 'socket' },
+      { id: 'e', x: 180, y: 268, kind: 'socket' },
+      { id: 'f', x: 78, y: 334, kind: 'socket' },
+      { id: 'g', x: 282, y: 334, kind: 'socket' },
+      { id: 'core', x: 180, y: 436, kind: 'core' },
+    ],
+    cables: [['top', 'a'], ['top', 'b'], ['west', 'a'], ['west', 'c'], ['east', 'b'], ['east', 'd'], ['a', 'm'], ['b', 'm'], ['m', 'c'], ['m', 'd'], ['m', 'e'], ['c', 'f'], ['d', 'g'], ['e', 'f'], ['e', 'g'], ['f', 'core'], ['g', 'core']],
+  },
+  /** Endless: one way in, and a wide ring to be led around. */
+  longLoop: {
+    id: 'longLoop',
+    nodes: [
+      { id: 'in', x: 180, y: -2, kind: 'entry' },
+      { id: 'a', x: 180, y: 74, kind: 'socket' },
+      { id: 'b', x: 66, y: 108, kind: 'socket' },
+      { id: 'c', x: 294, y: 108, kind: 'socket' },
+      { id: 'd', x: 30, y: 220, kind: 'socket' },
+      { id: 'm', x: 180, y: 196, kind: 'relay' },
+      { id: 'e', x: 330, y: 220, kind: 'socket' },
+      { id: 'f', x: 84, y: 318, kind: 'socket' },
+      { id: 'g', x: 276, y: 318, kind: 'socket' },
+      { id: 'h', x: 180, y: 302, kind: 'socket' },
+      { id: 'core', x: 180, y: 436, kind: 'core' },
+    ],
+    cables: [['in', 'a'], ['a', 'b'], ['a', 'c'], ['a', 'm'], ['b', 'd'], ['c', 'e'], ['b', 'm'], ['c', 'm'], ['d', 'f'], ['e', 'g'], ['m', 'h'], ['f', 'h'], ['g', 'h'], ['f', 'core'], ['g', 'core']],
+  },
 } satisfies Record<string, NetworkDef>;
 export type NetworkId = keyof typeof NETWORKS;

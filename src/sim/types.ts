@@ -29,6 +29,9 @@ export interface BattleDef {
   agents: AgentId[];
   /** Times the integrity and damage of every enemy. */
   tough?: number;
+  /** Times the speed of every enemy, and times the Bandwidth that comes in by itself. */
+  speed?: number;
+  income?: number;
   /** How far each agent has grown. Without it, everyone is new. */
   loadouts?: Partial<Record<AgentId, Loadout>>;
 }

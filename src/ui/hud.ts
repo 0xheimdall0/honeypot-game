@@ -5,7 +5,7 @@ import type { Input } from '../app/input';
 import type { Loop } from '../app/loop';
 import { sideOf } from '../content/variants';
 import { agentShape, FAMILY, svg } from '../render/shapes';
-import { CHIP_TEXT, MENU, PRACTICE_TEXT } from '../content/growth-text';
+import { CHIP_TEXT, ENDLESS_TEXT, MENU, PRACTICE_TEXT } from '../content/growth-text';
 import { loadoutOf, rechargeOf } from '../sim/loadout';
 import type { AgentId, BattleState } from '../sim/types';
 import { el, setText } from './dom';
@@ -29,7 +29,7 @@ export interface Hud {
 }
 
 /** `lesson` turns it into the controls of a practice: only the words, the dials and a way out. */
-export function createHud(state: BattleState, loop: Loop, input: Input, onLeave: () => void, onHelp?: () => void, lesson?: { title: string; asked(): AgentId | null }): Hud {
+export function createHud(state: BattleState, loop: Loop, input: Input, onLeave: () => void, onHelp?: () => void, lesson?: { title: string; asked(): AgentId | null }, endless = false): Hud {
   const wave = el('span', { class: 'title' });
   const next = el('span', { class: 'next' });
   const message = el('p', { class: 'message', role: 'status' });
@@ -59,7 +59,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input, onLeave:
 
   const card = el('div', { class: 'info', hidden: true });
   const root = el('div', { class: lesson ? 'hud lesson-hud' : 'hud' },
-    el('header', {}, el('div', { class: 'wave' }, wave, ' ', el('span', { class: 'title quiet', textContent: T.of(state.def.waves.length) })), next, message, el('div', { class: 'ways' }, help, leave)), card,
+    el('header', {}, el('div', { class: 'wave' }, wave, ' ', !endless && el('span', { class: 'title quiet', textContent: T.of(state.def.waves.length) })), next, message, el('div', { class: 'ways' }, help, leave)), card,
     el('div', { class: 'row' }, el('div', { class: 'bandwidth' }, el('span', { textContent: T.bandwidth }), bandwidth), boost, pause, speed),
     el('nav', { class: 'dock' }, ...dials.map((d) => d.button)));
 
@@ -82,7 +82,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input, onLeave:
     update(hint) {
       setText(wave, lesson ? lesson.title : T.wave(state.wave + 1));
       const names = state.def.waves[state.wave + 1]?.map((g) => g.kind).filter((k, i, all) => all.indexOf(k) === i && k !== 'traffic' && k !== 'controller').map((k) => ENEMY_TEXT[k].name);
-      setText(next, input.aiming ? T.slowed : !names ? T.lastWave : names.length > 2 ? T.nextMany : T.next(names.join(', ')));
+      setText(next, input.aiming ? T.slowed : !names ? (endless ? ENDLESS_TEXT.thenChoose : T.lastWave) : names.length > 2 ? T.nextMany : T.next(names.join(', ')));
       next.classList.toggle('slow', input.aiming);
       if (input.aiming) next.style.color = FAMILY[input.pointing!.agent];
       else next.style.color = '';

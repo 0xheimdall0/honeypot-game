@@ -1,4 +1,4 @@
-// Prints how the automatic players do, using a few processes. Usage: pnpm balance [report | zones | journey | builds | teams | tune]
+// Prints how the automatic players do, using a few processes. Usage: pnpm balance [report | zones | journey | builds | teams | tune | variants | endless]
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { createServer } from 'vite';

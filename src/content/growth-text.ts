@@ -121,6 +121,28 @@ export const INTERCEPT_TEXT = {
   sides: 'Its sides',
   as: (family: string, v: string) => `${family}, as ${v}`,
   tab: 'Signals',
+  forIt: 'for a new record',
+};
+export const ENDLESS_TEXT = {
+  title: 'Endless',
+  start: 'Go down',
+  standing: (wave: number) => `Your network is holding, at wave ${wave}.`,
+  best: (n: number) => `Your best: ${s(n, 'wave')}`,
+  noBest: 'Nobody has held it yet.',
+  heldBy: (who: string) => `Held by ${who}`,
+  locked: (name: string, waves: number, here: string) => `${name} opens when you hold ${waves} waves in ${here}.`,
+  opened: (name: string) => `${name} is open now.`,
+  held: (n: number) => `${s(n, 'wave')} held`,
+  record: (before: number) => (before ? `A new record. It was ${before}.` : 'Your first record.'),
+  how: 'Choose one. It stays for this run.',
+  pick: 'Choose how to go on',
+  later: 'Later',
+  again: 'Go down again',
+  end: 'End this run',
+  endTitle: 'End this run?',
+  endText: 'Your record and everything you found stay.',
+  thenChoose: 'Then: a choice',
+  away: (cycles: number, scrap: number) => `While you were away: ${cycles.toLocaleString('en-US')} Cycles and ${scrap} Scrap.`,
 };
 /** One sentence when something opens. */
 export const NEWS_TEXT: Record<SystemId, string> = {

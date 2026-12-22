@@ -52,7 +52,7 @@ export function step(state: BattleState, orders: readonly Order[]): BattleEvent[
   const hadEcho = state.echo;
   const events = orders.flatMap((order) => applyOrder(state, order));
   state.tick++;
-  if (state.tick % (TICKS_PER_SECOND / 2) === 0) state.bandwidth += BATTLE.bandwidthPerSecond / 2;
+  if (state.tick % (TICKS_PER_SECOND / 2) === 0) state.bandwidth += (BATTLE.bandwidthPerSecond / 2) * (state.def.income ?? 1);
 
   if (state.echo && state.echo.until <= state.tick) {
     const n = graphOf(state.def.network).nodes.get(state.echo.node)!;

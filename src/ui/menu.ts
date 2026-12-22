@@ -14,6 +14,10 @@ import { el } from './dom';
 export type Screen = () => HTMLElement;
 /** What every page can do. */
 export interface Menu {
+  /** Plays the run of an endless network, or asks how it goes on. */
+  resumeRun(): void;
+  /** What came in while the app was closed, told once on the map. */
+  gathered: string | null;
   store: Store;
   map: MapView;
   go(screen: Screen): void;

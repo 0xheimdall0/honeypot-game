@@ -315,7 +315,18 @@ h2 { font: 500 21px/1.1 Gemunu, sans-serif; }
 .home .links { min-height: 44px; flex-wrap: wrap; column-gap: 22px; row-gap: 0; }
 .scanning .main, .scanning .links, .scanning .tabs { visibility: hidden; }
 .home .main { min-height: 56px; display: grid; align-content: center; }
-.tabs { display: flex; justify-content: space-evenly; }
+.tabs { display: flex; }
+.deep .about { display: grid; gap: 8px; }
+.deep .record { display: flex; align-items: center; justify-content: space-between; min-height: 30px; }
+.deep .plan { flex: 1; min-height: 0; display: grid; place-items: center; }
+.deep .plan svg { width: 100%; height: 100%; max-height: 360px; }
+.deep .way { fill: var(--threat); stroke: none; }
+.three { display: grid; }
+.three button { display: grid; gap: 3px; text-align: left; padding: 14px 0; min-height: 64px; border-top: 1px solid rgb(214 236 250 / .22); }
+.three button:active { background: rgb(214 236 250 / .1); }
+.three b { font: 500 23px/1.1 Gemunu, sans-serif; color: var(--mine); }
+.three .bad { color: var(--threat); }
+.gathered { text-align: center; }
 .tabs .ready { color: var(--mine); }
 .intercept .scroll { flex: 1; display: grid; gap: 22px; align-content: start; }
 .intercept .title { display: flex; justify-content: space-between; align-items: baseline; }
@@ -338,7 +349,7 @@ ul.sides svg { width: 46px; height: 46px; }
 .found.shown .torn i, .found.shown .words, .found.shown .foot { animation: none; }
 @keyframes lock { 0% { transform: translateX(var(--off)); opacity: 0; } 25% { opacity: .5; } 60% { transform: translateX(calc(var(--off) * -.4)); } 85% { opacity: .8; } 100% { transform: none; opacity: 1; } }
 @keyframes arrive { from { opacity: 0; } }
-.tabs button { min-height: 44px; min-width: 70px; font: 500 20px/1 Gemunu, sans-serif; color: var(--quiet); }
+.tabs button { min-height: 44px; min-width: 0; flex: 1; font: 500 20px/1 Gemunu, sans-serif; color: var(--quiet); }
 .spot { position: absolute; left: -28px; top: -28px; width: 56px; height: 56px; color: var(--quiet); }
 .spot span { position: absolute; left: 50%; bottom: 47px; transform: translateX(-50%); white-space: nowrap; font-size: 14px; text-shadow: 0 0 4px var(--void), 0 0 4px var(--void), 0 0 4px var(--void); }
 .spot.cleared span { display: none; }

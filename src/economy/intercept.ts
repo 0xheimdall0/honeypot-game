@@ -8,7 +8,7 @@ import { rollModule } from './modules';
 import type { Family, Module, Result, Save, SetId } from './types';
 
 export type Draw = { kind: 'variant'; id: VariantId } | { kind: 'module'; module: Module } | { kind: 'fragments'; family: Family; amount: number };
-const SETS = Object.keys(SET_BONUS) as SetId[];
+export const SETS = Object.keys(SET_BONUS) as SetId[];
 
 /** Variants that can still be found. */
 export const pool = (save: Save): VariantId[] => VARIANT_IDS.filter((v) => save.found.includes(VARIANTS[v].agent) && !save.variants.owned.includes(v));

@@ -16,6 +16,7 @@ export function newGame(seed: number): Save {
     modules: [], nextModule: 1, zones: {}, reroll: null, battle: null, seen: [],
     map: { cleared: ['home'], scanned: [], uncovered: [], choices: {} }, found: ['tine', 'lintel'], squad: ['tine', 'lintel'],
     signals: 0, replays: 0, track: null, variants: { owned: [], worn: {}, dry: 0 },
+    away: { since: 0 }, run: null, records: {},
   };
 }
 

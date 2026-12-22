@@ -1,5 +1,6 @@
 import { GROWTH, LOSS_SHARE, MODULE, SET_BONUS } from '../content/balance';
 import { VARIANTS } from '../content/variants';
+import { DEEP, MODIFIER_IDS, type ModifierId } from '../content/endless';
 import { hasZone } from '../content/zones';
 import { AGENT_IDS, FAMILIES, newAgent, newGame, SAVE_VERSION } from './agents';
 import { nodeOf, slotsOf } from './map';
@@ -37,7 +38,7 @@ function toMap(save: Data): Data {
 function toReturn(save: Data): Data {
   const zones = object(save['zones']) ? Object.values(save['zones']) : [];
   const stars = zones.flatMap((z) => (object(z) && Array.isArray(z['stars']) ? z['stars'] : [])).filter((x) => x === true).length;
-  return { ...save, signals: stars, replays: 0, track: null, variants: { owned: [], worn: {}, dry: 0 } };
+  return { ...save, signals: stars, replays: 0, track: null, variants: { owned: [], worn: {}, dry: 0 }, away: { since: 0 }, run: null, records: {} };
 }
 
 export function migrate(data: Data, steps: Steps = MIGRATIONS, target = SAVE_VERSION): Data {
@@ -60,9 +61,9 @@ function goodModule(m: Module): boolean {
     && count(m.spent) && Array.isArray(m.extras) && m.extras.every(goodExtra);
 }
 
-function goodBattle(b: BattleState): boolean {
+function goodBattle(b: BattleState, phase: BattleState['phase'] = 'playing'): boolean {
   return object(b) && object(b.def) && object(b.def.network) && Array.isArray(b.def.waves) && object(b.stats) && [b.agents, b.enemies, b.spawned].every(Array.isArray)
-    && count(b.tick) && count(b.wave, b.def.waves.length - 1) && [b.core, b.bandwidth].every(Number.isFinite) && b.phase === 'playing';
+    && count(b.tick) && count(b.wave, b.def.waves.length - 1) && [b.core, b.bandwidth].every(Number.isFinite) && b.phase === phase;
 }
 
 /** Turns stored data into a save, or says why not. Fills in what later versions of the game added. */
@@ -90,7 +91,12 @@ export function readSave(data: unknown): Save | 'damaged' | 'newer' {
   if (!object(s.variants) || !Array.isArray(s.variants.owned) || !object(s.variants.worn) || !count(s.variants.dry)) return 'damaged';
   const owned = [...new Set(s.variants.owned)].filter((v) => v in VARIANTS);
   const worn = Object.fromEntries(Object.entries(s.variants.worn).filter(([a, v]) => owned.includes(v) && VARIANTS[v].agent === a));
+  if (!object(s.away) || !count(s.away.since) || !object(s.records)) return 'damaged';
+  const records = Object.fromEntries(Object.entries(s.records).filter(([id, r]) => DEEP.some((d) => d.id === id) && object(r) && count(r.wave) && Array.isArray(r.squad)));
+  const r = s.run;
+  const known3 = (list: unknown): boolean => Array.isArray(list) && list.every((m) => MODIFIER_IDS.includes(m as ModifierId));
+  const run = object(r) && DEEP.some((d) => d.id === r.network) && Number.isInteger(r.seed) && Number.isFinite(r.loot) && count(r.before) && known3(r.modifiers) && (r.offer === null || known3(r.offer)) && goodBattle(r.state, r.offer ? 'won' : 'playing') ? r : null;
   const t = s.track;
   const track = object(t) && found.includes(t.agent) && (t.kind === 'rank' || (t.kind === 'set' && t.set in SET_BONUS)) ? t : null;
-  return { ...s, track, variants: { owned, worn, dry: s.variants.dry }, map: known, found, squad: chosen.length ? chosen : fresh.squad, agents, battle, reroll, seen: s.seen.filter((x) => typeof x === 'string') };
+  return { ...s, run, records, track, variants: { owned, worn, dry: s.variants.dry }, map: known, found, squad: chosen.length ? chosen : fresh.squad, agents, battle, reroll, seen: s.seen.filter((x) => typeof x === 'string') };
 }

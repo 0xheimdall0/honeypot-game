@@ -1,6 +1,6 @@
 import { Gestures } from '../app/pan';
 import { INTERCEPT } from '../content/balance';
-import { INTERCEPT_TEXT, MENU as T, NEWS_TEXT, SET_TEXT } from '../content/growth-text';
+import { ENDLESS_TEXT, INTERCEPT_TEXT, MENU as T, NEWS_TEXT, SET_TEXT } from '../content/growth-text';
 import { HELP_TEXT } from '../content/help';
 import { MAP, type MapNode } from '../content/map';
 import { afterOf, MAP_TEXT as M, nameOf, PLACES, REGIONS } from '../content/story';
@@ -17,6 +17,7 @@ import { follow, stepText, zonePage } from './brief';
 import { agentPage } from './agent';
 import { el, setText } from './dom';
 import { action, confirm, page, plain, topBar, type Menu, type Screen } from './menu';
+import { deepPage } from './endless';
 import { interceptPage } from './intercept';
 import { helpPage } from './help';
 import { moduleList } from './modules';
@@ -125,12 +126,18 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
     const words = stranger ? M.meet(AGENT_TEXT[stranger].name) : about ? lineOf(save, about) : M.allDone;
     const latest = save.battle || stranger ? null : news(save);
     telling = latest;
+    const gathered = menu.gathered;
+    menu.gathered = null;
     const line = latest && !selected ? NEWS_TEXT[latest] : returning && !selected && !stranger && next && last !== 'home' && last !== next.id ? M.wasAt(nameOf(last), nameOf(next.id)) : words;
     const growth = nextStep(save);
+    const toDeep = (): void => {
+      heard(menu);
+      menu.go(deepPage(menu));
+    };
     const main = (): HTMLElement[] => {
       if (save.battle) return [action(T.resume(save.battle.state.wave + 1), menu.resume)];
       if (stranger) return [action(T.step.practice(AGENT_TEXT[stranger].name), () => menu.practice(stranger))];
-      if (!about) return [];
+      if (!about) return isOpen(save, 'endless') ? [action(ENDLESS_TEXT.title, toDeep)] : [];
       const n = nodeOf(about)!;
       const name = nameOf(about);
       if (!isCleared(save, about)) return [n.kind === 'battle' ? action(T.fight(name), () => menu.go(zonePage(menu, about))) : action(M.enter(name), () => menu.go(placePage(menu, about)))];
@@ -152,6 +159,7 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
       !save.battle && selected && isCleared(save, selected) && !isScanned(save, selected) && nodeOf(selected)!.kind === 'battle' && plain(T.fight(nameOf(selected)), () => menu.go(zonePage(menu, selected!))),
       selected && isCleared(save, selected) && canReturn(selected) && plain(M.enter(nameOf(selected)), () => menu.go(placePage(menu, selected!))),
       selected && isScanned(save, selected) && isCleared(save, selected) && nodeOf(selected)!.kind === 'battle' && plain(M.again, () => lookAround(menu, selected!)),
+      isOpen(save, 'endless') && !selected && (save.battle || about || stranger) && plain(ENDLESS_TEXT.title, toDeep),
       pin && plain(pin.text, () => menu.go(zonePage(menu, pin.at[0]!))),
       !pin && !save.battle && !stranger && !['place', 'fight', 'practice'].includes(growth.kind) && plain(stepText(growth), () => follow(menu, growth)),
     ];
@@ -165,7 +173,7 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
     });
     const buttons = el('div', { class: 'main' }, ...main());
     const foot = el('div', { class: 'foot' },
-      el('p', { class: 'line', textContent: line }), buttons, el('div', { class: 'links' }, ...links),
+      gathered && el('p', { class: 'quiet gathered', textContent: gathered }), el('p', { class: 'line', textContent: line }), buttons, el('div', { class: 'links' }, ...links),
       el('nav', { class: 'tabs' },
         el('button', { type: 'button', textContent: M.agents, onclick: () => menu.go(agentPage(menu, save.squad[0]!)) }),
         open.modules && el('button', { type: 'button', textContent: T.modules, onclick: () => menu.go(moduleList(menu)) }),

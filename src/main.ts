@@ -5,15 +5,18 @@ import { newSeed, testing } from './app/seed';
 import { deviceStorage } from './app/storage';
 import { openStore } from './app/store';
 import { AGENT_TEXT, REFUSAL_TEXT, UI_TEXT } from './content/text';
-import { MENU, PRACTICE_TEXT } from './content/growth-text';
+import { ENDLESS_TEXT, MENU, PRACTICE_TEXT } from './content/growth-text';
 import { PRACTICE } from './content/practice';
 import { toMeet } from './economy/next';
 import { createPractice } from './sim/practice';
 import { lessonPage } from './ui/practice';
 import { checkpoint, resumeBattle, startBattle, starsOf } from './economy/battles';
+import { collect, leave as leaveAt } from './economy/away';
+import { endRun, payBlock, resumeRun, saveRun } from './economy/endless';
+import { offerPanel, overPanel } from './ui/endless';
 import { rewardFor } from './economy/loot';
 import { createField, type Field } from './render/field';
-import type { AgentId, BattleState } from './sim/types';
+import type { AgentId, BattleEvent, BattleState } from './sim/types';
 import { el } from './ui/dom';
 import { createHud, type Hud } from './ui/hud';
 import { helpSheet } from './ui/help';
@@ -44,7 +47,7 @@ interface Running {
 let running: Running | null = null;
 
 /** The pages between battles. The field rests while one is open. */
-function createMenu(field: Field, map: Menu['map'], store: Menu['store'], play: () => void, practice: (agent: AgentId) => void): Menu {
+function createMenu(field: Field, map: Menu['map'], store: Menu['store'], play: () => void, practice: (agent: AgentId) => void, resumeRun: () => void): Menu {
   let current: Screen = () => el('p');
   let notice = el('p');
   let timer = 0;
@@ -95,6 +98,8 @@ function createMenu(field: Field, map: Menu['map'], store: Menu['store'], play: 
       else menu.say(refusal(started));
     },
     resume: play,
+    resumeRun,
+    gathered: null,
     practice,
   };
   return menu;
@@ -144,52 +149,90 @@ function playPractice(field: Field, menu: Menu, id: AgentId): void {
   if (testing) Object.assign(window, { honeypot: { state, loop, input, hud, field, store, menu, home: homePage(menu), lesson } });
 }
 
-/** Plays the stored battle from the start of its wave. */
-function playStored(field: Field, menu: Menu): void {
+/** The battle on the screen, with its orders, its help and a way out. */
+function fightOn(field: Field, menu: Menu, state: BattleState, onEvent: (e: BattleEvent, battle: Running) => void, endless: boolean): void {
   const { store } = menu;
-  const state = resumeBattle(store.save);
-  const zone = store.save.battle?.zone;
-  if (!state || !zone) return menu.go(homePage(menu));
   recall(store.save.seen);
-
   const loop = createLoop(state, (events) => {
     field.react(events);
     const learned = learn(state, events);
     if (learned.length) store.act((s) => ({ ok: true, save: { ...s, seen: [...new Set([...s.seen, ...learned])] } }));
     for (const e of events) {
       if (e.type === 'refused') battle.hud.say(REFUSAL_TEXT[e.reason]);
-      if (e.type === 'wave') store.act((s) => checkpoint(s, state));
-      if (e.type === 'won' || e.type === 'lost') finish();
+      onEvent(e, battle);
     }
   });
-  const finish = (): void => {
-    battle.input.cancel();
-    const stars = starsOf(zone, state);
-    const paid = rewardFor(store.save, { won: state.phase === 'won', stars, wavesCleared: state.phase === 'won' ? state.def.waves.length : state.wave });
-    if (!paid) return;
-    store.act(() => ({ ok: true, save: paid.save }));
-    // A short look at the field before the result covers it.
-    setTimeout(() => {
-      if (running !== battle) return;
-      ui.replaceChildren(result(state, zone, stars, paid.loot, store.save, { again: () => menu.fight(zone), home: () => menu.go(homePage(menu)), follow: (step) => follow(menu, step) }));
-    }, 700);
-  };
   const input = new Input(state, field, (order) => loop.queue(order));
   const hud = createHud(state, loop, input, () => menu.go(homePage(menu)), () => {
     input.cancel();
     const sheet = helpSheet(store.save, () => sheet.remove());
     ui.append(sheet);
-  });
+  }, undefined, endless);
   const battle: Running = { state, loop, input, hud };
   run(field, menu, battle);
   if (testing) Object.assign(window, { honeypot: { ...battle, field, store, menu, home: homePage(menu) } });
+}
+/** A short look at the field before a page covers it. */
+const after = (battle: Running, panel: () => HTMLElement): void => {
+  battle.input.cancel();
+  setTimeout(() => {
+    if (running === battle) ui.replaceChildren(panel());
+  }, 700);
+};
+
+/** Plays the run of an endless network from the start of its wave. While it waits for a choice, it asks. */
+function playRun(field: Field, menu: Menu): void {
+  const { store } = menu;
+  const stored = store.save.run;
+  if (!stored) return menu.go(homePage(menu));
+  if (stored.offer) return menu.go(() => offerPanel(menu, null));
+  const state = resumeRun(store.save)!;
+  const { network } = stored;
+  fightOn(field, menu, state, (e, battle) => {
+    if (e.type === 'wave') store.act((s) => saveRun(s, state));
+    if (e.type === 'won') {
+      const paid = payBlock(store.save, state);
+      if (!paid) return;
+      store.act(() => ({ ok: true, save: paid.save }));
+      after(battle, () => offerPanel(menu, paid.loot));
+    }
+    if (e.type === 'lost') {
+      const before = store.save;
+      store.act((s) => ({ ok: true, save: endRun(s, state) }));
+      const [best, signals] = [before.run?.before ?? 0, store.save.signals - before.signals];
+      after(battle, () => overPanel(menu, network, state.wave, best, signals));
+    }
+  }, true);
+}
+
+/** Plays the stored battle from the start of its wave. */
+function playStored(field: Field, menu: Menu): void {
+  const { store } = menu;
+  const state = resumeBattle(store.save);
+  const zone = store.save.battle?.zone;
+  if (!state || !zone) return menu.go(homePage(menu));
+  fightOn(field, menu, state, (e, battle) => {
+    if (e.type === 'wave') store.act((s) => checkpoint(s, state));
+    if (e.type !== 'won' && e.type !== 'lost') return;
+    const stars = starsOf(zone, state);
+    const paid = rewardFor(store.save, { won: state.phase === 'won', stars, wavesCleared: state.phase === 'won' ? state.def.waves.length : state.wave });
+    if (!paid) return;
+    store.act(() => ({ ok: true, save: paid.save }));
+    after(battle, () => result(state, zone, stars, paid.loot, store.save, { again: () => menu.fight(zone), home: () => menu.go(homePage(menu)), follow: (step) => follow(menu, step) }));
+  }, false);
 }
 
 async function main(): Promise<void> {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const [field, store] = await Promise.all([createField(host, reduced), openStore(deviceStorage, newSeed())]);
   const map = createMapView(field.app, reduced);
-  const menu: Menu = createMenu(field, map, store, () => playStored(field, menu), (agent) => playPractice(field, menu, agent));
+  const menu: Menu = createMenu(field, map, store, () => playStored(field, menu), (agent) => playPractice(field, menu, agent), () => playRun(field, menu));
+  const welcome = (): void => {
+    const got = collect(store.save, Date.now());
+    if (got.save !== store.save) store.act(() => ({ ok: true, save: got.save }));
+    if (got.cycles) menu.gathered = ENDLESS_TEXT.away(got.cycles, got.scrap);
+  };
+  if (!store.problem) welcome();
   if (testing) Object.assign(window, { honeypot: { store, menu, home: homePage(menu) } });
   menu.go(store.problem ? problemPage(menu) : homePage(menu));
 
@@ -232,9 +275,15 @@ async function main(): Promise<void> {
   addEventListener('blur', stop);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      if (!store.problem) store.act((s) => ({ ok: true, save: leaveAt(s, Date.now()) }));
       stop();
       field.app.ticker.stop();
-    } else if (running) field.app.ticker.start();
+    } else {
+      if (running) field.app.ticker.start();
+      if (store.problem) return;
+      welcome();
+      if (menu.gathered && ui.querySelector('.home')) menu.refresh();
+    }
   });
 }
 

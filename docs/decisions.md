@@ -70,3 +70,16 @@
 - Places without a battle save the moment they are solved, before their last page is shown. The receiver can be visited again.
 - Help opens over a paused battle. Practice is offered only from the map, so a battle is never left for it.
 - Measured with automatic players: 28 battles through both regions, about 2 losses, never more than 2 extra wins in a row. The estimate for the whole story stays at 8.1 hours.
+
+## Reasons to return, added while building M4
+
+- New systems open one at a time along the map: Replay, tracking, threat levels, collecting while away, Intercept, Endless. The map tells about one, and it counts as heard when the player goes on.
+- The spec's instant replay is called **Replay**, because Echo is already Murmur's ability. A win gives 2, as in the spec, so up to two of three wins can be Replays. The plan wanted at most half; the spec counts more.
+- Threat levels are zones of their own (`relay1#2`), with their own stars, luck and drops.
+- All agents found collect while away, not only those outside the squad: with five agents and five places nobody would be left. A full day brings 6 wins' worth of the best place, no more. Breaks under 10 minutes don't count.
+- Intercept: 10 Signals, 20% for a variant and certain on the 10th draw, never one already owned. With none left, 10 Signals bring an epic module.
+- A variant changes only the ability. In the same battles all ten are within 12% of the agent itself. Vigil marks at half strength, and Skeleton also wakes agents that are down, because less was a trap.
+- Practices always show the agent's own ability.
+- Endless runs in blocks of 5 waves. Loot is paid after each block, together with the choice of three, so closing the app never loses or doubles it. A run has its own place next to a story battle.
+- An average squad after region 2 holds 19 to 23 waves. The next network opens at 10.
+- Endless is a link on the map, and its main button once the story has nothing left, so the row below stays at five.

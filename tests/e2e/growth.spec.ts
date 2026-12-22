@@ -41,7 +41,8 @@ test('the first win pays once, and opens levels and a scan', async ({ page }, in
   const paid = await save(page);
   expect([paid.cycles, paid.modules.length, paid.battle]).toEqual([ZONES[0]!.drops.cycles, 1, null]);
   await page.reload();
-  expect(await save(page)).toEqual({ ...paid, squad: paid.squad.slice(0, 3) }); // only three fit so early
+  const back = await save(page);
+  expect(back).toEqual({ ...paid, squad: paid.squad.slice(0, 3), away: back.away }); // only three fit so early; closing notes the time
   await expect(page.getByRole('button', { name: /^Level up/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Scan from Old Mail Relay' })).toBeVisible();
   await reachable(page, '.home .foot button');
@@ -256,10 +257,12 @@ test('Leave is gone once the battle has ended', async ({ page }) => {
 });
 test('a damaged save is explained, not erased', async ({ page }, info) => {
   await withSave(page, { cycles: 5 });
+  // From a page without the game, because the game saves once more when it closes.
+  await page.goto('/missing.txt');
   await page.evaluate(() => {
     for (const k of Object.keys(localStorage)) if (k.includes('save.')) localStorage.setItem(k, 'junk');
   });
-  await page.reload();
+  await page.goto('/?test');
   await expect(page.getByRole('heading', { name: 'Your save can’t be read' })).toBeVisible();
   await shot(page, info, 'damaged');
   expect(await page.evaluate(() => Object.values(localStorage).filter((v) => v === 'junk').length)).toBeGreaterThan(0);

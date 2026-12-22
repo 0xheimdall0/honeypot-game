@@ -143,7 +143,7 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
       e.pos = length - e.pos;
     }
 
-    let speed = ENEMIES[e.kind].speed * (isCut(state, e) ? BOTNET_CUT : 1);
+    let speed = ENEMIES[e.kind].speed * (isCut(state, e) ? BOTNET_CUT : 1) * (state.def.speed ?? 1);
     if (e.kind !== 'traffic') speed *= 1 - slowAt(state, hasp, e.x, e.y);
     if (seal?.slow && e.kind !== 'traffic') speed *= 1 - seal.slow;
     e.pos += speed / TICKS_PER_SECOND;
