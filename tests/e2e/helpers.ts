@@ -2,15 +2,27 @@ import { expect, type Page, type TestInfo } from '@playwright/test';
 import type { Field } from '../../src/render/field';
 import type { Input } from '../../src/app/input';
 import type { Loop } from '../../src/app/loop';
+import type { Practice } from '../../src/sim/practice';
+import type { Menu, Screen } from '../../src/ui/menu';
 import type { Store } from '../../src/app/store';
 import type { Module, Save } from '../../src/economy/types';
 import type { AgentId, BattleState } from '../../src/sim/types';
 
 declare global {
-  interface Window { honeypot: { state: BattleState; loop: Loop; input: Input; field: Field; store: Store } }
+  interface Window { honeypot: { state: BattleState; loop: Loop; input: Input; field: Field; store: Store; menu: Menu; home: Screen; lesson?: Practice } }
 }
-export async function openApp(page: Page): Promise<void> {
+export const home = '.home';
+const MET = ['tine', 'lintel', 'vesper', 'murmur', 'hasp'].map((a) => `practice.${a}`);
+/** Opens a new game. With `met`, the agents have been introduced already. */
+export async function openApp(page: Page, met = true): Promise<void> {
   await page.goto('/?test');
+  await expect(page.locator(home)).toBeVisible();
+  if (!met) return;
+  await page.evaluate((seen) => {
+    const { store, menu } = window.honeypot;
+    store.act((s) => ({ ok: true, save: { ...s, seen: [...new Set([...s.seen, ...seen])] } }));
+    menu.refresh();
+  }, MET);
   await expect(page.getByRole('button', { name: /^Fight at|^Resume/ })).toBeVisible();
 }
 /** Changes the stored game, then opens the app again from storage. */
@@ -18,11 +30,11 @@ export async function withSave(page: Page, patch: Partial<Save>): Promise<void> 
   await openApp(page);
   await page.evaluate(async (patch) => {
     const { store } = window.honeypot;
-    store.act((s) => ({ ok: true, save: { ...s, ...patch } }));
+    store.act((s) => ({ ok: true, save: { ...s, ...patch, seen: [...s.seen, ...(patch.seen ?? [])] } }));
     await store.flush();
   }, patch);
   await page.reload();
-  await expect(page.locator('.home')).toBeVisible();
+  await expect(page.locator(home)).toBeVisible();
 }
 export const save = async (page: Page): Promise<Save> => {
   await page.waitForFunction(() => !!window.honeypot?.store);

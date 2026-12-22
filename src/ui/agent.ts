@@ -1,6 +1,6 @@
 import { AGENTS, GROWTH } from '../content/balance';
 import { AGENT_TEXT } from '../content/text';
-import { CHIP_TEXT, FAMILY_TEXT, MENU as T, QUOTE, RANK_TEXT, SET_TEXT, setTwo, SLOT_TEXT } from '../content/growth-text';
+import { CHIP_TEXT, FAMILY_TEXT, MENU as T, RANK_TEXT, SET_TEXT, setTwo, SLOT_TEXT } from '../content/growth-text';
 import { FAMILY_OF, levelCost, levelUp, rankCost, rankUp, resetAgent, setChip } from '../economy/agents';
 import { autoEquip } from '../economy/auto';
 import { dropBuild, moduleOf, saveBuild, wearBuild } from '../economy/modules';
@@ -13,6 +13,7 @@ import { el } from './dom';
 import { homePage } from './home';
 import { action, confirm, glyph, holdButton, page, plain, plug, squad, topBar, type Menu, type Screen } from './menu';
 import { moduleList, modulePage } from './modules';
+import { lessonPage } from './practice';
 
 /** The agent inside its level ring: 40 ticks, with a long one where the core chip opens. */
 function portrait(save: Save, id: AgentId, burst: boolean): HTMLElement {
@@ -86,7 +87,7 @@ export const agentPage = (menu: Menu, id: AgentId): Screen => {
     const view = page('agent', topBar(menu, [T.network, homePage(menu)]),
       portrait(save, id, burst),
       el('div', { class: 'name' }, el('h1', { textContent: words.name }), el('span', { class: 'family', textContent: FAMILY_TEXT[family] }), el('span', { class: 'level', textContent: T.level(own.level) })),
-      el('p', { class: 'quote quiet', textContent: `“${QUOTE[id]}”` }),
+      el('p', { class: 'quote quiet', textContent: words.job }),
       el('ul', { class: 'stats' }, stat('Damage', AGENTS[id].damage * now.damage, next ? AGENTS[id].damage * next.damage : undefined), stat('Integrity', AGENTS[id].hp * now.hp, next ? AGENTS[id].hp * next.hp : undefined), stat('Power', powerOf(now), next ? powerOf(next) : undefined)),
       open.ranks && ranks(), open.levels && chips(), open.modules && cable(), set,
       el('div', { class: 'links' },
@@ -95,6 +96,7 @@ export const agentPage = (menu: Menu, id: AgentId): Screen => {
           if (menu.act((s) => autoEquip(seen(s, 'system.modules'), id))) menu.say(JSON.stringify(menu.store.save.agents[id].modules) === before ? T.autoSame : T.autoDone);
         }),
         open.modules && plain(T.builds, () => menu.go(buildsPage(menu, id))),
+        plain(T.about, () => menu.go(lessonPage(menu, id, [words.name, self]))),
         plain(T.reset, () => (own.spentCycles + own.spentFragments === 0 ? menu.say(T.resetNothing)
           : menu.go(confirm(menu, T.resetTitle(words.name), T.resetText(own.spentCycles, own.spentFragments), T.reset, self, () => { menu.act((s) => resetAgent(s, id)); menu.go(self); }))))),
       el('div', { class: 'foot' },

@@ -1,4 +1,5 @@
 import { GROWTH } from '../content/balance';
+import { MEETING_ORDER } from '../content/practice';
 import { ZONES } from '../content/zones';
 import type { AgentId } from '../sim/types';
 import { AGENT_IDS, FAMILIES, FAMILY_OF, levelCost, rankCost } from './agents';
@@ -24,13 +25,20 @@ export function systems(save: Save): Systems {
 }
 
 export type Step =
+  | { kind: 'practice'; agent: AgentId }
   | { kind: 'rank' | 'chip' | 'level'; agent: AgentId }
   | { kind: 'equip'; agent: AgentId }
   | { kind: 'plus'; agent: AgentId; module: number }
   | { kind: 'fight'; zone: string };
 
+export const practiced = (save: Save, agent: AgentId): boolean => save.seen.includes(`practice.${agent}`);
+/** The next agent to get to know, or null. */
+export const toMeet = (save: Save): AgentId | null => MEETING_ORDER.find((a) => !practiced(save, a)) ?? null;
+
 /** The one thing most worth doing now. */
 export function nextStep(save: Save): Step {
+  const stranger = toMeet(save);
+  if (stranger) return { kind: 'practice', agent: stranger };
   const open = systems(save);
   const byLevel = [...AGENT_IDS].sort((a, b) => save.agents[a].level - save.agents[b].level);
   if (open.ranks) {

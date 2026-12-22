@@ -5,7 +5,8 @@ import { nextStep, type Step } from '../economy/next';
 import type { BattleResult, Family, Loot, Save } from '../economy/types';
 import type { BattleState, EnemyKind } from '../sim/types';
 import { el } from './dom';
-import { enemyIcon, stepText } from './home';
+import { enemyIcon } from './enemy';
+import { stepText } from './home';
 import { action, fragmentIcon, mainText, moduleName, plug } from './menu';
 
 /** One concrete suggestion, about what hurt the most. */

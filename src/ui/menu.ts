@@ -21,6 +21,8 @@ export interface Menu {
   act(change: (save: Save) => Result): boolean;
   fight(zone: string): void;
   resume(): void;
+  /** Opens the short lesson with one agent. */
+  practice(agent: AgentId): void;
 }
 
 export const action = (label: string, onclick: () => void, quiet = false): HTMLButtonElement =>

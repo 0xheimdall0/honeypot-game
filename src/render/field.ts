@@ -95,6 +95,9 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
   let scale = 1;
   /** Space the controls need above and below the field, in pixels. */
   let room = { top: 0, bottom: 0 };
+  /** A place the player should look at. */
+  let point: [number, number] | null = null;
+  let pulse = 0;
 
   const layout = (): void => {
     const { width, height } = app.screen;
@@ -338,6 +341,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
     /** Starts showing another battle. */
     show(next: BattleState): void {
       state = next;
+      point = null;
       lastTick = -1;
       effects = [];
       for (const t of tokens.values()) t.view.destroy();
@@ -345,6 +349,9 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       for (const v of agentViews.values()) v.destroy();
       agentViews.clear();
       layout();
+    },
+    pointAt(at: [number, number] | null): void {
+      point = at;
     },
     toField: (x: number, y: number): [number, number] => [(x - world.x) / scale, (y - world.y) / scale],
     toScreen: (x: number, y: number): [number, number] => [x * scale + world.x, y * scale + world.y],
@@ -399,6 +406,11 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       drawCore(state);
       drawAgents(state, selected);
       drawEnemies(state, blend);
+      if (point) {
+        pulse = reducedMotion.matches ? 0.4 : (pulse + realMs / 1300) % 1;
+        over.circle(point[0], point[1], 24 + pulse * 22).stroke({ width: 3, color: MINE, alpha: 1 - pulse });
+        over.circle(point[0], point[1], 24).stroke({ width: 2, color: MINE });
+      }
       drawPointing(state, pointing);
       effects = effects.filter((e) => (e.age += realMs / 1000) < e.life);
       for (const e of effects) e.draw(over, 1 - e.age / e.life);

@@ -268,3 +268,30 @@ h2 { font: 500 21px/1.1 Gemunu, sans-serif; }
   .panel li b { font-size: 19px; }
   .tip { font-size: 15px; }
 }
+
+/* Getting to know the agents */
+.lesson-hud .row { height: 14px; visibility: hidden; }
+.lesson-hud .next, .lesson-hud .wave .quiet { display: none; }
+.lesson-hud header { height: calc(var(--top) + 96px); }
+.lesson-hud .wave { font-size: 22px; }
+.lesson-hud .title { font-size: 24px; color: var(--quiet); }
+.lesson-hud .leave { grid-area: 1 / 2; justify-self: end; margin: -12px 0 0; padding: 0; text-align: right; }
+.lesson-hud .message { font-size: 19px; }
+.dial.asked .face { animation: nudge 1.3s ease-in-out infinite; }
+@keyframes nudge { 40% { transform: translateY(-9px); } }
+.info { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: calc(112px + var(--bottom)); padding: 16px; display: grid; gap: 8px; background: #0b1a24; border-top: 3px solid var(--family); }
+.facts { display: grid; gap: 3px; }
+.facts dt { font-size: 14px; color: var(--quiet); margin-top: 6px; }
+.facts dd { font-size: 16px; }
+.foe { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; }
+.foe .enemy { width: 24px; height: 24px; }
+.foe .enemy svg, .helpers svg { width: 100%; height: 100%; }
+.lesson .scroll { display: grid; gap: 14px; align-content: start; font-size: 16px; }
+.lesson .who { display: flex; align-items: center; gap: 18px; }
+.lesson .who h1 { font-size: 46px; }
+.lesson .family { font: 500 21px/1 Gemunu, sans-serif; color: var(--family); }
+.lesson .job { font: 500 24px/1.15 Gemunu, sans-serif; }
+.lesson .quote { display: block; }
+.enemies li > div { flex: 1; min-width: 0; }
+.helpers { display: flex; gap: 6px; }
+.split { display: flex; justify-content: space-between; }

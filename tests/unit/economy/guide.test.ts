@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OLD_MAIL_RELAY } from '../../../src/content/networks';
-import { newGame } from '../../../src/economy/agents';
+import { newGame as fresh } from '../../../src/economy/agents';
+import { MEETING_ORDER } from '../../../src/content/practice';
 import { autoEquip } from '../../../src/economy/auto';
 import { starsOf } from '../../../src/economy/battles';
 import { equip, SLOT_MAINS } from '../../../src/economy/modules';
@@ -49,7 +50,17 @@ describe('auto-equip', () => {
   });
 });
 
+const newGame = (seed: number): Save => ({ ...fresh(seed), seen: MEETING_ORDER.map((a) => `practice.${a}`) });
+
 describe('what to do next', () => {
+  it('meets every agent first, one at a time', () => {
+    let s = fresh(1);
+    for (const agent of MEETING_ORDER) {
+      expect(nextStep(s)).toEqual({ kind: 'practice', agent });
+      s = { ...s, seen: [...s.seen, `practice.${agent}`] };
+    }
+    expect(nextStep(s).kind).toBe('fight');
+  });
   const won: Save = { ...newGame(1), zones: { relay1: { wins: 1, stars: [true, false, false], dry: 0 } } };
   it('systems open one at a time', () => {
     expect(systems(newGame(1))).toEqual({ levels: false, ranks: false, modules: false });

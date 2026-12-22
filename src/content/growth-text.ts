@@ -84,6 +84,16 @@ export const REASON_TEXT: Record<Reason, string> = {
 const s = (n: number, one: string, many = `${one}s`): string => `${number(n)} ${n === 1 ? one : many}`;
 export const number = (n: number): string => Math.floor(n).toLocaleString('en-US').replaceAll(',', '\u202f');
 
+export const PRACTICE_TEXT = {
+  title: (a: string) => `Practice: ${a}`,
+  skip: 'Skip',
+  start: 'Practice',
+  again: 'Practice again',
+  done: 'Done',
+  good: 'Good against',
+  weak: 'Careful',
+  together: (a: string) => `With ${a}`,
+};
 export const MENU = {
   title: 'Honeypot',
   cycles: (n: number) => s(n, 'Cycle'),
@@ -106,7 +116,12 @@ export const MENU = {
   sets: (names: string) => `From the sets ${names}`,
   luck: (n: number) => (n === 1 ? 'The next win gives a rare or better for certain.' : `A rare or better for certain within ${n} wins.`),
   perWin: 'Every win',
+  whoComes: 'Who comes',
+  whoHelps: 'Good against them',
+  handledBy: (names: string) => `Good against it: ${names}`,
+  about: 'About',
   step: {
+    practice: (a: string) => `Meet ${a}`,
     rank: (a: string) => `Rank up ${a}`,
     chip: (a: string) => `Choose a chip for ${a}`,
     level: (a: string) => `Level up ${a}`,

@@ -30,6 +30,12 @@ export class Input {
     return this.pointing?.mode === 'aim';
   }
 
+  /** The agent whose button is being pressed without moving, before it stands anywhere. */
+  get held(): AgentId | null {
+    const p = this.pointer;
+    return p && p.from === 'dock' && !p.moved && !this.state.agents.some((a) => a.id === p.agent) ? p.agent : null;
+  }
+
   /** Forgets the current touch without spending anything. */
   cancel(): void {
     this.pointer = null;
