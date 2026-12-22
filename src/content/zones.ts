@@ -307,7 +307,7 @@ export const ZONES: readonly Zone[] = [
     drops: { cycles: 6900, scrap: 101, fragments: { ghost: 7 }, sets: ['zeroTrust', 'packetLoss'], odds: [27, 36, 29, 8] },
   },
   {
-    id: 'glass6', power: 368, tough: 5.6, challenge: 'noBlast', network: NETWORKS.winterGarden,
+    id: 'glass6', power: 368, tough: 5.9, challenge: 'noBlast', network: NETWORKS.winterGarden,
     waves: [
       [w(5, 'drone', 24, 0.35, 'far'), w(8, 'worm', 4, 2, 'side')],
       [w(0, 'bomb', 4, 4, 'far'), w(3, 'spyware', 3, 3, 'side')],
@@ -321,7 +321,7 @@ export const ZONES: readonly Zone[] = [
     drops: { cycles: 7350, scrap: 105, fragments: { crypto: 7 }, sets: ['handshake', 'coldStart'], odds: [26, 36, 30, 8] },
   },
   {
-    id: 'glass7', power: 379, tough: 5.8, challenge: 'noCopies', network: NETWORKS.winterGarden,
+    id: 'glass7', power: 379, tough: 5.4, challenge: 'noCopies', network: NETWORKS.winterGarden,
     waves: [
       [w(5, 'worm', 9, 1.3, 'far'), w(8, 'bomb', 1, 1, 'side')],
       [w(0, 'drone', 30, 0.33, 'far'), w(3, 'spyware', 3, 3, 'side')],
