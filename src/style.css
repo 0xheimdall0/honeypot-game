@@ -85,7 +85,8 @@ h1, .title { font: 500 34px/1 Gemunu, sans-serif; }
 .tip { padding-left: 14px; border-left: 3px solid var(--mine); font-size: 17px; }
 .lost h1 { color: var(--threat); }
 .broken { position: absolute; inset: 40% 32px auto; }
-.hud .leave { grid-column: 1 / -1; justify-self: start; text-align: left; margin-top: -6px; background: var(--void); }
+.hud .ways { grid-column: 1 / -1; justify-self: start; display: flex; gap: 22px; margin-top: -6px; }
+.hud .ways button { background: var(--void); }
 [hidden] { display: none !important; }
 .panel .links { justify-content: center; }
 .leaks ul { display: flex; flex-wrap: wrap; column-gap: 18px; }
@@ -275,7 +276,8 @@ h2 { font: 500 21px/1.1 Gemunu, sans-serif; }
 .lesson-hud header { height: calc(var(--top) + 96px); }
 .lesson-hud .wave { font-size: 22px; }
 .lesson-hud .title { font-size: 24px; color: var(--quiet); }
-.lesson-hud .leave { grid-area: 1 / 2; justify-self: end; margin: -12px 0 0; padding: 0; text-align: right; }
+.lesson-hud .ways { grid-area: 1 / 2; justify-self: end; margin: -12px 0 0; }
+.lesson-hud .ways button { padding: 0; text-align: right; }
 .lesson-hud .message { font-size: 19px; }
 .dial.asked .face { animation: nudge 1.3s ease-in-out infinite; }
 @keyframes nudge { 40% { transform: translateY(-9px); } }
@@ -310,7 +312,7 @@ h2 { font: 500 21px/1.1 Gemunu, sans-serif; }
 .scanning .main, .scanning .links, .scanning .tabs { visibility: hidden; }
 .home .main { min-height: 56px; display: grid; align-content: center; }
 .tabs { display: flex; justify-content: space-evenly; }
-.tabs button { min-height: 44px; min-width: 80px; font: 500 20px/1 Gemunu, sans-serif; color: var(--quiet); }
+.tabs button { min-height: 44px; min-width: 70px; font: 500 20px/1 Gemunu, sans-serif; color: var(--quiet); }
 .spot { position: absolute; left: -28px; top: -28px; width: 56px; height: 56px; color: var(--quiet); }
 .spot span { position: absolute; left: 50%; bottom: 47px; transform: translateX(-50%); white-space: nowrap; font-size: 14px; text-shadow: 0 0 4px var(--void), 0 0 4px var(--void), 0 0 4px var(--void); }
 .spot.cleared span { display: none; }
@@ -324,3 +326,53 @@ h2 { font: 500 21px/1.1 Gemunu, sans-serif; }
 .choose { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .choose .plain { padding: 0; }
 .squad button.out .glyph { opacity: .35; }
+
+/* Places without a battle */
+.place .about { display: grid; gap: 6px; padding-top: 10px; }
+.place .about .line { display: block; text-align: left; color: var(--mine); min-height: 2.7em; font-size: 17px; line-height: 1.35; text-wrap: balance; }
+.place .board { flex: 1; min-height: 0; display: grid; place-items: center; padding: 10px 0; }
+.place .foot { min-height: 118px; display: grid; gap: 10px; align-content: end; }
+.place .foot .quiet { text-align: center; align-self: center; text-wrap: balance; }
+.place .reward { text-align: center; }
+.place .joined { display: flex; align-items: center; gap: 14px; }
+.picture { display: grid; gap: 3px; width: min(100%, 330px, calc((100dvh - 330px) * .75)); transition: gap .4s; touch-action: none; }
+.picture button { min-width: 0; min-height: 0; padding: 0; outline: 1px solid #46545c; overflow: hidden; }
+.picture button svg { display: block; width: 100%; height: 100%; opacity: .72; pointer-events: none; }
+.picture button.right { outline-color: transparent; }
+.picture button.right svg, .picture button.picked svg { opacity: 1; }
+.picture button.picked { outline: 3px solid var(--mine); z-index: 1; }
+.picture.whole { gap: 0; }
+.circuit { display: grid; width: min(100%, 320px, calc((100dvh - 330px) * var(--shape))); }
+.circuit button { min-width: 0; padding: 0; background: radial-gradient(circle, #1b252b 1px, transparent 1.5px); }
+.circuit svg { display: block; width: 100%; height: 100%; overflow: visible; transition: transform .14s ease-out; }
+.circuit path { fill: none; stroke: #63727b; stroke-width: 3; stroke-linecap: round; }
+.circuit circle { fill: var(--void); stroke: #63727b; stroke-width: 3; }
+.circuit .on path, .circuit .on circle { stroke: var(--mine); }
+.circuit .on path { stroke-width: 4; }
+.circuit .source, .circuit .on .lamp { fill: var(--mine); }
+.signal { width: 100%; display: grid; gap: 14px; }
+.dial-band { height: 250px; touch-action: none; cursor: ew-resize; }
+.dial-band canvas { width: 100%; height: 100%; display: block; }
+.tune { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; gap: 12px; }
+.tune .readout { display: grid; justify-items: center; gap: 8px; }
+.tune .number { font: 500 40px/1 Gemunu, sans-serif; }
+.caught { display: flex; gap: 8px; }
+.caught i { width: 10px; height: 10px; border: 2px solid var(--mine); transform: rotate(45deg); }
+.caught i.on { background: var(--mine); }
+@media (prefers-reduced-motion: reduce) { .circuit svg, .picture { transition: none; } }
+.figure { width: min(100%, 330px); }
+.figure svg { display: block; width: 100%; }
+
+/* Help */
+.help .scroll { flex: 1; padding-bottom: 20px; }
+.help h2 { font: 500 22px/1 Gemunu, sans-serif; margin: 22px 0 4px; }
+.help summary { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 8px 26px 8px 0; list-style: none; position: relative; }
+.help summary::-webkit-details-marker { display: none; }
+.help summary::after { content: ''; position: absolute; right: 6px; top: 50%; width: 8px; height: 8px; border: solid var(--quiet); border-width: 0 2px 2px 0; transform: translateY(-75%) rotate(45deg); }
+.help details[open] summary::after { transform: translateY(-25%) rotate(225deg); }
+.help summary > :first-child:not(:only-child) { flex: 0 0 40px; }
+.help summary span:last-child { display: grid; }
+.help summary b { font: 500 19px/1.2 Gemunu, sans-serif; }
+.help details { border-bottom: 1px solid #1f2a31; }
+.help .more { display: grid; gap: 12px; padding: 2px 0 18px; font-size: 16px; line-height: 1.45; }
+.help details:has(.glyph) .more, .help details:has(svg) .more { padding-left: 54px; }

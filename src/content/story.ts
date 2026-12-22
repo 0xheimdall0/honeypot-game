@@ -78,3 +78,20 @@ export const MAP_TEXT = {
   agents: 'Agents',
   state: { battle: 'enemies', other: 'unknown', cleared: 'cleared' },
 };
+export const PLACE_TEXT = {
+  image: (n: number): string => (n === 2 ? 'Only two are left.' : `Tap two pieces to swap them, or drag one onto another. ${n} are out of place.`),
+  tile: (place: number, tile: number, right: boolean): string => (right ? `Place ${place}, right` : `Place ${place}, piece ${tile}`),
+  circuit: (dark: number): string => (dark === 1 ? 'Tap a piece to turn it. The lamp needs power.' : `Tap a piece to turn it. ${dark} lamps are dark.`),
+  piece: (what: 'source' | 'lamp' | 'cable', on: boolean, sides: number[]): string => {
+    const reach = sides.map((s) => ['up', 'right', 'down', 'left'][s]).join(' and ');
+    return what === 'source' ? `Power, leads ${reach}` : `${what === 'lamp' ? 'Lamp' : 'Cable'} ${reach}, ${on ? 'on' : 'off'}`;
+  },
+  signal: 'Pull the band until the line is calm, then hold it there.',
+  moved: 'Got it. It has moved to another place on the band.',
+  band: 'Frequency',
+  lower: 'Lower',
+  higher: 'Higher',
+  voice: 'A voice, between the stations.',
+  reward: (cycles: string, scrap: string): string => `${cycles} Cycles, ${scrap} Scrap`,
+  practice: (agent: string): string => `Practice with ${agent}`,
+};

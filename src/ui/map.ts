@@ -1,18 +1,21 @@
 import { Gestures } from '../app/pan';
 import { MENU as T } from '../content/growth-text';
+import { HELP_TEXT } from '../content/help';
 import { MAP, type MapNode } from '../content/map';
 import { afterOf, MAP_TEXT as M, nameOf, PLACES, REGIONS } from '../content/story';
 import { AGENT_TEXT } from '../content/text';
 import { rewardFor } from '../economy/loot';
-import { clear, isCleared, isScanned, isVisible, lead, nodeOf, scan, stillHidden, uncover } from '../economy/map';
-import { nextStep, practiced, systems, toMeet } from '../economy/next';
+import { isCleared, isScanned, isVisible, lead, nodeOf, scan, stillHidden, uncover } from '../economy/map';
+import { nextStep, systems, toMeet } from '../economy/next';
 import type { Save } from '../economy/types';
 import { echoes } from '../render/map';
 import { follow, stepText, zonePage } from './brief';
 import { agentPage } from './agent';
 import { el, setText } from './dom';
 import { action, confirm, page, plain, topBar, type Menu, type Screen } from './menu';
+import { helpPage } from './help';
 import { moduleList } from './modules';
+import { canReturn, placePage } from './place';
 import { settingsPage } from './settings';
 
 const TOUCH_PX = 32;
@@ -119,6 +122,7 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
         map.wake();
       }),
       !save.battle && selected && isCleared(save, selected) && !isScanned(save, selected) && nodeOf(selected)!.kind === 'battle' && plain(T.fight(nameOf(selected)), () => menu.go(zonePage(menu, selected!))),
+      selected && isCleared(save, selected) && canReturn(selected) && plain(M.enter(nameOf(selected)), () => menu.go(placePage(menu, selected!))),
       selected && isScanned(save, selected) && isCleared(save, selected) && nodeOf(selected)!.kind === 'battle' && plain(M.again, () => lookAround(menu, selected!)),
       !save.battle && !stranger && !['place', 'fight', 'practice'].includes(growth.kind) && plain(stepText(growth), () => follow(menu, growth)),
     ];
@@ -136,6 +140,7 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
       el('nav', { class: 'tabs' },
         el('button', { type: 'button', textContent: M.agents, onclick: () => menu.go(agentPage(menu, save.squad[0]!)) }),
         open.modules && el('button', { type: 'button', textContent: T.modules, onclick: () => menu.go(moduleList(menu)) }),
+        el('button', { type: 'button', textContent: HELP_TEXT.title, onclick: () => menu.go(helpPage(menu)) }),
         el('button', { type: 'button', textContent: T.settings, onclick: () => menu.go(settingsPage(menu)) })));
     const head = el('div', { class: 'head' }, topBar(menu, null), title, still);
     const view = page(scanning ? 'home scanning' : 'home', sky, head, foot);
@@ -205,18 +210,4 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
     }
     return view;
   };
-};
-
-/** A place without a battle. */
-export const placePage = (menu: Menu, id: string): Screen => () => {
-  const place = PLACES[id]!;
-  const finish = (choice?: string): void => {
-    if (!menu.store.act((s) => clear(s, id, choice)).ok) return menu.go(homePage(menu));
-    const agent = nodeOf(id)!.agent;
-    if (agent && !practiced(menu.store.save, agent)) menu.practice(agent);
-    else menu.go(homePage(menu, id));
-  };
-  return page('place', topBar(menu, [T.network, homePage(menu)]),
-    el('div', { class: 'middle' }, el('h1', { textContent: place.name }), el('p', { textContent: place.ask ?? place.line })),
-    el('div', { class: 'foot' }, ...(place.answers ? Object.entries(place.answers).map(([key, label]) => action(label, () => finish(key), true)) : [action(M.go, () => finish())])));
 };

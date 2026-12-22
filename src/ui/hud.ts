@@ -1,4 +1,5 @@
 import { AGENTS, BATTLE, TICKS_PER_SECOND } from '../content/balance';
+import { HELP_TEXT } from '../content/help';
 import { AGENT_TEXT, ENEMY_TEXT, UI_TEXT as T } from '../content/text';
 import type { Input } from '../app/input';
 import type { Loop } from '../app/loop';
@@ -27,7 +28,7 @@ export interface Hud {
 }
 
 /** `lesson` turns it into the controls of a practice: only the words, the dials and a way out. */
-export function createHud(state: BattleState, loop: Loop, input: Input, onLeave: () => void, lesson?: { title: string; asked(): AgentId | null }): Hud {
+export function createHud(state: BattleState, loop: Loop, input: Input, onLeave: () => void, onHelp?: () => void, lesson?: { title: string; asked(): AgentId | null }): Hud {
   const wave = el('span', { class: 'title' });
   const next = el('span', { class: 'next' });
   const message = el('p', { class: 'message', role: 'status' });
@@ -36,6 +37,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input, onLeave:
   const speed = el('button', { class: 'icon speed', type: 'button', ariaLabel: T.speed });
   const boost = el('button', { class: 'boost', type: 'button' }, el('b'), el('span'));
   const leave = el('button', { class: 'plain leave', type: 'button', textContent: lesson ? PRACTICE_TEXT.skip : MENU.leave, onclick: onLeave });
+  const help = el('button', { class: 'plain', type: 'button', textContent: HELP_TEXT.title, hidden: true, onclick: () => onHelp?.() });
   let said = { text: '', until: 0 };
 
   pause.onclick = () => loop.setPaused(!loop.paused);
@@ -56,7 +58,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input, onLeave:
 
   const card = el('div', { class: 'info', hidden: true });
   const root = el('div', { class: lesson ? 'hud lesson-hud' : 'hud' },
-    el('header', {}, el('div', { class: 'wave' }, wave, ' ', el('span', { class: 'title quiet', textContent: T.of(state.def.waves.length) })), next, message, leave), card,
+    el('header', {}, el('div', { class: 'wave' }, wave, ' ', el('span', { class: 'title quiet', textContent: T.of(state.def.waves.length) })), next, message, el('div', { class: 'ways' }, help, leave)), card,
     el('div', { class: 'row' }, el('div', { class: 'bandwidth' }, el('span', { textContent: T.bandwidth }), bandwidth), boost, pause, speed),
     el('nav', { class: 'dock' }, ...dials.map((d) => d.button)));
 
@@ -95,6 +97,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input, onLeave:
       setText(bandwidth, String(Math.floor(state.bandwidth)));
       pause.classList.toggle('on', loop.paused);
       leave.hidden = !lesson && (!loop.paused || state.phase !== 'playing');
+      help.hidden = !onHelp || leave.hidden;
       pause.ariaLabel = loop.paused ? T.resume : T.pause;
       setText(speed, `${loop.speed}x`);
 

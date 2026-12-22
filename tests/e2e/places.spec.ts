@@ -1,0 +1,156 @@
+import { expect, test, type Page } from '@playwright/test';
+import { CIRCUITS, IMAGES, SIGNALS } from '../../src/content/puzzles';
+import { afterOf, nameOf } from '../../src/content/story';
+import { startCircuit, startImage, swap } from '../../src/economy/puzzles';
+import { MAP } from '../../src/content/map';
+import { newGame } from '../../src/economy/agents';
+import { save, shot, spot, still, withSave } from './helpers';
+
+/** Everything is open up to region 2, and these places are the only ones left. */
+const only = (...open: string[]) => {
+  const cleared = MAP.map((n) => n.id).filter((id) => !open.includes(id) && !['six', 'chair', 'well'].includes(id));
+  return { map: { cleared, scanned: cleared, uncovered: open.filter((id) => ['chair', 'well', 'six'].includes(id)), choices: {} } };
+};
+const enter = async (page: Page, id: string, patch = {}) => {
+  await withSave(page, { ...only(id), ...patch });
+  await still(page);
+  await page.getByRole('button', { name: `Look into ${nameOf(id)}` }).click();
+  await expect(page.getByRole('heading', { name: nameOf(id), level: 1 })).toBeVisible();
+};
+/** Everything on the page is inside the screen, and nothing lies over anything else. */
+const fits = async (page: Page) => {
+  const { width, height } = page.viewportSize()!;
+  const boxes = await Promise.all(['.about', '.board', '.foot'].map(async (s) => (await page.locator(s).boundingBox())!));
+  for (const b of boxes) expect(b.x >= 0 && b.x + b.width <= width && b.y + b.height <= height).toBe(true);
+  expect(boxes[0]!.y + boxes[0]!.height).toBeLessThanOrEqual(boxes[1]!.y + 1);
+  expect(boxes[1]!.y + boxes[1]!.height).toBeLessThanOrEqual(boxes[2]!.y + 1);
+  const board = (await page.locator('.board > *').boundingBox())!;
+  expect(board.y >= boxes[1]!.y - 1 && board.y + board.height <= boxes[1]!.y + boxes[1]!.height + 1, 'the board itself').toBe(true);
+};
+const center = async (page: Page, selector: string): Promise<[number, number]> => {
+  const b = (await page.locator(selector).boundingBox())!;
+  return [b.x + b.width / 2, b.y + b.height / 2];
+};
+const hold = async (page: Page, to: number) => {
+  // Pulls the band until the needle is on it, then waits.
+  for (let i = 0; i < 12; i++) {
+    const at = Number(await page.locator('.number').innerText());
+    if (Math.abs(at - to) < 0.15) return;
+    const [x, y] = await center(page, '.dial-band');
+    const dx = Math.max(-150, Math.min(150, (at - to) * 17));
+    await page.mouse.move(x - dx / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx / 2, y, { steps: 3 });
+    await page.mouse.up();
+  }
+  throw new Error(`could not reach ${to}`);
+};
+
+for (const id of Object.keys(IMAGES)) {
+  test(`a picture can be put together: ${id}`, async ({ page }, info) => {
+    await enter(page, id);
+    await fits(page);
+    await shot(page, info, `${id}-start`);
+    let tiles = startImage(id);
+    for (let n = 0; tiles.some((t, i) => t !== i); n++) {
+      const to = tiles.findIndex((t, i) => t !== i);
+      const from = tiles.indexOf(to);
+      const [a, b] = [await center(page, `[data-tile="${from}"]`), await center(page, `[data-tile="${to}"]`)];
+      if (n % 2) {
+        await page.mouse.click(...a);
+        await page.mouse.click(...b);
+      } else {
+        await page.mouse.move(...a);
+        await page.mouse.down();
+        await page.mouse.move(...b, { steps: 3 });
+        await page.mouse.up();
+      }
+      tiles = swap(tiles, from, to);
+      if (n === 4) await shot(page, info, `${id}-half`);
+    }
+    await expect(page.getByText(afterOf(id, undefined))).toBeVisible();
+    expect((await save(page)).map.cleared).toContain(id);
+    await page.waitForTimeout(500);
+    await shot(page, info, `${id}-done`);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.locator('.home')).toBeVisible();
+  });
+}
+for (const [id, { rows }] of Object.entries(CIRCUITS)) {
+  test(`a circuit can be joined again: ${id}`, async ({ page }, info) => {
+    await enter(page, id, { found: ['tine', 'lintel', 'vesper', 'murmur'], squad: ['tine', 'lintel'], seen: [] });
+    await fits(page);
+    await shot(page, info, `${id}-start`);
+    const pieces = page.locator('.circuit button');
+    const all = rows.join('');
+    for (const [i, turns] of startCircuit(id).entries()) {
+      // A straight piece looks the same after two turns.
+      const need = '─│'.includes([...all][i]!) ? turns % 2 : (4 - turns) % 4;
+      for (let n = 0; n < need && !(await page.locator('.done').count()); n++) await pieces.nth(i).click();
+    }
+    await expect(page.getByText(afterOf(id, undefined))).toBeVisible();
+    await page.waitForTimeout(250);
+    await shot(page, info, `${id}-done`);
+  });
+}
+test('a signal is caught by pulling and holding, and Vesper comes along', async ({ page }, info) => {
+  const start = newGame(1);
+  await withSave(page, { found: start.found, squad: start.squad, map: { cleared: ['home', 'relay1', 'relay2'], scanned: ['home', 'relay1', 'relay2'], uncovered: [], choices: {} } });
+  await still(page);
+  await page.getByRole('button', { name: `Look into ${nameOf('lamp')}` }).click();
+  await fits(page);
+  for (const [i, at] of SIGNALS['lamp']!.stations.entries()) {
+    await hold(page, at - (i ? 0 : 2));
+    if (!i) await shot(page, info, 'signal-near');
+    if (!i) await hold(page, at);
+    if (i < 2) await expect(page.locator('.caught .on')).toHaveCount(i + 1, { timeout: 4000 });
+  }
+  await expect(page.getByText(afterOf('lamp', undefined))).toBeVisible();
+  const s = await save(page);
+  expect([s.found.includes('vesper'), s.squad.includes('vesper')]).toEqual([true, true]);
+  await shot(page, info, 'signal-done');
+});
+test('the receiver can be visited again, and has more to say', async ({ page }, info) => {
+  const open = only('six');
+  await withSave(page, { map: { ...open.map, uncovered: [] } });
+  await still(page);
+  await expect(async () => {
+    const [x, y] = await spot(page, 'receiver');
+    if (y < 150 || y > 480) {
+      await page.mouse.move(190, 300);
+      await page.mouse.down();
+      await page.mouse.move(190, 300 + Math.max(-140, Math.min(140, 300 - y)), { steps: 3 });
+      await page.waitForTimeout(100);
+      await page.mouse.up();
+      await still(page);
+      throw new Error('not in view yet');
+    }
+    await page.mouse.click(x, y);
+    await expect(page.getByRole('button', { name: `Look into ${nameOf('receiver')}` })).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 12000 });
+  await page.getByRole('button', { name: `Look into ${nameOf('receiver')}` }).click();
+  await hold(page, 61.4);
+  await expect(page.getByText('A voice, between the stations.')).toBeVisible({ timeout: 4000 });
+  expect((await save(page)).map.uncovered).toContain('six');
+  await shot(page, info, 'voice');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('button', { name: `Look into ${nameOf('six')}` })).toBeVisible();
+});
+test('a decision is kept, and says what came of it', async ({ page }, info) => {
+  for (const id of ['stray', 'six', 'sleeper']) {
+    await enter(page, id);
+    await fits(page);
+    await shot(page, info, `figure-${id}`);
+    await page.getByRole('button', { name: 'Map', exact: true }).click();
+  }
+  await enter(page, 'masks', { found: ['tine', 'lintel', 'vesper', 'hasp'], squad: ['tine', 'lintel'] });
+  await shot(page, info, 'choice');
+  await page.getByRole('button', { name: 'Wait until one laughs' }).click();
+  await expect(page.getByText(afterOf('masks', 'wait'))).toBeVisible();
+  await shot(page, info, 'choice-done');
+  const s = await save(page);
+  expect([s.map.choices['masks'], s.found.includes('murmur')]).toEqual(['wait', true]);
+  // Closed right here: nothing is lost.
+  await page.reload();
+  expect((await save(page)).map.cleared).toContain('masks');
+});

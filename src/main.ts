@@ -16,6 +16,7 @@ import { createField, type Field } from './render/field';
 import type { AgentId, BattleState } from './sim/types';
 import { el } from './ui/dom';
 import { createHud, type Hud } from './ui/hud';
+import { helpSheet } from './ui/help';
 import { hint, learn, recall } from './ui/hints';
 import { follow } from './ui/brief';
 import { homePage } from './ui/map';
@@ -128,7 +129,7 @@ function playPractice(field: Field, menu: Menu, id: AgentId): void {
     const next = toMeet(store.save);
     menu.go(finished ? lessonPage(menu, id, [MENU.network, home], next ? [MENU.step.practice(AGENT_TEXT[next].name), () => menu.practice(next)] : [PRACTICE_TEXT.done, () => menu.go(home)]) : home);
   };
-  const hud = createHud(state, loop, input, () => leave(false), { title: PRACTICE_TEXT.title(AGENT_TEXT[id].name), asked: () => lesson.step.ask?.agent ?? null });
+  const hud = createHud(state, loop, input, () => leave(false), undefined, { title: PRACTICE_TEXT.title(AGENT_TEXT[id].name), asked: () => lesson.step.ask?.agent ?? null });
   run(field, menu, {
     state, loop, input, hud,
     tick() {
@@ -173,7 +174,11 @@ function playStored(field: Field, menu: Menu): void {
     }, 700);
   };
   const input = new Input(state, field, (order) => loop.queue(order));
-  const hud = createHud(state, loop, input, () => menu.go(homePage(menu)));
+  const hud = createHud(state, loop, input, () => menu.go(homePage(menu)), () => {
+    input.cancel();
+    const sheet = helpSheet(store.save, () => sheet.remove());
+    ui.append(sheet);
+  });
   const battle: Running = { state, loop, input, hud };
   run(field, menu, battle);
   if (testing) Object.assign(window, { honeypot: { ...battle, field, store, menu, home: homePage(menu) } });

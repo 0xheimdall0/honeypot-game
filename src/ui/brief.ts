@@ -14,7 +14,8 @@ import { modulePage } from './modules';
 import { MAP_TEXT, nameOf } from '../content/story';
 import { nodeOf, setSquad, slots } from '../economy/map';
 import { suggestSquad } from '../economy/squad';
-import { homePage, placePage } from './map';
+import { homePage } from './map';
+import { placePage } from './place';
 
 const fragmentsOf = (zone: Zone): [Family, number][] => Object.entries(zone.drops.fragments) as [Family, number][];
 
