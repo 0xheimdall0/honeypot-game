@@ -1,3 +1,4 @@
+import type { SystemId } from '../economy/news';
 import type { Chip, Family, Reason, SetId, StatId } from '../economy/types';
 import type { AgentId } from '../sim/types';
 import { CHIP, GROWTH, RANK, SET3, SET_BONUS } from './balance';
@@ -99,7 +100,51 @@ export const PRACTICE_TEXT = {
   weak: 'Careful',
   together: (a: string) => `With ${a}`,
 };
+export const INTERCEPT_TEXT = {
+  title: 'Intercept',
+  what: 'Every agent has other sides. They show up as signals.',
+  empty: 'You have found every side of your agents. Signals now bring an epic module each time.',
+  variant: 'Another side of an agent',
+  sure: (n: number) => (n <= 1 ? 'For certain on the next one' : `For certain within ${n}`),
+  module: 'A rare or better module',
+  fragments: (n: number) => `${n} fragments of the family that has the fewest`,
+  draw: (cost: number) => `Intercept for ${cost} Signals`,
+  exchange: (cost: number) => `Epic module for ${cost} Signals`,
+  again: (left: number) => `Intercept again (${left} Signals)`,
+  need: (n: number) => `${s(n, 'more Signal')} to go. Every battle you win gives one.`,
+  from: 'Where do Signals come from?',
+  how: 'Every battle you win gives 1, every new star 1 more, and the first win on a higher level 3 more.',
+  unknown: (a: string) => `A side of ${a} you haven’t found.`,
+  sideOf: (a: string) => `Another side of ${a}`,
+  wear: (v: string) => `Play as ${v}`,
+  forWhom: (family: string) => `For ranks of your ${family} agents.`,
+  sides: 'Its sides',
+  as: (family: string, v: string) => `${family}, as ${v}`,
+  tab: 'Signals',
+};
+/** One sentence when something opens. */
+export const NEWS_TEXT: Record<SystemId, string> = {
+  replay: 'You have 3 stars somewhere. Now a Replay gives you its full loot at once. Every battle you win gives 2.',
+  track: 'Missing something? Pin it on an agent’s page, and the map marks where to get it.',
+  threat: 'Places you’ve won now have a level 2: tougher, with better loot. You never have to.',
+  away: 'From now on your agents collect Cycles and Scrap while you’re away.',
+  intercept: 'Strange signals. Intercept them: there may be another side to an agent you know.',
+  endless: 'The way down is open. How long can your network last?',
+};
 export const MENU = {
+  signals: (n: number) => s(n, 'Signal'),
+  replays: (n: number) => s(n, 'Replay'),
+  levelOfZone: (n: number) => `Level ${n}`,
+  replay: (left: number) => `Replay for its loot (${left} left)`,
+  replayed: 'Replayed',
+  replayAgain: (left: number) => `Replay again (${left} left)`,
+  track: 'Track this',
+  tracked: 'Tracked',
+  trackSet: (set: string, a: string) => `Track ${set} for ${a}`,
+  trackRank: (n: number, a: string, zone: string) => `${a} needs ${s(n, 'fragment')}: ${zone}`,
+  trackPieces: (n: number, set: string, zone: string) => `${set} needs ${s(n, 'piece')}: ${zone}`,
+  trackOn: 'The map marks where to get it.',
+  trackOff: 'No longer tracked.',
   title: 'Honeypot',
   cycles: (n: number) => s(n, 'Cycle'),
   scrap: (n: number) => `${number(n)} Scrap`,
@@ -140,7 +185,7 @@ export const MENU = {
   levelMax: 'Highest level',
   hold: 'Hold to keep going.',
   rankUp: (cost: number) => `Rank up for ${cost}`,
-  progress: (have: number, need: number) => `${have} of ${need} fragments`,
+  progress: (have: number, need: number) => `${have} of ${need}`,
   rankMax: 'Highest rank',
   rankWhat: (n: number) => (n === RANK.ability ? 'Better ability' : n === RANK.passive ? 'New passive' : `Damage and integrity +${Math.round(GROWTH.perRank * 100)}%`),
   chipLater: `A core chip opens at level ${GROWTH.chipLevel}.`,

@@ -1,8 +1,8 @@
-import { BATTLE, RANK, TICKS_PER_SECOND } from '../content/balance';
+import { BATTLE, RANK, TICKS_PER_SECOND, VARIANT } from '../content/balance';
 import { stepAgents } from './agents';
-import { blast, removeDead } from './damage';
+import { blast, hitEnemy, isActive, isHidden, removeDead } from './damage';
 import { spawn, stepEnemies } from './enemies';
-import { graphOf, routes } from './graph';
+import { distance, graphOf, routes } from './graph';
 import { applyOrder } from './orders';
 import type { BattleDef, BattleEvent, BattleState, Order } from './types';
 
@@ -57,7 +57,12 @@ export function step(state: BattleState, orders: readonly Order[]): BattleEvent[
   if (state.echo && state.echo.until <= state.tick) {
     const n = graphOf(state.def.network).nodes.get(state.echo.node)!;
     if (state.echo.burst) blast(state, n.x, n.y, RANK.burstReach, state.echo.burst, events);
-    state.echo = null;
+    const { then } = state.echo;
+    const murmur = state.agents.find((a) => a.id === 'murmur' && isActive(a));
+    state.echo = then && murmur ? { node: murmur.node, until: state.tick + then, fresh: true, ...(state.echo.burst ? { burst: state.echo.burst } : {}) } : null;
+  } else if (state.echo?.hurt && state.tick % (TICKS_PER_SECOND / 2) === 0) {
+    const n = graphOf(state.def.network).nodes.get(state.echo.node)!;
+    for (const e of state.enemies) if (!isHidden(e) && distance(n.x, n.y, e.x, e.y) <= VARIANT.static.reach) hitEnemy(state, e, state.echo.hurt / 2, events);
   }
   state.seals = state.seals.filter((s) => s.until > state.tick);
   const way = routes(state);

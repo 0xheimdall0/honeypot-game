@@ -1,5 +1,5 @@
 import { Application, Container, Graphics, GraphicsContext, Sprite, Texture } from 'pixi.js';
-import { ABILITY, BATTLE, BOMB, ENEMIES, TICKS_PER_SECOND, WORM } from '../content/balance';
+import { ABILITY, BATTLE, BOMB, ENEMIES, TICKS_PER_SECOND, VARIANT, WORM } from '../content/balance';
 import { agentAt, cableAt, echoNodeAt } from '../sim/abilities';
 import { rangeOf } from '../sim/agents';
 import { fullHp, isHidden } from '../sim/damage';
@@ -253,7 +253,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
     for (const a of s.agents) {
       let view = agentViews.get(a.id);
       if (!view) {
-        view = new Graphics().svg(svg(agentShape(a.id, loadoutOf(s, a.id).rank)));
+        view = new Graphics().svg(svg(agentShape(a.id, loadoutOf(s, a.id).rank, loadoutOf(s, a.id).variant)));
         view.scale.set(0.85);
         view.position.set(a.x, a.y);
         agentLayer.addChild(view);
@@ -289,13 +289,16 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
     for (const seal of s.seals) {
       const p = nodes.get(cables[seal.cable]!.a)!;
       const q = nodes.get(cables[seal.cable]!.b)!;
-      const left = (seal.until - s.tick) / (ABILITY.sealSeconds * TICKS_PER_SECOND);
+      const left = Math.min(1, (seal.until - s.tick) / ((seal.slow ? VARIANT.sluice.seconds : ABILITY.sealSeconds) * TICKS_PER_SECOND));
       under.moveTo(p.x, p.y).lineTo(q.x, q.y).stroke({ width: 7, color: FAMILY.lintel, alpha: 0.25 + 0.45 * left });
     }
     for (const { x, y } of s.sweeps ?? []) under.circle(x, y, ABILITY.sweepRadius).fill({ color: FAMILY.vesper, alpha: 0.1 }).stroke({ width: 1, color: FAMILY.vesper, alpha: 0.6 });
     if (s.echo) {
       const n = nodes.get(s.echo.node)!;
-      const left = (s.echo.until - s.tick) / (ABILITY.echoSeconds * TICKS_PER_SECOND);
+      const { variant } = loadoutOf(s, 'murmur');
+      const whole = variant === 'chorus' || variant === 'static' ? VARIANT[variant].seconds : ABILITY.echoSeconds;
+      const left = Math.min(1, (s.echo.until - s.tick) / (whole * TICKS_PER_SECOND));
+      if (s.echo.hurt) under.circle(n.x, n.y, VARIANT.static.reach).fill({ color: FAMILY.murmur, alpha: 0.12 }).stroke({ width: 1, color: FAMILY.murmur, alpha: 0.5 });
       arc(over, n.x, n.y, 36, left, 3, FAMILY.murmur);
       over.circle(n.x, n.y, 41).stroke({ width: 1, color: FAMILY.murmur, alpha: 0.6 });
     }
@@ -314,8 +317,31 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
     }
     const agent = s.agents.find((a) => a.id === p.agent);
     if (!agent) return;
+    const { variant } = loadoutOf(s, p.agent);
+    if (variant === 'skeleton' || variant === 'bulwark') {
+      // Nothing to aim: everyone it helps is shown.
+      for (const a of s.agents) if (variant === 'bulwark' ? a.offlineWhy === null : a.lockedBy || a.offlineWhy === 'down') over.circle(a.x, a.y, 36).stroke({ width: 3, color });
+      return;
+    }
+    if (variant === 'vigil') {
+      for (const e of s.enemies) over.circle(e.x, e.y, 13).stroke({ width: 1.5, color });
+      return;
+    }
     over.circle(p.x, p.y, 5).fill(color);
-    if (p.agent === 'tine') {
+    if (variant === 'needle') {
+      over.circle(p.x, p.y, VARIANT.needle.reach).stroke({ width: 1, color, alpha: 0.5 });
+      const e = [...s.enemies].sort((a, b) => distance(a.x, a.y, p.x, p.y) - distance(b.x, b.y, p.x, p.y))[0];
+      if (e && distance(e.x, e.y, p.x, p.y) <= VARIANT.needle.reach) over.circle(e.x, e.y, 15).stroke({ width: 2.5, color });
+    } else if (variant === 'rake') {
+      const d = distance(agent.x, agent.y, p.x, p.y) || 1;
+      const ux = (p.x - agent.x) / d;
+      const uy = (p.y - agent.y) / d;
+      const near = ABILITY.lanceHalfWidth;
+      const { length, spread } = VARIANT.rake;
+      const far = near + length * spread;
+      const [ex, ey] = [agent.x + ux * length, agent.y + uy * length];
+      over.poly([agent.x - uy * near, agent.y + ux * near, ex - uy * far, ey + ux * far, ex + uy * far, ey - ux * far, agent.x + uy * near, agent.y - ux * near]).fill({ color, alpha: 0.16 }).stroke({ width: 1.5, color, alpha: 0.6 });
+    } else if (p.agent === 'tine') {
       const d = distance(agent.x, agent.y, p.x, p.y) || 1;
       const ux = (p.x - agent.x) / d;
       const uy = (p.y - agent.y) / d;

@@ -1,6 +1,7 @@
 import { ENEMY_TEXT, UI_TEXT as T } from '../content/text';
 import { CHALLENGE_TEXT, MENU, SLOT_TEXT } from '../content/growth-text';
 import { zoneOf } from '../content/zones';
+import { isOpen } from '../economy/news';
 import { nextStep, type Step } from '../economy/next';
 import type { BattleResult, Family, Loot, Save } from '../economy/types';
 import type { BattleState, EnemyKind } from '../sim/types';
@@ -16,11 +17,12 @@ export function suggestion(state: BattleState, zone: string, stars: BattleResult
   return stars[2] ? null : CHALLENGE_TEXT[zoneOf(zone).challenge].tip;
 }
 
-function lootList(loot: Loot): HTMLElement {
+export function lootList(loot: Loot, extra: string[] = []): HTMLElement {
   const families = Object.entries(loot.fragments) as [Family, number][];
   const items = [
     ...(loot.cycles ? [el('span', { textContent: MENU.cycles(loot.cycles) }), el('span', { textContent: MENU.scrap(loot.scrap) })] : []),
     ...families.map(([f, n]) => el('span', {}, fragmentIcon(f), MENU.fragments(n, f))),
+    ...extra.map((t) => el('span', { textContent: t })),
   ];
   const m = loot.module;
   const box = el('div', { class: 'loot' },
@@ -47,7 +49,7 @@ export function result(state: BattleState, zone: string, stars: BattleResult['st
       mark.setAttribute('role', 'img');
       return el('li', { class: got ? 'got' : '' }, mark, el('span', { textContent: names[i]! }));
     })),
-    lootList(loot),
+    lootList(loot, [loot.replays && isOpen(save, 'replay') ? MENU.replays(loot.replays) : '', loot.signals && isOpen(save, 'intercept') ? MENU.signals(loot.signals) : ''].filter(Boolean)),
     leaks.length ? el('div', { class: 'leaks' }, el('p', { class: 'quiet', textContent: T.through }), el('ul', {}, ...leaks.map(([k, n]) => {
       const item = el('li', {}, enemyIcon(k), el('span', { textContent: T.damage(n) }));
       item.title = ENEMY_TEXT[k].name;

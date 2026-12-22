@@ -1,9 +1,11 @@
 import { AGENTS, GROWTH } from '../content/balance';
 import { AGENT_TEXT } from '../content/text';
-import { CHIP_TEXT, FAMILY_TEXT, MENU as T, RANK_TEXT, SET_TEXT, setTwo, SLOT_TEXT } from '../content/growth-text';
+import { VARIANTS } from '../content/variants';
+import { CHIP_TEXT, FAMILY_TEXT, INTERCEPT_TEXT, MENU as T, RANK_TEXT, SET_TEXT, setTwo, SLOT_TEXT } from '../content/growth-text';
 import { FAMILY_OF, levelCost, levelUp, rankCost, rankUp, resetAgent, setChip } from '../economy/agents';
 import { autoEquip } from '../economy/auto';
 import { dropBuild, moduleOf, saveBuild, wearBuild } from '../economy/modules';
+import { isOpen } from '../economy/news';
 import { systems } from '../economy/next';
 import { loadout, powerOf } from '../economy/power';
 import type { Save, Slot } from '../economy/types';
@@ -11,7 +13,7 @@ import { agentShape, FAMILY, MINE, VOID } from '../render/shapes';
 import type { AgentId } from '../sim/types';
 import { el } from './dom';
 import { homePage } from './map';
-import { action, confirm, glyph, holdButton, page, plain, plug, squad, topBar, type Menu, type Screen } from './menu';
+import { action, confirm, glyph, holdButton, page, plain, plug, squad, topBar, trackLink, type Menu, type Screen } from './menu';
 import { moduleList, modulePage } from './modules';
 import { lessonPage } from './practice';
 
@@ -30,7 +32,7 @@ function portrait(save: Save, id: AgentId, burst: boolean): HTMLElement {
   const node = el('div', { class: `portrait ${burst ? 'grown' : ''}` });
   node.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-175 -172 350 330" fill="none">
     <defs><radialGradient id="glow"><stop offset="0" stop-color="${color}" stop-opacity=".2"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient></defs>
-    <circle r="190" fill="url(#glow)"/>${rings}${ticks}<circle class="ping" r="60" stroke="${color}" stroke-width="3"/><g class="body"><g transform="scale(4.1)">${agentShape(id, rank)}</g></g></svg>`;
+    <circle r="190" fill="url(#glow)"/>${rings}${ticks}<circle class="ping" r="60" stroke="${color}" stroke-width="3"/><g class="body"><g transform="scale(4.1)">${agentShape(id, rank, save.variants.worn[id])}</g></g></svg>`;
   return node;
 }
 
@@ -43,6 +45,8 @@ export const agentPage = (menu: Menu, id: AgentId): Screen => {
     const { save } = menu.store;
     const own = save.agents[id];
     const words = AGENT_TEXT[id];
+    const worn = save.variants.worn[id];
+    const better = worn ? VARIANTS[worn].better : RANK_TEXT[id].better;
     const family = FAMILY_OF[id];
     const open = systems(save);
     const now = loadout(save, id);
@@ -57,16 +61,17 @@ export const agentPage = (menu: Menu, id: AgentId): Screen => {
     grown = null;
     const ranks = (): HTMLElement => el('div', { class: 'ranks' },
       ...[1, 2, 3, 4, 5].map((r) => {
-        const look = el('button', { type: 'button', class: r <= own.rank ? 'on' : '', onclick: () => menu.say(r === 1 ? words.job : `${T.rank(r)}: ${r === 3 ? RANK_TEXT[id].better : r === 5 ? RANK_TEXT[id].passive : `${T.rankWhat(r)}.`}`) }, glyph(id, r, 30));
+        const look = el('button', { type: 'button', class: r <= own.rank ? 'on' : '', onclick: () => menu.say(r === 1 ? words.job : `${T.rank(r)}: ${r === 3 ? better : r === 5 ? RANK_TEXT[id].passive : `${T.rankWhat(r)}.`}`) }, glyph(id, r, 30, worn));
         look.ariaLabel = T.rank(r);
         return look;
       }),
       need === null ? el('span', { class: 'quiet', textContent: T.rankMax })
         : have >= need ? el('button', { class: 'key', type: 'button', textContent: T.rankUp(need), onclick: () => {
           grown = id;
-          if (menu.act((s) => rankUp(seen(s, 'system.ranks'), id))) menu.say(own.rank + 1 === 3 ? RANK_TEXT[id].better : own.rank + 1 === 5 ? RANK_TEXT[id].passive : `${T.rankWhat(own.rank + 1)}.`);
+          if (menu.act((s) => rankUp(seen(s, 'system.ranks'), id))) menu.say(own.rank + 1 === 3 ? better : own.rank + 1 === 5 ? RANK_TEXT[id].passive : `${T.rankWhat(own.rank + 1)}.`);
         } })
-          : el('span', { class: 'quiet', textContent: T.progress(have, need) }));
+          : isOpen(save, 'track') ? trackLink(menu, { kind: 'rank', agent: id }, T.progress(have, need))
+            : el('span', { class: 'quiet', textContent: T.progress(have, need) }));
 
     const chips = (): HTMLElement => own.level < GROWTH.chipLevel ? el('p', { class: 'chip quiet', textContent: T.chipLater }) : el('div', { class: 'chip' },
       el('div', { class: 'pair' }, ...(['a', 'b'] as const).map((c) => {
@@ -86,7 +91,7 @@ export const agentPage = (menu: Menu, id: AgentId): Screen => {
 
     const view = page('agent', topBar(menu, [T.network, homePage(menu)]),
       portrait(save, id, burst),
-      el('div', { class: 'name' }, el('h1', { textContent: words.name }), el('span', { class: 'family', textContent: FAMILY_TEXT[family] }), el('span', { class: 'level', textContent: T.level(own.level) })),
+      el('div', { class: 'name' }, el('h1', { textContent: words.name }), el('span', { class: 'family', textContent: worn ? INTERCEPT_TEXT.as(FAMILY_TEXT[family], VARIANTS[worn].name) : FAMILY_TEXT[family] }), el('span', { class: 'level', textContent: T.level(own.level) })),
       el('p', { class: 'quote quiet', textContent: words.job }),
       el('ul', { class: 'stats' }, stat('Damage', AGENTS[id].damage * now.damage, next ? AGENTS[id].damage * next.damage : undefined), stat('Integrity', AGENTS[id].hp * now.hp, next ? AGENTS[id].hp * next.hp : undefined), stat('Power', powerOf(now), next ? powerOf(next) : undefined)),
       open.ranks && ranks(), open.levels && chips(), open.modules && cable(), set,

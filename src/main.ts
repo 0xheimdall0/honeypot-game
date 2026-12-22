@@ -19,7 +19,7 @@ import { createHud, type Hud } from './ui/hud';
 import { helpSheet } from './ui/help';
 import { hint, learn, recall } from './ui/hints';
 import { follow } from './ui/brief';
-import { homePage } from './ui/map';
+import { heard, homePage } from './ui/map';
 import { createMapView } from './render/map';
 import { endHold, refusal, type Menu, type Screen } from './ui/menu';
 import { result } from './ui/panels';
@@ -89,6 +89,7 @@ function createMenu(field: Field, map: Menu['map'], store: Menu['store'], play: 
       return done.ok;
     },
     fight(zone) {
+      heard(menu);
       const started = store.act((s) => startBattle(s, zone));
       if (started.ok) play();
       else menu.say(refusal(started));

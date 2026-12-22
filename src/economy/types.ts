@@ -1,4 +1,4 @@
-import type { AgentId, BattleState } from '../sim/types';
+import type { AgentId, BattleState, VariantId } from '../sim/types';
 
 export type Family = 'firewall' | 'hunter' | 'decoy' | 'crypto' | 'ghost';
 export type Rarity = 0 | 1 | 2 | 3;
@@ -54,6 +54,8 @@ export interface MapSave {
   uncovered: string[];
   choices: Record<string, string>;
 }
+/** An upgrade the player has pinned: the next rank of an agent, or a whole set for it. */
+export type Track = { kind: 'rank'; agent: AgentId } | { kind: 'set'; agent: AgentId; set: SetId };
 export interface Save {
   version: number;
   rng: number;
@@ -74,6 +76,12 @@ export interface Save {
   found: AgentId[];
   /** Who goes to battle. */
   squad: AgentId[];
+  /** Pays for Intercepts. */
+  signals: number;
+  replays: number;
+  track: Track | null;
+  /** `dry`: draws since the last one. */
+  variants: { owned: VariantId[]; worn: Partial<Record<AgentId, VariantId>>; dry: number };
 }
 
 export type Reason =
@@ -89,6 +97,8 @@ export interface Loot {
   /** The module came from guaranteed luck. */
   lucky: boolean;
   newStars: number;
+  signals: number;
+  replays: number;
 }
 export interface BattleResult {
   won: boolean;

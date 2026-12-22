@@ -1,5 +1,6 @@
 import type { Family, SetId } from '../economy/types';
 import type { EnemyKind, NetworkDef, WaveGroup } from '../sim/types';
+import { THREAT } from './balance';
 import { NETWORKS } from './networks';
 
 export type Challenge = 'noCopies' | 'noLocks' | 'noneDown' | 'noBlast';
@@ -239,6 +240,30 @@ export const ZONES: readonly Zone[] = [
     drops: { cycles: 3650, scrap: 71, fragments: { hunter: 3, firewall: 3, ghost: 3 }, sets: ['fork', 'coldStart', 'zeroTrust'], odds: [28, 36, 28, 8] },
   },
 ];
-export const zoneOf = (id: string): Zone => ZONES.find((z) => z.id === id) ?? ZONES[0]!;
+/** Threat level. Levels 2 and 3 of a zone are zones of their own, called `relay1#2` and `relay1#3`. */
+export type Level = 1 | 2 | 3;
+export const LEVELS: readonly Level[] = [1, 2, 3];
+export const levelId = (id: string, level: Level): string => (level === 1 ? baseOf(id) : `${baseOf(id)}#${level}`);
+/** The place on the map, whatever the level. */
+export const baseOf = (id: string): string => id.split('#')[0]!;
+export const levelOf = (id: string): Level => (Number(id.split('#')[1] ?? 1) as Level);
+
+function harder(zone: Zone, level: 2 | 3): Zone {
+  const t = THREAT[level - 2]!;
+  const { drops } = zone;
+  const moved = Math.round(drops.odds[0] * t.rarer);
+  const [rare, epic] = [Math.round(moved * t.into[0]), Math.round(moved * t.into[1])];
+  return {
+    ...zone, id: levelId(zone.id, level), power: Math.round(zone.power * t.power), tough: zone.tough * t.tough,
+    drops: {
+      ...drops, cycles: Math.round(drops.cycles * t.loot), scrap: Math.round(drops.scrap * t.loot),
+      fragments: Object.fromEntries(Object.entries(drops.fragments).map(([f, n]) => [f, Math.ceil(n * t.fragments)])),
+      odds: [drops.odds[0] - moved, drops.odds[1] + rare, drops.odds[2] + epic, drops.odds[3] + moved - rare - epic],
+    },
+  };
+}
+const byId = new Map(ZONES.flatMap((z) => [z, harder(z, 2), harder(z, 3)]).map((z) => [z.id, z]));
+export const hasZone = (id: string): boolean => byId.has(id);
+export const zoneOf = (id: string): Zone => byId.get(id) ?? ZONES[0]!;
 /** Who comes, in the order they appear. A controller is part of the botnet. */
 export const enemiesOf = (zone: Zone): EnemyKind[] => [...new Set(zone.waves.flat().map((g) => g.kind))].filter((k) => k !== 'controller');

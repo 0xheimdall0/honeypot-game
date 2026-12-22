@@ -1,18 +1,23 @@
 import { Gestures } from '../app/pan';
-import { MENU as T } from '../content/growth-text';
+import { INTERCEPT } from '../content/balance';
+import { INTERCEPT_TEXT, MENU as T, NEWS_TEXT, SET_TEXT } from '../content/growth-text';
 import { HELP_TEXT } from '../content/help';
 import { MAP, type MapNode } from '../content/map';
 import { afterOf, MAP_TEXT as M, nameOf, PLACES, REGIONS } from '../content/story';
 import { AGENT_TEXT } from '../content/text';
+import { baseOf, levelOf } from '../content/zones';
 import { rewardFor } from '../economy/loot';
 import { isCleared, isScanned, isVisible, lead, nodeOf, scan, stillHidden, uncover } from '../economy/map';
 import { nextStep, systems, toMeet } from '../economy/next';
+import { isOpen, news, told, type SystemId } from '../economy/news';
+import { missing, sources } from '../economy/track';
 import type { Save } from '../economy/types';
 import { echoes } from '../render/map';
 import { follow, stepText, zonePage } from './brief';
 import { agentPage } from './agent';
 import { el, setText } from './dom';
 import { action, confirm, page, plain, topBar, type Menu, type Screen } from './menu';
+import { interceptPage } from './intercept';
 import { helpPage } from './help';
 import { moduleList } from './modules';
 import { canReturn, placePage } from './place';
@@ -24,10 +29,27 @@ let selected: string | null = null;
 /** The first look after opening the game says where I was. */
 let returning = true;
 let placed = false;
+/** What the page is telling about. Once the player goes on, it isn't new any more. */
+let telling: SystemId | null = null;
+export const heard = (menu: Menu): void => {
+  const what = telling;
+  if (what) menu.store.act((s) => ({ ok: true, save: told(s, what) }));
+  telling = null;
+};
 /** While the light goes round, nothing else can be started. */
 let scanning = false;
 
 const lineOf = (save: Save, id: string): string => (isCleared(save, id) ? afterOf(id, save.map.choices[id]) : PLACES[id]!.line);
+
+/** A battle by name, with its threat level when it isn't the first. */
+export const placeName = (zone: string): string => `${nameOf(baseOf(zone))}${levelOf(zone) > 1 ? `, ${T.levelOfZone(levelOf(zone)).toLowerCase()}` : ''}`;
+/** What is tracked, in words, and where to get it. */
+function pinned(save: Save): { text: string; at: string[] } | null {
+  const [at, need, t] = [sources(save), missing(save), save.track];
+  if (!at.length || !need || !t || save.battle) return null;
+  const where = placeName(at[0]!);
+  return { at, text: t.kind === 'rank' ? T.trackRank(need, AGENT_TEXT[t.agent].name, where) : T.trackPieces(need, SET_TEXT[t.set].name, where) };
+}
 
 /** Looks around from a place: stored first, then shown. */
 function lookAround(menu: Menu, id: string): void {
@@ -74,10 +96,12 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
       selected = id;
       menu.refresh();
     };
+    const pin = pinned(save);
+    const marked = new Set(pin?.at.map(baseOf));
     const spots = MAP.filter((n) => isVisible(save, n.id)).map((n) => {
       const cleared = isCleared(save, n.id);
       const isLead = next?.id === n.id && !save.battle;
-      const button = el('button', { type: 'button', class: `spot${isLead ? ' lead' : ''}${selected === n.id ? ' chosen' : ''}${cleared && n.kind !== 'home' ? ' cleared' : ''}`, onclick: (e) => e.detail === 0 && choose(n.id) },
+      const button = el('button', { type: 'button', class: `spot${isLead ? ' lead' : ''}${selected === n.id ? ' chosen' : ''}${cleared && n.kind !== 'home' ? ' cleared' : ''}${marked.has(n.id) ? ' wanted' : ''}`, onclick: (e) => e.detail === 0 && choose(n.id) },
         isLead && el('i', { class: 'pulse' }), el('span', { textContent: nameOf(n.id) }));
       button.dataset['place'] = n.id;
       button.ariaLabel = `${nameOf(n.id)}, ${cleared ? M.state.cleared : n.kind === 'battle' ? M.state.battle : M.state.other}`;
@@ -99,7 +123,9 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
     const stranger = selected ? null : toMeet(save);
     const last = save.map.cleared.at(-1)!;
     const words = stranger ? M.meet(AGENT_TEXT[stranger].name) : about ? lineOf(save, about) : M.allDone;
-    const line = returning && !selected && !stranger && next && last !== 'home' && last !== next.id ? M.wasAt(nameOf(last), nameOf(next.id)) : words;
+    const latest = save.battle || stranger ? null : news(save);
+    telling = latest;
+    const line = latest && !selected ? NEWS_TEXT[latest] : returning && !selected && !stranger && next && last !== 'home' && last !== next.id ? M.wasAt(nameOf(last), nameOf(next.id)) : words;
     const growth = nextStep(save);
     const main = (): HTMLElement[] => {
       if (save.battle) return [action(T.resume(save.battle.state.wave + 1), menu.resume)];
@@ -126,7 +152,8 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
       !save.battle && selected && isCleared(save, selected) && !isScanned(save, selected) && nodeOf(selected)!.kind === 'battle' && plain(T.fight(nameOf(selected)), () => menu.go(zonePage(menu, selected!))),
       selected && isCleared(save, selected) && canReturn(selected) && plain(M.enter(nameOf(selected)), () => menu.go(placePage(menu, selected!))),
       selected && isScanned(save, selected) && isCleared(save, selected) && nodeOf(selected)!.kind === 'battle' && plain(M.again, () => lookAround(menu, selected!)),
-      !save.battle && !stranger && !['place', 'fight', 'practice'].includes(growth.kind) && plain(stepText(growth), () => follow(menu, growth)),
+      pin && plain(pin.text, () => menu.go(zonePage(menu, pin.at[0]!))),
+      !pin && !save.battle && !stranger && !['place', 'fight', 'practice'].includes(growth.kind) && plain(stepText(growth), () => follow(menu, growth)),
     ];
     const open = systems(save);
     const title = el('h2', {});
@@ -142,6 +169,7 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
       el('nav', { class: 'tabs' },
         el('button', { type: 'button', textContent: M.agents, onclick: () => menu.go(agentPage(menu, save.squad[0]!)) }),
         open.modules && el('button', { type: 'button', textContent: T.modules, onclick: () => menu.go(moduleList(menu)) }),
+        isOpen(save, 'intercept') && el('button', { type: 'button', class: save.signals >= INTERCEPT.cost ? 'ready' : '', textContent: INTERCEPT_TEXT.tab, onclick: () => { heard(menu); menu.go(interceptPage(menu)); } }),
         el('button', { type: 'button', textContent: HELP_TEXT.title, onclick: () => menu.go(helpPage(menu)) }),
         el('button', { type: 'button', textContent: T.settings, onclick: () => menu.go(settingsPage(menu)) })));
     const head = el('div', { class: 'head' }, topBar(menu, null), title, still);

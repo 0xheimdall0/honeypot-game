@@ -22,6 +22,7 @@ export interface WaveGroup {
   gap: number;
   entry: string;
 }
+export type VariantId = 'rake' | 'spire' | 'sluice' | 'recoil' | 'vigil' | 'needle' | 'chorus' | 'static' | 'skeleton' | 'bulwark';
 export interface BattleDef {
   network: NetworkDef;
   waves: WaveGroup[][];
@@ -99,9 +100,10 @@ export interface BattleState {
   nextId: number;
   agents: AgentState[];
   enemies: EnemyState[];
-  seals: { cable: number; until: number; hurt?: number }[];
-  /** `fresh` until enemies on a cable have reacted. `burst` is its damage when it ends. */
-  echo: { node: string; until: number; fresh?: boolean; burst?: number } | null;
+  /** With `slow`, the cable stays open. */
+  seals: { cable: number; until: number; hurt?: number; slow?: number }[];
+  /** `fresh` until enemies on a cable have reacted. `burst` is its damage when it ends, `hurt` its damage per second, `then` how long a second one at Murmur lasts. */
+  echo: { node: string; until: number; fresh?: boolean; burst?: number; hurt?: number; then?: number } | null;
   /** Sweeps that stay in place. */
   sweeps?: { x: number; y: number; until: number }[];
   /** Waves whose botnet controller is dead. */

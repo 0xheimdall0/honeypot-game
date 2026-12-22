@@ -1,6 +1,9 @@
 import { AGENT_TEXT, ENEMY_TEXT, handlers } from '../content/text';
 import { CHALLENGE_TEXT, MENU as T, RARITY_TEXT, SET_TEXT } from '../content/growth-text';
-import { enemiesOf, zoneOf, type Zone } from '../content/zones';
+import { baseOf, enemiesOf, levelId, levelOf, LEVELS, zoneOf, type Zone } from '../content/zones';
+import { isOpen } from '../economy/news';
+import { canReplay, openLevels, replay } from '../economy/replay';
+import { lootList } from './panels';
 import { winsToRare, zoneSave } from '../economy/loot';
 import type { AgentId, EnemyKind } from '../sim/types';
 import type { Step } from '../economy/next';
@@ -43,6 +46,28 @@ function helpers(menu: Menu, kind: EnemyKind): HTMLElement | null {
   return who.length ? row : null;
 }
 
+/** What a Replay gave, with one more in thumb reach. */
+function replayPage(menu: Menu, id: string): void {
+  const got = replay(menu.store.save, id);
+  if (!got) return menu.go(zonePage(menu, id));
+  menu.store.act(() => ({ ok: true, save: got.save }));
+  menu.go(() => {
+    const { save } = menu.store;
+    return page('ask', topBar(menu, [T.back, zonePage(menu, id)]), el('div', { class: 'middle' }, el('h1', { textContent: T.replayed }), lootList(got.loot)),
+      el('div', { class: 'foot' }, canReplay(save, id) && action(T.replayAgain(save.replays), () => replayPage(menu, id)), action(T.network, () => menu.go(homePage(menu)), true)));
+  });
+}
+/** The threat levels of a place, once there is more than one. */
+function levels(menu: Menu, id: string): HTMLElement | null {
+  const most = openLevels(menu.store.save, baseOf(id));
+  if (most === 1 || !isOpen(menu.store.save, 'threat')) return null;
+  return el('div', { class: 'choice' }, ...LEVELS.filter((l) => l <= most).map((l) => {
+    const b = el('button', { type: 'button', class: l === levelOf(id) ? 'on' : '', textContent: T.levelOfZone(l), onclick: () => menu.go(zonePage(menu, levelId(id, l))) });
+    b.ariaPressed = String(l === levelOf(id));
+    return b;
+  }));
+}
+
 /** Before a battle: who comes, how strong they are, and exactly what can drop. */
 export const zonePage = (menu: Menu, id: string): Screen => () => {
   const { save } = menu.store;
@@ -56,7 +81,8 @@ export const zonePage = (menu: Menu, id: string): Screen => () => {
   const { drops } = zone;
   return page('brief', topBar(menu, [T.network, homePage(menu)]),
     el('div', { class: 'scroll' },
-      el('h1', { textContent: nameOf(id) }),
+      el('h1', { textContent: nameOf(baseOf(id)) }),
+      !save.battle && levels(menu, id),
       el('p', { class: 'quiet' }, T.recommended(zone.power), el('b', { class: own >= zone.power ? 'mine' : 'short', textContent: String(own) }), '.'),
       el('p', { class: 'quiet split' }, T.whoComes, el('span', { textContent: T.whoHelps })),
       el('ul', { class: 'enemies' }, ...kinds.map((k) => el('li', {}, enemyIcon(k), el('div', {}, el('b', { textContent: ENEMY_TEXT[k].name }), el('span', { textContent: ENEMY_TEXT[k].what })), helpers(menu, k)))),
@@ -73,5 +99,6 @@ export const zonePage = (menu: Menu, id: string): Screen => () => {
     el('div', { class: 'foot' },
       !save.battle && el('div', { class: 'choose' }, el('p', { class: 'quiet', textContent: T.squad(save.squad.length, slots(save)) }), differs && plain(T.suggested, () => void menu.act((s) => setSquad(s, best)))),
       !save.battle && squad(menu, null, toggle, (a) => `${AGENT_TEXT[a].name} ${agentPower(save, a)}`, save.squad),
-      save.battle ? action(T.resume(save.battle.state.wave + 1), menu.resume) : action('Start', () => menu.fight(id))));
+      save.battle ? action(T.resume(save.battle.state.wave + 1), menu.resume) : action('Start', () => menu.fight(id)),
+      isOpen(save, 'replay') && canReplay(save, id) && el('div', { class: 'links' }, plain(T.replay(save.replays), () => replayPage(menu, id)))));
 };

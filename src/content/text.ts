@@ -5,7 +5,7 @@ export const AGENT_TEXT: Record<AgentId, { name: string; family: string; job: st
   lintel: { name: 'Lintel', family: 'Firewall', job: 'Holds enemies at its socket.', ability: 'Seal', aim: 'Seal a cable for 4 seconds.', overclock: 'Holds one more enemy',
     goodAgainst: ['drone', 'worm'], weak: 'Holds only a few at a time, and takes the damage itself.', worksWith: 'tine', together: 'Tine shoots what Lintel holds.' },
   tine: { name: 'Tine', family: 'Hunter', job: 'Strong shots at one target.', ability: 'Lance', aim: 'Hit everything on the line.', overclock: 'Hits harder',
-    goodAgainst: ['ransomware', 'collector', 'controller', 'trojan', 'bomb'], weak: 'Slow against a swarm, except with Lance.', worksWith: 'vesper', together: 'Vesper’s marks make Tine’s shots hit harder.' },
+    goodAgainst: ['ransomware', 'collector', 'controller', 'trojan', 'bomb'], weak: 'Slow against a swarm, except with its ability.', worksWith: 'vesper', together: 'Vesper’s marks make Tine’s shots hit harder.' },
   murmur: { name: 'Murmur', family: 'Decoy', job: 'Draws enemies its way.', ability: 'Echo', aim: 'Place a false Core on a node.', overclock: 'Draws more enemies',
     goodAgainst: ['worm', 'bomb', 'drone'], weak: 'Does little damage alone.', worksWith: 'lintel', together: 'Murmur leads enemies to Lintel, who holds them.' },
   hasp: { name: 'Hasp', family: 'Crypto', job: 'Slows enemies, shields agents nearby.', ability: 'Unlock', aim: 'Free and shield one agent.', overclock: 'Slows more',
