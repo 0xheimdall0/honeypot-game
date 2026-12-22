@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { GROWTH, MODULE } from '../../../src/content/balance';
 import { ZONES } from '../../../src/content/zones';
 import { AGENT_IDS, FAMILIES, levelCost, levelUp, newGame, rankUp, resetAgent, setChip } from '../../../src/economy/agents';
-import { isOpen, rewardFor, rollRarity, winsToRare } from '../../../src/economy/loot';
+import { isCleared } from '../../../src/economy/map';
+import { rewardFor, rollRarity, winsToRare } from '../../../src/economy/loot';
 import { dropBuild, equip, keepStat, recycle, rerollStat, rollModule, saveBuild, setLocked, SLOT_MAINS, upgradeModule, wearBuild, wearer, whyKeep } from '../../../src/economy/modules';
 import { agentPower, loadout, powerOf } from '../../../src/economy/power';
 import type { BattleResult, Module, Rarity, Result, Save, Slot } from '../../../src/economy/types';
@@ -148,14 +149,14 @@ describe('loot', () => {
   it('the same save gives the same loot', () => expect(fight(newGame(3))).toEqual(fight(newGame(3))));
   it('a loss keeps half of the fragments earned, rounded down, so giving up early earns nothing', () => {
     const lose = (wavesCleared: number) => fight(newGame(1), { won: false, stars: [false, false, false], wavesCleared }).save;
-    expect([0, 1, 4, 7].map((n) => lose(n).fragments.hunter)).toEqual([0, 0, 1, 2]);
-    expect([lose(7).cycles, lose(7).modules.length, isOpen(lose(7), 'relay2')]).toEqual([0, 0, false]);
+    expect([0, 1, 3, 4].map((n) => lose(n).fragments.hunter)).toEqual([0, 0, 1, 2]);
+    expect([lose(4).cycles, lose(4).modules.length, isCleared(lose(4), 'relay1')]).toEqual([0, 0, false]);
   });
-  it('a win opens the next zone, and stars are kept', () => {
+  it('a win clears the place on the map, and stars are kept', () => {
     const first = fight(newGame(1));
-    expect([first.loot.opened, isOpen(first.save, 'relay2'), isOpen(first.save, 'relay3')]).toEqual(['relay2', true, false]);
+    expect([isCleared(first.save, 'relay1'), isCleared(first.save, 'relay2')]).toEqual([true, false]);
     const second = fight(first.save, { ...WIN, stars: [true, true, false] });
-    expect([second.loot.opened, second.loot.newStars, second.save.zones['relay1']!.stars]).toEqual([null, 1, [true, true, false]]);
+    expect([second.save.map, second.loot.newStars, second.save.zones['relay1']!.stars]).toEqual([first.save.map, 1, [true, true, false]]);
   });
   it('gives a rare or better at the latest on the 6th win, counted per zone', () => {
     let lucky = 0;

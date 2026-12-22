@@ -29,7 +29,7 @@ export function hint(state: BattleState): string | null {
   if (!learned.has('deploy')) return show('deploy');
   if (!learned.has('more')) return state.bandwidth >= 50 ? show('more') : null;
   if (!learned.has('ability')) return state.enemies.length > 1 ? show('ability') : null;
-  if (!learned.has('overclock')) return state.bandwidth >= 60 && state.agents.length > 2 ? show('overclock') : null;
+  if (!learned.has('overclock')) return state.bandwidth >= 60 && state.agents.length > 1 ? show('overclock') : null;
   if (!learned.has('reroute') && state.wave >= 2) {
     rerouteShownAt ||= state.tick;
     if (state.tick - rerouteShownAt > 300 || state.tick < rerouteShownAt) learned.add('reroute');

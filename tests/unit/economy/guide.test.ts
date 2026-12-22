@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { OLD_MAIL_RELAY } from '../../../src/content/networks';
-import { newGame } from '../../../src/economy/agents';
+import { OLD_MAIL_RELAY } from '../../bots/reference';
+import { newGame as fresh } from '../../../src/economy/agents';
+import { MAP } from '../../../src/content/map';
+import { MEETING_ORDER } from '../../../src/content/practice';
 import { autoEquip } from '../../../src/economy/auto';
 import { starsOf } from '../../../src/economy/battles';
 import { equip, SLOT_MAINS } from '../../../src/economy/modules';
@@ -49,8 +51,20 @@ describe('auto-equip', () => {
   });
 });
 
+const newGame = (seed: number): Save => ({ ...fresh(seed), seen: MEETING_ORDER.map((a) => `practice.${a}`) });
+
 describe('what to do next', () => {
-  const won: Save = { ...newGame(1), zones: { relay1: { wins: 1, stars: [true, false, false], dry: 0 } } };
+  it('meets the agents found so far first, one at a time', () => {
+    expect(nextStep({ ...fresh(1), seen: ['practice.tine', 'practice.lintel'] }).kind).toBe('place');
+    let s: Save = { ...fresh(1), found: [...MEETING_ORDER] };
+    for (const agent of MEETING_ORDER) {
+      expect(nextStep(s)).toEqual({ kind: 'practice', agent });
+      s = { ...s, seen: [...s.seen, `practice.${agent}`] };
+    }
+    expect(nextStep(s)).toEqual({ kind: 'place', id: 'home', scan: true });
+  });
+  const at = (...ids: string[]): Save['map'] => ({ cleared: ['home', ...ids], scanned: ['home', ...ids], uncovered: [], choices: {} });
+  const won: Save = { ...newGame(1), map: at('relay1'), zones: { relay1: { wins: 1, stars: [true, false, false], dry: 0 } } };
   it('systems open one at a time', () => {
     expect(systems(newGame(1))).toEqual({ levels: false, ranks: false, modules: false });
     expect(systems({ ...won, modules: [mod(0, 'fork')] })).toEqual({ levels: true, ranks: false, modules: false });
@@ -60,10 +74,10 @@ describe('what to do next', () => {
     levelled.fragments.hunter = 10;
     expect(systems(levelled).ranks).toBe(true);
   });
-  it('suggests fighting first, then spending, then the next zone', () => {
-    expect(nextStep(newGame(1))).toEqual({ kind: 'fight', zone: 'relay1' });
+  it('suggests fighting first, then spending, then the next place', () => {
+    expect(nextStep({ ...newGame(1), map: at() })).toEqual({ kind: 'place', id: 'relay1', scan: false });
     expect(nextStep({ ...won, cycles: 100 })).toMatchObject({ kind: 'level' });
-    expect(nextStep(won)).toEqual({ kind: 'fight', zone: 'relay2' });
+    expect(nextStep(won)).toEqual({ kind: 'place', id: 'relay2', scan: false });
     const ranked = structuredClone({ ...won, cycles: 100 });
     ranked.fragments.hunter = 12;
     expect(nextStep(ranked)).toEqual({ kind: 'rank', agent: 'tine' });
@@ -71,7 +85,14 @@ describe('what to do next', () => {
   it('sends a squad that is far too weak back to a zone it can win', () => {
     const s = structuredClone(won);
     for (const z of ['relay2', 'relay3', 'relay4']) s.zones[z] = { wins: 1, stars: [true, false, false], dry: 0 };
+    s.map = at('relay1', 'relay2', 'lamp', 'relay3', 'cage', 'relay4', 'masks');
     expect(nextStep(s)).toEqual({ kind: 'fight', zone: 'relay2' });
+  });
+  it('at the end of the map, sends to a zone with a star left', () => {
+    const s = structuredClone(won);
+    s.map = at(...MAP.map((n) => n.id));
+    s.zones['relay2'] = { wins: 1, stars: [true, true, true], dry: 0 };
+    expect(nextStep(s)).toEqual({ kind: 'fight', zone: 'relay1' });
   });
 });
 

@@ -127,9 +127,9 @@ test('a busy moment', async ({ page }, info) => {
   for (const [a, n] of [['tine', 'g'], ['lintel', 'i'], ['murmur', 'c'], ['vesper', 'f'], ['hasp', 'j']] as const) await deploy(page, a, n);
   await page.evaluate(() => {
     const s = window.honeypot.state;
-    s.wave = 7;
+    s.wave = s.def.waves.length - 1;
     s.waveStart = s.tick;
-    s.spawned = s.def.waves[7]!.map(() => 0);
+    s.spawned = s.def.waves.at(-1)!.map(() => 0);
     for (let i = 0; i < 140; i++) window.honeypot.loop.advance(100);
   });
   const [x, y] = await dial(page, 'tine');

@@ -65,7 +65,7 @@ export const CHALLENGE_TEXT: Record<Challenge, { star: string; tip: string }> = 
   noCopies: { star: 'No worm copies itself', tip: 'A worm copied itself. Hold worms with Lintel, or reach them sooner with Tine.' },
   noLocks: { star: 'No agent gets locked', tip: 'An agent was locked. Destroy ransomware before it reaches a socket, or move the agent away in time.' },
   noneDown: { star: 'No agent goes offline', tip: 'An agent went offline. Shield it with Unlock, or move it before it falls.' },
-  fourAgents: { star: 'Win with 4 agents or fewer', tip: 'You used all 5 agents. Try leaving out the one that helped least here.' },
+  noBlast: { star: 'No bomb goes off by itself', tip: 'A logic bomb ran out of time. Destroy it early, while it is among other enemies.' },
 };
 export const REASON_TEXT: Record<Reason, string> = {
   cycles: 'Not enough Cycles. Every win gives some.',
@@ -79,11 +79,26 @@ export const REASON_TEXT: Record<Reason, string> = {
   inBuild: 'It’s part of a saved build.',
   waiting: 'Finish the open choice first.',
   missing: 'It’s no longer there.',
+  dark: 'You can’t see that yet.',
+  notCleared: 'Clear this place first.',
+  done: 'Nothing new here.',
+  noPlace: 'The squad is full. Tap someone in it to make room.',
+  notEmpty: 'Someone has to go.',
   full: `${GROWTH.maxBuilds} builds are the most. Remove one first.`,
 };
 const s = (n: number, one: string, many = `${one}s`): string => `${number(n)} ${n === 1 ? one : many}`;
 export const number = (n: number): string => Math.floor(n).toLocaleString('en-US').replaceAll(',', '\u202f');
 
+export const PRACTICE_TEXT = {
+  title: (a: string) => `Practice: ${a}`,
+  skip: 'Skip',
+  start: 'Practice',
+  again: 'Practice again',
+  done: 'Done',
+  good: 'Good against',
+  weak: 'Careful',
+  together: (a: string) => `With ${a}`,
+};
 export const MENU = {
   title: 'Honeypot',
   cycles: (n: number) => s(n, 'Cycle'),
@@ -93,20 +108,26 @@ export const MENU = {
   settings: 'Settings',
   modules: 'Modules',
   back: 'Back',
-  network: 'Network',
-  locked: 'Win the zone before it to open this one.',
+  network: 'Map',
   resume: (wave: number) => `Resume wave ${wave}`,
   giveUp: 'End this battle',
   giveUpTitle: 'End this battle?',
   giveUpText: 'It counts as a loss. You keep half of the fragments earned so far.',
-  leave: 'Leave. You can resume from the start of this wave.',
+  leave: 'Leave (this wave starts over)',
   fight: (zone: string) => `Fight at ${zone}`,
   recommended: (n: number) => `Recommended power ${n}. Yours is `,
   canDrop: 'One module per win',
   sets: (names: string) => `From the sets ${names}`,
   luck: (n: number) => (n === 1 ? 'The next win gives a rare or better for certain.' : `A rare or better for certain within ${n} wins.`),
   perWin: 'Every win',
+  whoComes: 'Who comes',
+  whoHelps: 'Good against them',
+  handledBy: (names: string) => `Good against it: ${names}`,
+  about: 'About',
+  squad: (n: number, of: number) => `Your squad: ${n} of ${of}`,
+  suggested: 'Take the suggested squad',
   step: {
+    practice: (a: string) => `Meet ${a}`,
     rank: (a: string) => `Rank up ${a}`,
     chip: (a: string) => `Choose a chip for ${a}`,
     level: (a: string) => `Level up ${a}`,
@@ -168,7 +189,6 @@ export const MENU = {
   loot: 'You got',
   lucky: 'Guaranteed luck',
   half: 'You keep half of the fragments earned',
-  opened: (zone: string) => `${zone} is open`,
   export: 'Export save',
   exportText: 'Keep a copy of your game outside the app.',
   exported: 'Save exported.',

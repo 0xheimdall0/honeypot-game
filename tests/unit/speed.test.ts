@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { OLD_MAIL_RELAY } from '../../src/content/networks';
+import { OLD_MAIL_RELAY } from '../bots/reference';
 import { spawn } from '../../src/sim/enemies';
 import { battle, run } from './helpers';
 

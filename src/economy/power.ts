@@ -1,7 +1,6 @@
 import { GROWTH, POWER_WEIGHTS as W, SET_BONUS } from '../content/balance';
 import type { Loadout } from '../sim/loadout';
 import type { AgentId } from '../sim/types';
-import { AGENT_IDS } from './agents';
 import { mainValue, moduleOf } from './modules';
 import type { Module, Save, SetId, StatId } from './types';
 
@@ -41,4 +40,4 @@ export function powerOf(l: Loadout): number {
   return Math.round(100 * l.damage ** W.damage * l.hp ** W.hp * l.range ** W.range * l.recharge ** -W.recharge * l.shield ** W.shield * (1 + W.refund * l.refund) * (1 + W.extra * extras));
 }
 export const agentPower = (save: Save, agent: AgentId): number => powerOf(loadout(save, agent));
-export const squadPower = (save: Save): number => Math.round(AGENT_IDS.reduce((sum, a) => sum + agentPower(save, a), 0) / AGENT_IDS.length);
+export const squadPower = (save: Save): number => Math.round(save.squad.reduce((sum, a) => sum + agentPower(save, a), 0) / save.squad.length);

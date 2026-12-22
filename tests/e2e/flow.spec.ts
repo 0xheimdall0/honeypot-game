@@ -8,7 +8,7 @@ test('explains the enemies, then teaches one thing at a time', async ({ page }, 
   await shot(page, info, 'briefing');
   await startBattle(page);
   const message = page.getByRole('status');
-  await expect(message).toHaveText('Drag Tine from below to a socket.');
+  await expect(message).toHaveText('Drag an agent from below to a socket.');
   await deploy(page, 'tine', 'c');
   await expect(message).toHaveText(/Place another agent/);
 });
@@ -17,8 +17,8 @@ test('winning shows stars, and playing again starts fresh', async ({ page }, inf
   await page.evaluate(() => {
     const s = window.honeypot.state;
     s.stats.wormCopies = 2;
-    s.wave = 7;
-    s.spawned = s.def.waves[7]!.map((g) => g.count);
+    s.wave = s.def.waves.length - 1;
+    s.spawned = s.def.waves.at(-1)!.map((g) => g.count);
   });
   await expect(page.getByRole('heading', { name: 'Network held' })).toBeVisible();
   await expect(page.locator('.stars .got')).toHaveCount(2);

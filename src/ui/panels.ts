@@ -5,7 +5,8 @@ import { nextStep, type Step } from '../economy/next';
 import type { BattleResult, Family, Loot, Save } from '../economy/types';
 import type { BattleState, EnemyKind } from '../sim/types';
 import { el } from './dom';
-import { enemyIcon, stepText } from './home';
+import { enemyIcon } from './enemy';
+import { stepText } from './brief';
 import { action, fragmentIcon, mainText, moduleName, plug } from './menu';
 
 /** One concrete suggestion, about what hurt the most. */
@@ -36,7 +37,8 @@ export function result(state: BattleState, zone: string, stars: BattleResult['st
   const leaks = (Object.entries(state.stats.coreDamage) as [EnemyKind, number][]).sort((a, b) => b[1] - a[1]);
   const step = nextStep(save);
   const tip = suggestion(state, zone, stars);
-  const spend = step.kind !== 'fight' || (won && step.zone !== zone);
+  // After a loss the first button tries again, unless there is something to grow.
+  const spend = step.kind === 'place' ? step.id !== zone || step.scan : step.kind !== 'fight' || (won && step.zone !== zone);
   const names = ['Win the battle', 'The Core takes no damage', CHALLENGE_TEXT[zoneOf(zone).challenge].star];
   return el('section', { class: `panel ${won ? 'won' : 'lost'}` },
     el('h1', { textContent: won ? T.won : T.lost }),
@@ -53,7 +55,6 @@ export function result(state: BattleState, zone: string, stars: BattleResult['st
       return item;
     }))) : null,
     tip && el('p', { class: 'tip', textContent: tip }),
-    loot.opened ? el('p', { class: 'opened', textContent: MENU.opened(zoneOf(loot.opened).name) }) : null,
     el('div', { class: 'foot' },
       spend ? action(stepText(step), () => on.follow(step)) : null,
       action(won ? T.again : T.retry, on.again, spend),

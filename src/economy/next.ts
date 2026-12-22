@@ -1,12 +1,17 @@
 import { GROWTH } from '../content/balance';
-import { ZONES } from '../content/zones';
+import { MEETING_ORDER } from '../content/practice';
+import { ZONES, zoneOf, type Zone } from '../content/zones';
 import type { AgentId } from '../sim/types';
-import { AGENT_IDS, FAMILIES, FAMILY_OF, levelCost, rankCost } from './agents';
+import { FAMILIES, FAMILY_OF, levelCost, rankCost } from './agents';
 import { bestModules } from './auto';
-import { isOpen, zoneSave } from './loot';
+import { zoneSave } from './loot';
+import { lead, nodeOf, type Lead } from './map';
 import { moduleOf, upgradeCost } from './modules';
 import { agentPower, squadPower } from './power';
 import type { Save } from './types';
+
+/** Below this share of the recommended power, an easier battle comes first. */
+const ENOUGH = 0.85;
 
 export interface Systems {
   levels: boolean;
@@ -24,23 +29,33 @@ export function systems(save: Save): Systems {
 }
 
 export type Step =
+  | { kind: 'practice'; agent: AgentId }
   | { kind: 'rank' | 'chip' | 'level'; agent: AgentId }
   | { kind: 'equip'; agent: AgentId }
   | { kind: 'plus'; agent: AgentId; module: number }
-  | { kind: 'fight'; zone: string };
+  /** Again, in a zone that was already won. */
+  | { kind: 'fight'; zone: string }
+  /** The next lead on the map. */
+  | ({ kind: 'place' } & Lead);
+
+export const practiced = (save: Save, agent: AgentId): boolean => save.seen.includes(`practice.${agent}`);
+/** The next agent to get to know, or null. */
+export const toMeet = (save: Save): AgentId | null => MEETING_ORDER.find((a) => save.found.includes(a) && !practiced(save, a)) ?? null;
 
 /** The one thing most worth doing now. */
 export function nextStep(save: Save): Step {
+  const stranger = toMeet(save);
+  if (stranger) return { kind: 'practice', agent: stranger };
   const open = systems(save);
-  const byLevel = [...AGENT_IDS].sort((a, b) => save.agents[a].level - save.agents[b].level);
+  const byLevel = [...save.found].sort((a, b) => save.agents[a].level - save.agents[b].level);
   if (open.ranks) {
-    const agent = AGENT_IDS.find((a) => save.fragments[FAMILY_OF[a]] >= (rankCost(save.agents[a].rank) ?? Infinity));
+    const agent = save.found.find((a) => save.fragments[FAMILY_OF[a]] >= (rankCost(save.agents[a].rank) ?? Infinity));
     if (agent) return { kind: 'rank', agent };
   }
-  const chipless = AGENT_IDS.find((a) => save.agents[a].level >= GROWTH.chipLevel && !save.agents[a].chip);
+  const chipless = save.found.find((a) => save.agents[a].level >= GROWTH.chipLevel && !save.agents[a].chip);
   if (chipless) return { kind: 'chip', agent: chipless };
   if (open.modules) {
-    const gains = AGENT_IDS.map((agent) => ({ agent, gain: bestModules(save, agent).power - agentPower(save, agent) })).sort((a, b) => b.gain - a.gain);
+    const gains = save.found.map((agent) => ({ agent, gain: bestModules(save, agent).power - agentPower(save, agent) })).sort((a, b) => b.gain - a.gain);
     if (gains[0]!.gain > 0) return { kind: 'equip', agent: gains[0]!.agent };
   }
   if (open.levels) {
@@ -55,11 +70,11 @@ export function nextStep(save: Save): Step {
       }
     }
   }
-  const zones = ZONES.filter((z) => isOpen(save, z.id));
-  const last = zones.at(-1)!;
-  if (squadPower(save) >= last.power * 0.85) {
-    const unfinished = zones.filter((z) => zoneSave(save, z.id).stars.includes(false)).at(-1);
-    return { kind: 'fight', zone: zoneSave(save, last.id).wins ? (unfinished ?? last).id : last.id };
-  }
-  return { kind: 'fight', zone: (zones.filter((z) => squadPower(save) >= z.power * 0.85).at(-1) ?? zones[0]!).id };
+  const strong = (z: Zone): boolean => squadPower(save) >= z.power * ENOUGH;
+  const next = lead(save);
+  const won = ZONES.filter((z) => zoneSave(save, z.id).wins > 0);
+  if (next && (next.scan || nodeOf(next.id)?.kind !== 'battle' || strong(zoneOf(next.id)) || !won.length)) return { kind: 'place', ...next };
+  const able = won.filter(strong);
+  const unfinished = able.filter((z) => zoneSave(save, z.id).stars.includes(false));
+  return { kind: 'fight', zone: ((next ? able.at(-1) : (unfinished.at(-1) ?? able.at(-1))) ?? won[0] ?? ZONES[0]!).id };
 }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { OLD_MAIL_RELAY as DEF } from '../../src/content/networks';
+import { OLD_MAIL_RELAY as DEF } from '../bots/reference';
 import { acrossLayouts, active, placement, series } from '../bots/players';
 
 const minutes = (r: { seconds: number }) => r.seconds / 60;

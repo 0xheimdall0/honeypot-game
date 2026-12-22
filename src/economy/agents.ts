@@ -5,7 +5,7 @@ import type { AgentSave, Chip, Family, Reason, Result, Save } from './types';
 export const AGENT_IDS: readonly AgentId[] = ['lintel', 'tine', 'murmur', 'hasp', 'vesper'];
 export const FAMILIES: readonly Family[] = ['firewall', 'hunter', 'decoy', 'crypto', 'ghost'];
 export const FAMILY_OF: Record<AgentId, Family> = { lintel: 'firewall', tine: 'hunter', murmur: 'decoy', hasp: 'crypto', vesper: 'ghost' };
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export const newAgent = (): AgentSave => ({ level: 1, rank: 1, chip: null, modules: [null, null, null], builds: [], spentCycles: 0, spentFragments: 0 });
 export function newGame(seed: number): Save {
@@ -14,6 +14,7 @@ export function newGame(seed: number): Save {
     fragments: { firewall: 0, hunter: 0, decoy: 0, crypto: 0, ghost: 0 },
     agents: { lintel: newAgent(), tine: newAgent(), murmur: newAgent(), hasp: newAgent(), vesper: newAgent() },
     modules: [], nextModule: 1, zones: {}, reroll: null, battle: null, seen: [],
+    map: { cleared: ['home'], scanned: [], uncovered: [], choices: {} }, found: ['tine', 'lintel'], squad: ['tine', 'lintel'],
   };
 }
 

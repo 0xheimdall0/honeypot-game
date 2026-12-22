@@ -1,6 +1,6 @@
-import { BATTLE, BOTNET_CUT, CHIP, ENEMIES, POWER, RANK, SET3, TICKS_PER_SECOND, WORM } from '../content/balance';
+import { BATTLE, BOMB, BOTNET_CUT, CHIP, ENEMIES, POWER, RANK, SET3, SPYWARE, TICKS_PER_SECOND, WORM } from '../content/balance';
 import { agentDamage, rangeOf } from './agents';
-import { hitAgent, hitEnemy, isActive, mark, reveal } from './damage';
+import { explode, hitAgent, hitEnemy, isActive, mark, reveal, scaleOf } from './damage';
 import { distance, graphOf, isSealed, otherEnd, type Routes } from './graph';
 import { hasChip, hasRank, hasSet } from './loadout';
 import { random } from './rng';
@@ -9,7 +9,7 @@ import type { AgentState, BattleEvent, BattleState, EnemyKind, EnemyState } from
 export function spawn(state: BattleState, kind: EnemyKind, entry: string): EnemyState {
   const { x, y } = graphOf(state.def.network).nodes.get(entry)!;
   const e: EnemyState = {
-    id: state.nextId++, kind, wave: state.wave, hp: ENEMIES[kind].hp * (1 + BATTLE.hpPerWave * state.wave) * (state.def.tough ?? 1), mode: 'node', from: entry, to: entry, cable: -1, pos: 0,
+    id: state.nextId++, kind, wave: state.wave, hp: ENEMIES[kind].hp * scaleOf(state, state), mode: 'node', from: entry, to: entry, cable: -1, pos: 0,
     x, y, lane: random(state) * 2 - 1, age: 0, revealed: false, markedUntil: 0, spent: false,
   };
   state.enemies.push(e);
@@ -70,7 +70,7 @@ function arrive(state: BattleState, e: EnemyState, events: BattleEvent[]): void 
     e.mode = 'attached';
     state.stats.locks = (state.stats.locks ?? 0) + 1;
     events.push({ type: 'locked', agent: a.id });
-  } else if (a.id === 'lintel' && a.lockedBy === 0 && heldBy(state, a) < holdOf(state, a)) {
+  } else if (a.id === 'lintel' && e.kind !== 'collector' && a.lockedBy === 0 && heldBy(state, a) < holdOf(state, a)) {
     e.mode = 'held';
   } else {
     hitAgent(state, a, damageOf(state, e), events);
@@ -93,9 +93,20 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
       if (worms < BATTLE.maxWorms) {
         worms++;
         state.stats.wormCopies++;
-        copies.push({ ...e, id: state.nextId++, hp: ENEMIES.worm.hp * WORM.copyHp * (1 + BATTLE.hpPerWave * e.wave) * (state.def.tough ?? 1), pos: Math.max(0, e.pos - 8), lane: random(state) * 2 - 1, markedUntil: 0 });
+        copies.push({ ...e, id: state.nextId++, hp: ENEMIES.worm.hp * WORM.copyHp * scaleOf(state, e), pos: Math.max(0, e.pos - 8), lane: random(state) * 2 - 1, markedUntil: 0 });
         events.push({ type: 'copied', enemy: e.id, kind: e.kind, x: e.x, y: e.y });
       }
+    }
+
+    if (e.kind === 'spyware' && e.age % TICKS_PER_SECOND === 0) {
+      const taken = Math.min(SPYWARE.perSecond, state.bandwidth);
+      state.bandwidth -= taken;
+      e.loot = (e.loot ?? 0) + taken;
+    }
+    if (e.kind === 'bomb' && e.age >= BOMB.counter * TICKS_PER_SECOND) {
+      state.stats.blasts = (state.stats.blasts ?? 0) + 1;
+      explode(state, e, events);
+      continue;
     }
 
     if (e.mode === 'attached') {
@@ -110,7 +121,7 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
         continue;
       }
       e.mode = 'node';
-      e.age = 0; // a released worm gets its full time again
+      if (e.kind === 'worm') e.age = 0; // it gets its full time again
     }
     if (e.mode === 'node') {
       const cable = chooseCable(state, e, routes);

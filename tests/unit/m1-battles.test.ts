@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { OLD_MAIL_RELAY } from '../../src/content/networks';
+import { OLD_MAIL_RELAY } from '../bots/reference';
 import { createBattle, step } from '../../src/sim/battle';
 import { acrossLayouts, active, placement } from '../bots/players';
 

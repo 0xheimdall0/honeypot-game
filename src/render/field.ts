@@ -1,5 +1,5 @@
 import { Application, Container, Graphics, GraphicsContext, Sprite, Texture } from 'pixi.js';
-import { ABILITY, BATTLE, ENEMIES, TICKS_PER_SECOND, WORM } from '../content/balance';
+import { ABILITY, BATTLE, BOMB, ENEMIES, TICKS_PER_SECOND, WORM } from '../content/balance';
 import { agentAt, cableAt, echoNodeAt } from '../sim/abilities';
 import { rangeOf } from '../sim/agents';
 import { fullHp, isHidden } from '../sim/damage';
@@ -95,6 +95,9 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
   let scale = 1;
   /** Space the controls need above and below the field, in pixels. */
   let room = { top: 0, bottom: 0 };
+  /** A place the player should look at. */
+  let point: [number, number] | null = null;
+  let pulse = 0;
 
   const layout = (): void => {
     const { width, height } = app.screen;
@@ -175,6 +178,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       if (!t) {
         const view = spare.pop() ?? new Graphics();
         view.context = contextOf(kind);
+        view.scale.set(kind === 'collector' ? 1.5 : 1);
         view.visible = true;
         enemyLayer.addChild(view);
         const [x, y] = placeOf(e, false);
@@ -206,11 +210,18 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       const { x, y } = t.view;
       const full = ENEMIES[e.kind].hp * (1 + BATTLE.hpPerWave * e.wave) * (s.def.tough ?? 1);
       if (kind !== 'traffic' && kind !== 'drone' && e.hp < full) {
-        const top = e.mode === 'attached' ? y - 40 : y - 18;
+        const top = e.mode === 'attached' ? y - 40 : kind === 'collector' ? y - 34 : y - 18;
         bars.push([x - 10, top, (20 * e.hp) / full]);
       }
       if (e.markedUntil > s.tick) marks.push([x, y]);
       // A closing ring warns that a worm is about to copy itself.
+      if (kind === 'bomb') copies.push([x, y, Math.min(e.age / (BOMB.counter * TICKS_PER_SECOND), 0.99)]);
+      // What it carries: Bandwidth, or what it has taken in.
+      for (let i = 0; i < Math.min(5, Math.floor((e.loot ?? 0) / 6)); i++) over.rect(x - 11 + i * 5, y + 12, 3, 3).fill(MINE);
+      for (let i = 0; i < Math.min(24, e.pieces ?? 0); i++) {
+        const a = i * 2.4 + s.tick * 0.01;
+        over.circle(x + Math.cos(a) * (27 + (i % 3) * 5), y + Math.sin(a) * (27 + (i % 3) * 5), 2.2).fill(THREAT);
+      }
       const copying = (e.age / TICKS_PER_SECOND - WORM.copyAfter + 3) / 3;
       if (kind === 'worm' && e.mode !== 'held' && copying > 0) copies.push([x, y, Math.min(copying, 0.99)]);
     }
@@ -331,13 +342,18 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
 
   return {
     app,
+    hide(): void {
+      world.visible = false;
+    },
     setRoom(top: number, bottom: number): void {
       room = { top, bottom };
       layout();
     },
     /** Starts showing another battle. */
     show(next: BattleState): void {
+      world.visible = true;
       state = next;
+      point = null;
       lastTick = -1;
       effects = [];
       for (const t of tokens.values()) t.view.destroy();
@@ -345,6 +361,9 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       for (const v of agentViews.values()) v.destroy();
       agentViews.clear();
       layout();
+    },
+    pointAt(at: [number, number] | null): void {
+      point = at;
     },
     toField: (x: number, y: number): [number, number] => [(x - world.x) / scale, (y - world.y) / scale],
     toScreen: (x: number, y: number): [number, number] => [x * scale + world.x, y * scale + world.y],
@@ -360,6 +379,9 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
           const heavy = e.agent === 'tine';
           add(heavy ? 0.16 : 0.1, (g, left) => g.moveTo(x, y).lineTo(e.x, e.y).stroke({ width: heavy ? 2.5 : 1.2, color: FAMILY[e.agent], alpha: left * 0.9 }));
         } else if (e.type === 'killed') ring(e.x, e.y, 3, e.kind === 'drone' ? 9 : 20, THREAT, 0.3);
+        else if (e.type === 'blast') {
+          add(0.45, (g, left) => g.circle(e.x, e.y, e.reach * (1.05 - left * 0.5)).fill({ color: THREAT, alpha: left * 0.3 }).stroke({ width: 4, color: THREAT, alpha: left }));
+        } else if (e.type === 'collected') add(0.35, (g, left) => g.circle(e.toX + (e.x - e.toX) * left, e.toY + (e.y - e.toY) * left, 3).fill(THREAT));
         else if (e.type === 'revealed') ring(e.x, e.y, 30, 10, THREAT, 0.45, 3);
         else if (e.type === 'copied') ring(e.x, e.y, 6, 26, THREAT, 0.4, 3);
         else if (e.type === 'deployed' || e.type === 'online' || e.type === 'freed') ring(agent(e.agent).x, agent(e.agent).y, 12, 44, FAMILY[e.agent], 0.4);
@@ -399,6 +421,11 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       drawCore(state);
       drawAgents(state, selected);
       drawEnemies(state, blend);
+      if (point) {
+        pulse = reducedMotion.matches ? 0.4 : (pulse + realMs / 1300) % 1;
+        over.circle(point[0], point[1], 24 + pulse * 22).stroke({ width: 3, color: MINE, alpha: 1 - pulse });
+        over.circle(point[0], point[1], 24).stroke({ width: 2, color: MINE });
+      }
       drawPointing(state, pointing);
       effects = effects.filter((e) => (e.age += realMs / 1000) < e.life);
       for (const e of effects) e.draw(over, 1 - e.age / e.life);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AGENT_IDS } from '../../src/economy/agents';
 import type { SetId } from '../../src/economy/types';
-import { playStory, playZones, winsToRank5, type Journey } from '../bots/economy';
+import { playMap, playStory, winsToRank5, type Journey } from '../bots/economy';
 import { score, SETS } from '../bots/score';
 
 const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
@@ -26,23 +26,23 @@ it('the first rank 5 takes 20 to 25 wins in one zone', () => {
   expect(winsToRank5()).toBeGreaterThanOrEqual(20);
   expect(winsToRank5()).toBeLessThanOrEqual(25);
 });
-it('the six zones, with real battles, can be finished without long waits', () => {
-  const run = playZones(1);
-  expect(run.extra).toHaveLength(6);
-  expect(Math.max(...run.extra)).toBeLessThanOrEqual(3);
-  expect(run.battles).toBeLessThanOrEqual(20);
-}, 30_000);
+it('the whole map, with real battles, can be finished without long waits', () => {
+  const run = playMap(1);
+  expect(run.extra).toHaveLength(16);
+  expect(Math.max(...run.extra)).toBeLessThanOrEqual(2);
+  expect(run.battles).toBeLessThanOrEqual(45);
+}, 60_000);
 // A small sample. `pnpm balance builds` plays many more.
 it('no set is best for every agent', () => {
   const best = (['tine', 'murmur', 'hasp'] as const).map((a) => {
-    const scores = SETS.map((set) => score(a, set, null, 9, ['relay6']));
+    const scores = SETS.map((set) => score(a, set, null, 9, ['cold8']));
     return SETS[scores.indexOf(Math.max(...scores))]!;
   });
   expect(new Set<SetId>(best).size, best.join(', ')).toBeGreaterThan(1);
 }, 60_000);
 it('no chip is a trap', () => {
   for (const a of AGENT_IDS) {
-    const none = score(a, 'overflow', null, 9, ['relay4']);
-    for (const chip of ['a', 'b'] as const) expect(score(a, 'overflow', chip, 9, ['relay4']), `${a} ${chip}`).toBeGreaterThan(none * 0.6);
+    const none = score(a, 'overflow', null, 9, ['cold6']);
+    for (const chip of ['a', 'b'] as const) expect(score(a, 'overflow', chip, 9, ['cold6']), `${a} ${chip}`).toBeGreaterThan(none * 0.6);
   }
 }, 60_000);

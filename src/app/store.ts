@@ -11,7 +11,8 @@ function checksum(text: string): string {
   for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
   return (hash >>> 0).toString(16);
 }
-const pack = (n: number, save: Save): string => {
+/** One stored copy: its number, a checksum and the save. */
+export const pack = (n: number, save: Save): string => {
   const text = JSON.stringify(save);
   return `${n}.${checksum(`${n}.${text}`)}.${text}`;
 };

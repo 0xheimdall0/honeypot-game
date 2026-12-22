@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { OLD_MAIL_RELAY as DEF } from '../../src/content/networks';
+import { OLD_MAIL_RELAY as DEF } from '../bots/reference';
 import { acrossLayouts, active, LAYOUT, placement, series } from '../bots/players';
 
 it('every agent is worth bringing, and none wins alone', { timeout: 60_000 }, () => {

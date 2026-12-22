@@ -1,7 +1,7 @@
 import type { Loadout } from './loadout';
 
 export type AgentId = 'lintel' | 'tine' | 'murmur' | 'hasp' | 'vesper';
-export type EnemyKind = 'worm' | 'drone' | 'controller' | 'trojan' | 'ransomware' | 'traffic';
+export type EnemyKind = 'worm' | 'drone' | 'controller' | 'trojan' | 'ransomware' | 'traffic' | 'spyware' | 'bomb' | 'collector';
 
 export interface NodeDef {
   id: string;
@@ -76,6 +76,10 @@ export interface EnemyState {
   spent: boolean;
   /** Extra damage while marked, when it isn't the usual one. */
   mark?: number;
+  /** Bandwidth that spyware carries. */
+  loot?: number;
+  /** What the Collector has taken in. */
+  pieces?: number;
   /** Tine has already shot at it. */
   struck?: true;
 }
@@ -102,7 +106,7 @@ export interface BattleState {
   sweeps?: { x: number; y: number; until: number }[];
   /** Waves whose botnet controller is dead. */
   cutWaves: number[];
-  stats: { wormCopies: number; kills: number; coreDamage: Partial<Record<EnemyKind, number>>; locks?: number; downs?: number };
+  stats: { wormCopies: number; kills: number; coreDamage: Partial<Record<EnemyKind, number>>; locks?: number; downs?: number; blasts?: number };
 }
 
 export type Order =
@@ -120,6 +124,9 @@ export type BattleEvent =
   | { type: 'shot'; agent: AgentId; enemy: number; x: number; y: number }
   | { type: 'agentHit'; agent: AgentId; amount: number }
   | { type: 'killed' | 'revealed' | 'copied'; enemy: number; kind: EnemyKind; x: number; y: number }
+  /** A logic bomb. `burst` is the one of my agents. */
+  | { type: 'blast'; x: number; y: number; reach: number }
+  | { type: 'collected'; x: number; y: number; toX: number; toY: number }
   | { type: 'burst'; x: number; y: number; reach: number }
   | { type: 'coreHit'; kind: EnemyKind; amount: number }
   | { type: 'wave'; wave: number }

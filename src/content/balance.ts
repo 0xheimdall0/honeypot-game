@@ -75,10 +75,18 @@ export const ENEMIES: Record<EnemyKind, EnemyNumbers> = {
   controller: { hp: 150, speed: 18, damage: 10, core: 3, reward: 14 },
   trojan: { hp: 120, speed: 24, damage: 22, core: 4, reward: 12 },
   ransomware: { hp: 130, speed: 22, damage: 8, core: 3, reward: 12 },
+  spyware: { hp: 75, speed: 27, damage: 4, core: 2, reward: 8 },
+  bomb: { hp: 90, speed: 22, damage: 5, core: 4, reward: 10 },
+  collector: { hp: 1500, speed: 9, damage: 30, core: 20, reward: 60 },
   traffic: { hp: 1, speed: 25, damage: 0, core: 0, reward: 0 },
 };
 export const WORM = { copyAfter: 8, copyHp: 0.7 };
 export const BOTNET_CUT = 0.5;
+export const SPYWARE = { perSecond: 3 };
+/** Seconds until it explodes by itself, and its damage to my agents and to other enemies around it. */
+export const BOMB = { counter: 14, reach: 72, agents: 60, enemies: 100 };
+/** Whatever is destroyed this near heals it this much. */
+export const COLLECTOR = { reach: 95, heal: 45 };
 
 // ---- Growth between battles ----
 

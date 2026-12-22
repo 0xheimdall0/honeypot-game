@@ -1,0 +1,71 @@
+import type { AgentId } from '../sim/types';
+
+export type NodeKind = 'home' | 'battle' | 'image' | 'signal' | 'circuit' | 'choice';
+export type RegionId = 1 | 2;
+/** How a hidden place is found: its strange echo is touched, its neighbour is scanned twice, or another frequency is tuned in. */
+export type Secret = 'echo' | 'rescan' | 'tune';
+export interface MapNode {
+  /** For a battle, also the id of its zone. */
+  id: string;
+  region: RegionId;
+  x: number;
+  y: number;
+  kind: NodeKind;
+  links: string[];
+  hidden?: Secret;
+  /** The agent that is found here. */
+  agent?: AgentId;
+  /** What can be decided here. */
+  options?: [string, string];
+  /** Paid once. Battles pay through their zone. */
+  reward?: { cycles: number; scrap: number };
+}
+
+const battle = (id: string, region: RegionId, x: number, y: number, ...links: string[]): MapNode => ({ id, region, x, y, kind: 'battle', links });
+const FIRST = { cycles: 500, scrap: 15 };
+const SECOND = { cycles: 1800, scrap: 45 };
+const SECRET = { cycles: 1200, scrap: 60 };
+
+/** Links are written once, from the place nearer to my server. North is negative y. */
+export const MAP: readonly MapNode[] = [
+  { id: 'home', region: 1, x: 0, y: 0, kind: 'home', links: ['relay1'] },
+  battle('relay1', 1, 62, -72, 'relay2', 'sorting'),
+  { id: 'sorting', region: 1, x: -26, y: -128, kind: 'image', links: ['relay2'], reward: FIRST },
+  battle('relay2', 1, 84, -164, 'lamp'),
+  { id: 'lamp', region: 1, x: 178, y: -130, kind: 'signal', links: ['relay3'], agent: 'vesper', reward: FIRST },
+  battle('relay3', 1, 214, -222, 'cage'),
+  { id: 'cage', region: 1, x: 130, y: -278, kind: 'circuit', links: ['relay4'], agent: 'hasp', reward: FIRST },
+  battle('relay4', 1, 36, -304, 'stray', 'masks'),
+  { id: 'stray', region: 1, x: -62, y: -262, kind: 'choice', links: ['well'], options: ['free', 'keep'], reward: FIRST },
+  { id: 'well', region: 1, x: -150, y: -330, kind: 'image', links: [], hidden: 'echo', reward: SECRET },
+  { id: 'masks', region: 1, x: 40, y: -400, kind: 'choice', links: ['relay5'], agent: 'murmur', options: ['follow', 'wait'], reward: FIRST },
+  battle('relay5', 1, 136, -430, 'relay6'),
+  battle('relay6', 1, 232, -392, 'relay7'),
+  battle('relay7', 1, 262, -492, 'cold1'),
+
+  battle('cold1', 2, 236, -606, 'receiver', 'cold2'),
+  { id: 'receiver', region: 2, x: 138, y: -624, kind: 'signal', links: ['six'], reward: SECOND },
+  { id: 'six', region: 2, x: 50, y: -680, kind: 'choice', links: [], hidden: 'tune', options: ['answer', 'listen'], reward: SECRET },
+  battle('cold2', 2, 320, -676, 'cold3'),
+  battle('cold3', 2, 252, -758, 'folders', 'cold4'),
+  { id: 'folders', region: 2, x: 156, y: -744, kind: 'image', links: [], reward: SECOND },
+  battle('cold4', 2, 346, -790, 'breaker', 'cold5'),
+  { id: 'breaker', region: 2, x: 430, y: -728, kind: 'circuit', links: [], reward: SECOND },
+  battle('cold5', 2, 330, -886, 'cold6', 'sleeper'),
+  { id: 'sleeper', region: 2, x: 428, y: -900, kind: 'choice', links: [], options: ['wake', 'leave'], reward: SECOND },
+  battle('cold6', 2, 232, -872, 'noreply', 'cold7'),
+  { id: 'noreply', region: 2, x: 134, y: -858, kind: 'circuit', links: ['chair'], reward: SECOND },
+  { id: 'chair', region: 2, x: 48, y: -800, kind: 'image', links: [], hidden: 'rescan', reward: SECRET },
+  battle('cold7', 2, 252, -970, 'cold8'),
+  battle('cold8', 2, 344, -1020, 'cold9'),
+  battle('cold9', 2, 268, -1100),
+];
+
+/** The way through the story. Everything else is optional. */
+export const LEADS: readonly string[] = [
+  'relay1', 'relay2', 'lamp', 'relay3', 'cage', 'relay4', 'masks', 'relay5', 'relay6', 'relay7',
+  'cold1', 'cold2', 'cold3', 'cold4', 'cold5', 'cold6', 'cold7', 'cold8', 'cold9',
+];
+/** Clearing one of these opens another place in the squad. */
+export const SLOT_NODES: readonly string[] = ['relay7', 'cold5'];
+export const FIRST_SLOTS = 3;

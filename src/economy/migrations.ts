@@ -1,14 +1,36 @@
-import { GROWTH, MODULE, SET_BONUS } from '../content/balance';
+import { GROWTH, LOSS_SHARE, MODULE, SET_BONUS } from '../content/balance';
 import { ZONES } from '../content/zones';
-import { AGENT_IDS, FAMILIES, newAgent, SAVE_VERSION } from './agents';
+import { AGENT_IDS, FAMILIES, newAgent, newGame, SAVE_VERSION } from './agents';
+import { nodeOf, slotsOf } from './map';
 import { STATS } from './modules';
 import type { BattleState } from '../sim/types';
-import type { AgentSave, Module, Save } from './types';
+import type { AgentSave, Family, Module, Save } from './types';
 
 type Data = Record<string, unknown>;
 type Steps = Record<number, (save: Data) => Data>;
 /** `MIGRATIONS[n]` turns a save of version n into version n + 1. */
-export const MIGRATIONS: Steps = {};
+export const MIGRATIONS: Steps = { 1: toMap };
+
+/** What the zones of 0.2.0 paid, for a battle that was still going on. */
+const OLD_DROPS: Record<string, Partial<Record<Family, number>>> = { relay1: { hunter: 6 }, relay2: { firewall: 6 }, relay3: { ghost: 6 }, relay4: { crypto: 6 }, relay5: { decoy: 6 }, relay6: { hunter: 3, firewall: 3, crypto: 3 } };
+const OLD_WAVES = 8;
+
+/** 0.3.0 put the zones on a map, where agents are found. Whoever played before keeps all five. */
+function toMap(save: Data): Data {
+  const zones = object(save['zones']) ? save['zones'] : {};
+  const won = Object.keys(OLD_DROPS).filter((id) => object(zones[id]) && Number(zones[id]['wins']) > 0);
+  const fragments = object(save['fragments']) ? { ...save['fragments'] } : save['fragments'];
+  const battle = save['battle'];
+  if (object(battle) && object(battle['state']) && object(fragments)) {
+    const share = (LOSS_SHARE * Math.min(OLD_WAVES, Math.max(0, Number(battle['state']['wave']) || 0))) / OLD_WAVES;
+    for (const [family, amount] of Object.entries(OLD_DROPS[String(battle['zone'])] ?? {})) fragments[family] = Number(fragments[family]) + Math.floor(amount * share);
+  }
+  return {
+    ...save, battle: null, fragments,
+    map: { cleared: ['home', ...won], scanned: won.length ? ['home', ...won] : [], uncovered: [], choices: {} },
+    found: ['tine', 'lintel', 'vesper', 'hasp', 'murmur'], squad: ['tine', 'lintel', 'vesper'],
+  };
+}
 
 export function migrate(data: Data, steps: Steps = MIGRATIONS, target = SAVE_VERSION): Data {
   let save = data;
@@ -18,11 +40,11 @@ export function migrate(data: Data, steps: Steps = MIGRATIONS, target = SAVE_VER
 
 const count = (n: unknown, max = Number.MAX_SAFE_INTEGER): boolean => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;
 const object = (v: unknown): v is Data => typeof v === 'object' && v !== null && !Array.isArray(v);
-const slots = (v: unknown): boolean => Array.isArray(v) && v.length === 3 && v.every((id) => id === null || count(id));
+const threeSlots = (v: unknown): boolean => Array.isArray(v) && v.length === 3 && v.every((id) => id === null || count(id));
 
 function goodAgent(a: AgentSave): boolean {
   return object(a) && count(a.level, GROWTH.maxLevel) && a.level >= 1 && count(a.rank, GROWTH.rankCost.length + 1) && a.rank >= 1 && [null, 'a', 'b'].includes(a.chip)
-    && slots(a.modules) && count(a.spentCycles) && count(a.spentFragments) && Array.isArray(a.builds) && a.builds.every((b) => typeof b.name === 'string' && slots(b.modules));
+    && threeSlots(a.modules) && count(a.spentCycles) && count(a.spentFragments) && Array.isArray(a.builds) && a.builds.every((b) => typeof b.name === 'string' && threeSlots(b.modules));
 }
 const goodExtra = (e: Module['extras'][number]): boolean => object(e) && STATS.includes(e.stat) && Number.isFinite(e.value);
 function goodModule(m: Module): boolean {
@@ -46,9 +68,16 @@ export function readSave(data: unknown): Save | 'damaged' | 'newer' {
   const agents = { ...s.agents };
   for (const id of AGENT_IDS) if (!goodAgent((agents[id] ??= newAgent()))) return 'damaged';
   for (const z of Object.values(s.zones)) if (!object(z) || !count(z.wins) || !count(z.dry) || !Array.isArray(z.stars)) return 'damaged';
+  const { map } = s;
+  if (!object(map) || ![map.cleared, map.scanned, map.uncovered, s.found, s.squad].every(Array.isArray) || !object(map.choices)) return 'damaged';
   if (s.reroll && !(count(s.reroll.module) && count(s.reroll.index) && goodExtra(s.reroll.offer))) return 'damaged';
   // A battle in a zone that no longer exists can't be finished.
   const battle = object(s.battle) && ZONES.some((z) => z.id === s.battle!.zone) && goodBattle(s.battle.state) ? s.battle : null;
   const reroll = s.reroll && s.modules.find((m) => m.id === s.reroll!.module)?.extras[s.reroll.index] ? s.reroll : null;
-  return { ...s, agents, battle, reroll, seen: s.seen.filter((x) => typeof x === 'string') };
+  const places = (ids: string[]): string[] => [...new Set(ids)].filter((id) => nodeOf(id));
+  const known: Save['map'] = { cleared: places(['home', ...map.cleared]), scanned: places(map.scanned), uncovered: places(map.uncovered), choices: map.choices };
+  const fresh = newGame(0);
+  const found = [...new Set([...s.found, ...fresh.found])].filter((a) => AGENT_IDS.includes(a));
+  const chosen = [...new Set(s.squad)].filter((a) => found.includes(a)).slice(0, slotsOf(known));
+  return { ...s, map: known, found, squad: chosen.length ? chosen : fresh.squad, agents, battle, reroll, seen: s.seen.filter((x) => typeof x === 'string') };
 }

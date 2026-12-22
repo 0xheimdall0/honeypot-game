@@ -1,5 +1,5 @@
 // Plays one share of the battles. Started by run.mjs.
-import { OLD_MAIL_RELAY as DEF } from '../../src/content/networks';
+import { OLD_MAIL_RELAY as DEF } from './reference';
 import { acrossLayouts, active, LAYOUT, LAYOUTS, placement, series, type Player } from './players';
 
 const [share, shares] = (process.env['SHARE'] ?? '0/1').split('/').map(Number) as [number, number];

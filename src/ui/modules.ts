@@ -6,7 +6,7 @@ import { agentPower, loadout, powerOf } from '../economy/power';
 import type { Module, Rarity, Save, SetId, Slot } from '../economy/types';
 import type { AgentId } from '../sim/types';
 import { el } from './dom';
-import { homePage } from './home';
+import { homePage } from './map';
 import { action, confirm, holdButton, mainText, moduleName, page, plain, plug, squad, topBar, type Menu, type Screen } from './menu';
 
 interface Filter {

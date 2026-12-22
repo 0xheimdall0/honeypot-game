@@ -16,10 +16,42 @@ export const LAYOUTS: Record<string, Layout> = {
   front: [['tine', 'c'], ['vesper', 'e'], ['lintel', 'g'], ['murmur', 'f'], ['hasp', 'i']],
   back: [['tine', 'i'], ['murmur', 'g'], ['lintel', 'f'], ['vesper', 'j'], ['hasp', 'h']],
 };
+/** Three ways to stand on each network: a sensible one, one near the entrance, one near the Core. */
+export const LAYOUTS_ON: Record<string, Record<string, Layout>> = {
+  oldMailRelay: LAYOUTS,
+  deadLetters: {
+    base: [['tine', 'd'], ['vesper', 'b'], ['lintel', 'f'], ['murmur', 'a'], ['hasp', 'g']],
+    front: [['tine', 'a'], ['vesper', 'b'], ['lintel', 'd'], ['murmur', 'c'], ['hasp', 'e']],
+    back: [['tine', 'g'], ['vesper', 'd'], ['lintel', 'f'], ['murmur', 'e'], ['hasp', 'c']],
+  },
+  bounceLoop: {
+    base: [['tine', 'f'], ['vesper', 'e'], ['lintel', 'g'], ['murmur', 'd'], ['hasp', 'h']],
+    front: [['tine', 'f'], ['vesper', 'a'], ['lintel', 'd'], ['murmur', 'b'], ['hasp', 'e']],
+    back: [['tine', 'g'], ['vesper', 'f'], ['lintel', 'h'], ['murmur', 'd'], ['hasp', 'e']],
+  },
+  loadingDock: {
+    base: [['tine', 'd'], ['vesper', 'e'], ['lintel', 'g'], ['murmur', 'f'], ['hasp', 'h']],
+    front: [['tine', 'd'], ['vesper', 'a'], ['lintel', 'e'], ['murmur', 'g'], ['hasp', 'f']],
+    back: [['tine', 'g'], ['vesper', 'd'], ['lintel', 'h'], ['murmur', 'f'], ['hasp', 'c']],
+  },
+  mirrorHall: {
+    base: [['tine', 'n'], ['vesper', 'd'], ['lintel', 'e'], ['murmur', 'c'], ['hasp', 'f']],
+    front: [['tine', 'n'], ['vesper', 'a'], ['lintel', 'c'], ['murmur', 'b'], ['hasp', 'd']],
+    back: [['tine', 'e'], ['vesper', 'n'], ['lintel', 'f'], ['murmur', 'd'], ['hasp', 'c']],
+  },
+  collection: {
+    base: [['tine', 'd'], ['vesper', 'b'], ['lintel', 'g'], ['murmur', 'c'], ['hasp', 'e']],
+    front: [['tine', 'd'], ['vesper', 'a'], ['lintel', 'b'], ['murmur', 'c'], ['hasp', 'g']],
+    back: [['tine', 'g'], ['vesper', 'd'], ['lintel', 'e'], ['murmur', 'f'], ['hasp', 'b']],
+  },
+};
+/** The same bot on every layout of a battle's network, with only the agents that came along. */
+export const onNetwork = (def: BattleDef, make: (layout: Layout) => Player): (() => Player) => acrossLayouts(make, (a) => def.agents.includes(a), LAYOUTS_ON[def.network.id]);
+
 /** Plays every layout in turn, with some agents left out. */
-export function acrossLayouts(make: (layout: Layout) => Player, keep: (a: AgentId) => boolean = () => true): () => Player {
+export function acrossLayouts(make: (layout: Layout) => Player, keep: (a: AgentId) => boolean = () => true, layouts: Record<string, Layout> = LAYOUTS): () => Player {
   let game = 0;
-  const list = Object.values(LAYOUTS);
+  const list = Object.values(layouts);
   return () => make(list[game++ % list.length]!.filter(([a]) => keep(a)));
 }
 
@@ -65,7 +97,8 @@ export const active = (layout: Layout = LAYOUT): Player => {
     if (crowd && (unknown.length ? around(crowd, 70, unknown).length >= 2 : around(crowd, 70).length >= 4)) cast('vesper', crowd.x, crowd.y);
     const close = threats.filter((e) => e.y > 300);
     if (close.length >= 2) {
-      cast('murmur', 110, 220);
+      const murmur = state.def.network.id === 'oldMailRelay' ? { x: 110, y: 220 } : state.agents.find((a) => a.id === 'murmur');
+      if (murmur) cast('murmur', murmur.x, murmur.y);
       cast('lintel', close[0]!.x, close[0]!.y + 20);
     }
     return orders;
