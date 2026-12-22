@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="shared.css"><body><script src="shared.js"></script><script>
+const N = { home: [92, 566], a: [152, 500], b: [82, 446], c: [188, 414], d: [270, 470], e: [128, 350], scan: [232, 326], n1: [334, 330], n2: [304, 250], lead: [196, 226], odd: [346, 168], far: [70, 252] };
+const cleared = ['home', 'a', 'b', 'c', 'd', 'e', 'scan'];
+let s = `<defs><radialGradient id="lit"><stop offset="0" stop-color="${C.mine}" stop-opacity=".13"/><stop offset=".7" stop-color="${C.mine}" stop-opacity=".045"/><stop offset="1" stop-color="${C.mine}" stop-opacity="0"/></radialGradient>
+<linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="128" y1="350" x2="60" y2="236"><stop offset="0" stop-color="${C.mine}"/><stop offset="1" stop-color="${C.mine}" stop-opacity="0"/></linearGradient>
+<clipPath id="known">${cleared.map((k) => `<circle cx="${N[k][0]}" cy="${N[k][1]}" r="78"/>`).join('')}</clipPath></defs>`;
+s += cleared.map((k) => `<circle cx="${N[k][0]}" cy="${N[k][1]}" r="104" fill="url(#lit)"/>`).join('');
+// survey lines exist only where the player has scanned; the rest stays black
+s += `<g clip-path="url(#known)">${rings(92, 566, [30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360], 0.26)}</g>`;
+// the scan: a sweep from the node just cleared
+const [sx, sy] = N.scan;
+for (let i = 0; i < 26; i++) { const p = pol(sx, sy, 150, -84 + i * 4), q = pol(sx, sy, 150, -80 + i * 4); s += `<path d="M${sx} ${sy}L${p}A150 150 0 0 1 ${q}Z" fill="${C.mine}" opacity="${0.005 + (i / 26) ** 2 * 0.2}"/>`; }
+{ const q = pol(sx, sy, 150, 20); s += `<path d="M${sx} ${sy}L${q}" stroke="${C.mine}" stroke-width="2"/>`; }
+s += arc(sx, sy, 150, -84, 20, `stroke="${C.mine}" opacity=".5"`);
+const line = (p, q, o, x = '') => `<path d="M${N[p]}L${N[q]}" stroke="${C.mine}" stroke-width="1.500" opacity="${o}" ${x}/>`;
+s += [['home','a'],['a','b'],['a','c'],['c','d'],['c','e'],['c','scan'],['b','e']].map(([p, q]) => line(p, q, 0.75)).join('');
+s += line('scan', 'n1', 0.55, 'stroke-dasharray="4 5"') + line('scan', 'n2', 0.55, 'stroke-dasharray="4 5"') + line('scan', 'lead', 0.9, 'stroke-dasharray="4 5"');
+s += `<path d="M${N.e}L60 236" stroke="url(#fade)" stroke-width="1.500"/>`;
+// cleared battles are solid with three star ticks; quiet places are squares
+const star = (k, n) => [0,1,2].map((i) => { const [x, y] = N[k]; return `<path d="M${x - 9 + i * 9} ${y + 16}v6" stroke="${C.mine}" stroke-width="3" opacity="${i < n ? 1 : 0.25}"/>`; }).join('');
+for (const [k, n] of [['a', 3], ['c', 3], ['d', 1], ['e', 2], ['scan', 2]]) s += `<circle cx="${N[k][0]}" cy="${N[k][1]}" r="9" fill="${C.mine}"/>` + star(k, n);
+s += `<rect x="${N.b[0]-8}" y="${N.b[1]-8}" width="16" height="16" fill="${C.void}" stroke="${C.mine}" stroke-width="2"/><path d="M${N.b[0]-4} ${N.b[1]}l3 3 5-6" fill="none" stroke="${C.mine}" stroke-width="2"/>`;
+s += `<circle cx="92" cy="566" r="17" fill="${C.void}" stroke="${C.mine}" stroke-width="2"/><circle cx="92" cy="566" r="6" fill="${C.mine}"/>` + text(118, 571, 'My server', 's');
+// just revealed
+s += `<path d="M${N.n1[0]} ${N.n1[1]-12}l12 20h-24Z" fill="${C.void}" stroke="${C.threat}" stroke-width="2.500"/>` + text(N.n1[0], N.n1[1] - 20, 'Worm nest', 's', 'text-anchor="middle"');
+s += `<rect x="${N.n2[0]-10}" y="${N.n2[1]-10}" width="20" height="20" fill="${C.void}" stroke="${C.mine}" stroke-width="2" stroke-dasharray="6 4"/>` + text(N.n2[0], N.n2[1] - 20, 'No reply', 's q', 'text-anchor="middle"');
+// next lead
+const [lx, ly] = N.lead;
+s += [44, 33, 22].map((r, i) => `<circle cx="${lx}" cy="${ly}" r="${r}" fill="none" stroke="${C.mine}" stroke-width="2" opacity="${0.22 + i * 0.3}"/>`).join('') + `<circle cx="${lx}" cy="${ly}" r="11" fill="${C.mine}"/>`;
+s += text(lx, ly - 56, 'Relay 7', 't', 'font-size="24" text-anchor="middle"');
+// at the edge of the scan: an echo that isn't round
+s += `<g fill="none" stroke="${C.mine}" transform="translate(352 158)"><path d="M-19 3C-15-15 1-9 8-19 15-8 25 0 15 11 6 20-1 9-8 14-15 18-21 11-19 3Z" opacity=".34"/><path d="M-9 1C-6-7 1-4 5-9 9-3 12 1 7 5 2 9-1 5-4 7-8 8-10 5-9 1Z" opacity=".5"/></g>`;
+s += text(20, 84, 'Quiet Subnet', 't', 'font-size="32"') + text(20, 108, '2 things still hidden here', 'q');
+// one line reminding where I was, the way there, and the sections
+s += `<path d="M0 640Q196 690 393 640V852H0Z" fill="${C.void}"/><path d="M0 640Q196 690 393 640" fill="none" stroke="${C.mine}" opacity=".35"/>`;
+s += text(196, 698, 'Relay 7 keeps sending the same word.', '', 'text-anchor="middle" font-size="16"');
+s += `<path d="M44 714H349L365 739 349 764H44L28 739Z" fill="${C.mine}"/>` + text(196, 747, 'Go to next lead', 't', `text-anchor="middle" font-size="24" style="fill:${C.void};font-weight:600"`);
+s += ['Map', 'Agents', 'Modules', 'Help'].map((t, i) => text(56 + i * 94, 805, t, 't' + (i ? ' q' : ''), 'text-anchor="middle" font-size="20"')).join('') + `<path d="M40 813h32" stroke="${C.mine}" stroke-width="2"/>`;
+draw(s);
+</script>

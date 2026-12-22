@@ -27,3 +27,11 @@
 
 - Git commits use the GitHub no-reply address, because the repo may be public.
 - App identifier: `dev.heimdall.honeypot`. It must never change, or updates would lose the save.
+
+## Look (waiting for the player's opinion on the stills)
+
+- Ice white is my network, red is threats. Family accents: firewall amber, hunter lime, decoy lilac, crypto teal, ghost blue.
+- Gemunu Libre for titles and numbers, Atkinson Hyperlegible Next for text. Both SIL Open Font License, in `design/fonts/`.
+- The Core sits low, near the thumb. Its range rings run off the screen, and the controls sit on one of them.
+- First agents, working names: Lintel (firewall), Tine (hunter), Murmur (decoy), Hasp (crypto), Vesper (ghost).
+- Each rank adds a doorway to Lintel. The other agents will grow in their own way.

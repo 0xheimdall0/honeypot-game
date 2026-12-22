@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="shared.css"><body><script src="shared.js"></script><script>
+const A = C.firewall, cx = 196, cy = 262;
+let s = `<defs><radialGradient id="g"><stop offset="0" stop-color="${A}" stop-opacity=".2"/><stop offset="1" stop-color="${A}" stop-opacity="0"/></radialGradient></defs>`;
+s += `<circle cx="${cx}" cy="${cy}" r="190" fill="url(#g)"/>` + rings(cx, cy, [172, 214, 256, 298], 0.12);
+// level: 40 ticks around the agent, 17 lit; the long tick at 15 is the core chip
+for (let i = 1; i <= 40; i++) { const a = 130 + (i - 1) * (280 / 39), L = i === 15 ? 20 : i % 10 === 0 ? 14 : 9; const p = pol(cx, cy, 150, a), q = pol(cx, cy, 150 + L, a); s += `<path d="M${p}L${q}" stroke="${i <= 17 ? A : C.mine}" stroke-width="${i <= 17 ? 3 : 1.5}" opacity="${i <= 17 ? 1 : 0.3}"/>`; }
+// Lintel, rank 3: one doorway per rank, each standing inside the last
+const gate = (w, h, t, y, o, fill) => `<path d="M${cx-w} ${y-h}H${cx+w}V${y-h+t}H${cx+w-t*.45}V${y+h}H${cx+w-t*1.45}V${y-h+t}H${cx-w+t*1.45}V${y+h}H${cx-w+t*.45}V${y-h+t}H${cx-w}Z" fill="${fill ? A : C.void}" stroke="${A}" stroke-width="2" opacity="${o}"/>`;
+s += gate(100, 98, 25, cy, 1, true) + gate(60, 66, 15, cy + 32, 0.75) + gate(35, 42, 9, cy + 56, 0.5);
+s += `<path d="M${cx} ${cy+30}l13 24-13 24-13-24Z" fill="${A}"/>`;
+// fragments of code it has stopped, resting on the beam
+s += `<g fill="${A}">${[[-88,16],[-66,7],[-52,26],[-18,10],[0,20],[28,7],[42,14],[64,24]].map(([x, w], i) => `<rect x="${cx+x}" y="${cy-108-(i%3)*7}" width="${w}" height="3"/>`).join('')}</g>`;
+s += `<path d="M28 70l-9 9 9 9" fill="none" stroke="${C.mine}" stroke-width="2.500"/>` + text(40, 86, 'Agents', 't', 'font-size="22"');
+s += text(373, 86, '4 210 Cycles', 't', 'font-size="22" text-anchor="end"');
+s += text(20, 446, 'Lintel', 't', 'font-size="54"') + text(150, 446, 'Firewall', 't', `font-size="24" style="fill:${A}"`);
+s += text(373, 446, 'Level 17', 't', 'font-size="24" text-anchor="end"');
+s += text(20, 471, '“Nobody gets past me. Except you. Hello.”', 'q');
+// rank
+s += [0,1,2,3,4].map((i) => `<path d="M${20+i*25} 514v-19h19v19h-5v-14h-9v14Z" fill="${i < 3 ? A : 'none'}" stroke="${A}" opacity="${i < 3 ? 1 : 0.45}"/>`).join('') + text(154, 511, 'Rank 3') + text(373, 511, '14 of 20 fragments', 'q', 'text-anchor="end"');
+// chip: two paths, one live
+s += `<path d="M20 536H193V580H20Z" fill="${A}"/>` + text(106, 565, 'Keystone', 't', `font-size="22" text-anchor="middle" style="fill:${C.void};font-weight:600"`) + `<path d="M200 536.500H372.500V579.500H200Z" fill="none" stroke="${C.quiet}"/>` + text(286, 565, 'Threshold', 't q', 'font-size="22" text-anchor="middle"');
+s += text(20, 601, 'Holds twice as many enemies, but can’t be moved.', 's q');
+// modules sit on one cable, in the order data flows through them
+s += `<path d="M0 652H393" stroke="${C.mine}" stroke-width="1.500" opacity=".5"/>`;
+const slot = (x, name, rar, val, set) => { const mark = rar === 0 ? '' : Array.from({ length: rar }, (_, i) => `<path d="M${x - (rar - 1) * 4.5 + i * 9} 668v6" stroke="${C.mine}" stroke-width="3"/>`).join('');
+  return `<path d="M${x-22} 630H${x+22}L${x+32} 652 ${x+22} 674H${x-22}L${x-32} 652Z" fill="${C.void}" stroke="${C.mine}" stroke-width="2" ${rar ? '' : 'stroke-dasharray="5 5"'}/>` + (rar ? text(x, 658, val, 't', 'font-size="22" text-anchor="middle"') : `<path d="M${x-7} 652h14M${x} 645v14" stroke="${C.mine}" stroke-width="2"/>`) + mark + text(x, 696, name, 's', 'text-anchor="middle"') + text(x, 713, set, 's q', 'text-anchor="middle"'); };
+s += slot(70, 'Input', 3, '+7', 'Zero Trust') + slot(196, 'Process', 2, '+4', 'Zero Trust') + slot(323, 'Output', 0, '', 'Empty');
+// main action and the other agents, all in thumb reach
+s += `<path d="M44 724H349L365 747 349 770H44L28 747Z" fill="${C.mine}"/>` + text(196, 755, 'Level up for 320 Cycles', 't', `text-anchor="middle" font-size="24" style="fill:${C.void};font-weight:600"`);
+s += Object.keys(AGENT).map((n, i) => agent(n, 48 + i * 74, 794, 0.8, i ? 0.7 : 1)).join('') + `<path d="M32 816h32" stroke="${C.mine}" stroke-width="2"/>`;
+draw(s);
+</script>
