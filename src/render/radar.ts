@@ -38,7 +38,7 @@ function trailTexture(): Texture {
   return Texture.from(canvas);
 }
 
-export async function mountRadar(host: HTMLElement, opts: { reducedMotion: boolean }): Promise<void> {
+export async function mountRadar(host: HTMLElement, opts: { reducedMotion: MediaQueryList }): Promise<void> {
   const app = new Application();
   await app.init({
     resizeTo: host,
@@ -84,13 +84,14 @@ export async function mountRadar(host: HTMLElement, opts: { reducedMotion: boole
   let angle = -Math.PI / 3 + Math.PI * 2;
   const show = (): void => {
     sweep.rotation = angle;
-    for (const echo of echoes) echo.mark.alpha = opts.reducedMotion ? 0.7 : echoAlpha(angle, echo.angle);
+    for (const echo of echoes) echo.mark.alpha = opts.reducedMotion.matches ? 0.7 : echoAlpha(angle, echo.angle);
     host.dataset['angle'] = angle.toFixed(4);
   };
   show();
-  if (opts.reducedMotion) return;
+  opts.reducedMotion.addEventListener('change', show);
 
   app.ticker.add(() => {
+    if (opts.reducedMotion.matches) return;
     angle = advanceSweep(angle, app.ticker.elapsedMS);
     show();
   });

@@ -35,3 +35,4 @@
 - The Core sits low, near the thumb. Its range rings run off the screen, and the controls sit on one of them.
 - First agents, working names: Lintel (firewall), Tine (hunter), Murmur (decoy), Hasp (crypto), Vesper (ghost).
 - Each rank adds a doorway to Lintel. The other agents will grow in their own way.
+- The first release tag comes only after this branch is merged into `main` and pushed: the release job reads its files from `main`.

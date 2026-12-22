@@ -126,9 +126,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" Honeypot.ipa \
-            --title "Honeypot ${{ needs.ios.outputs.version }} (build ${{ needs.ios.outputs.build }})" \
-            --notes "Unsigned build for SideStore. See docs/install-iphone.md."
+          # A re-run replaces the file instead of stopping at an existing release.
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" Honeypot.ipa --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" Honeypot.ipa \
+              --title "Honeypot ${{ needs.ios.outputs.version }} (build ${{ needs.ios.outputs.build }})" \
+              --notes "Unsigned build for SideStore. See docs/install-iphone.md."
+          fi
       - name: Update the SideStore source
         run: |
           SIZE=$(stat -c %s Honeypot.ipa)
@@ -137,5 +142,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add altstore/source.json
-          git commit -m "Source: Honeypot ${{ needs.ios.outputs.version }} (build ${{ needs.ios.outputs.build }})"
+          git diff --cached --quiet || git commit -m "Source: Honeypot ${{ needs.ios.outputs.version }} (build ${{ needs.ios.outputs.build }})"
           git push origin HEAD:main

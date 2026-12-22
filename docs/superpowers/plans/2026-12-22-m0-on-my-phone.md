@@ -50,7 +50,7 @@ expect(echoAlpha(2, 1)).toBeLessThan(echoAlpha(1.5, 1))         // fades after t
 
 **Files:** `index.html`, `src/main.ts`, `src/render/radar.ts`, `src/style.css`, `playwright.config.ts`, `tests/e2e/radar.spec.ts`
 
-**Consumes:** Task 1 functions. **Produces:** `mountRadar(host: HTMLElement, opts: { reducedMotion: boolean }): Promise<void>`. It sets `host.dataset.angle` each frame, for the tests.
+**Consumes:** Task 1 functions. **Produces:** `mountRadar(host: HTMLElement, opts: { reducedMotion: MediaQueryList }): Promise<void>`. It sets `host.dataset.angle` each frame, for the tests.
 
 - [ ] Write failing Playwright tests at 375x667 and 393x852: canvas fills the viewport with no scrolling; angle changes over 500 ms; with `reducedMotion: 'reduce'` it does not; every request goes to the local server; no console errors.
 - [ ] Implement: near-black field, thin range rings, one sweep, a few fading echoes, version number inside the safe area. Stop drawing while the page is hidden.

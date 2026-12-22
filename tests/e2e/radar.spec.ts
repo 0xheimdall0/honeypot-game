@@ -43,3 +43,14 @@ test('shows the version, uses only local files, logs no errors', async ({ page }
   expect(outside).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('follows reduced motion when it changes while the app is open', async ({ page }) => {
+  await open(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForTimeout(200);
+  const stopped = await angle(page);
+  await page.waitForTimeout(400);
+  expect(await angle(page)).toBe(stopped);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(() => angle(page)).not.toBe(stopped);
+});
