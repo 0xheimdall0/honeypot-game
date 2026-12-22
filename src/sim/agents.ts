@@ -67,28 +67,26 @@ export function stepAgents(state: BattleState, routes: Routes, events: BattleEve
     if (!isActive(a)) continue;
 
     if (a.id === 'hasp' && state.tick % TICKS_PER_SECOND === 0 && !hasChip(state, 'hasp', 'a')) {
-      const speed = hasChip(state, 'hasp', 'b') ? CHIP.guardian.shield : 1;
+      const guard = hasChip(state, 'hasp', 'b');
       for (const ally of state.agents) {
         if (ally.offlineWhy === null && distance(a.x, a.y, ally.x, ally.y) <= rangeOf(state, a) + 30) {
           const grown = loadoutOf(state, 'hasp').hp * loadoutOf(state, ally.id).shield;
-          ally.shield = Math.max(ally.shield, Math.min(HASP_SHIELD.max * grown, ally.shield + HASP_SHIELD.perSecond * speed * grown));
+          ally.shield = Math.max(ally.shield, Math.min(HASP_SHIELD.max * (guard ? CHIP.guardian.max : 1) * grown, ally.shield + HASP_SHIELD.perSecond * (guard ? CHIP.guardian.shield : 1) * grown));
         }
       }
     }
     if (a.id === 'vesper') {
       for (const e of state.enemies) if (e.kind === 'trojan' && distance(a.x, a.y, e.x, e.y) <= rangeOf(state, a)) reveal(e, events);
-      if (hasChip(state, 'vesper', 'b')) {
-        if (state.tick % 15 === 0) {
-          for (const e of state.enemies) if (!isHidden(e) && distance(a.x, a.y, e.x, e.y) <= rangeOf(state, a)) mark(state, e, state.tick + 20, CHIP.lantern.bonus);
-        }
-        continue;
+      if (hasChip(state, 'vesper', 'b') && state.tick % 15 === 0) {
+        for (const e of state.enemies) if (!isHidden(e) && distance(a.x, a.y, e.x, e.y) <= rangeOf(state, a)) mark(state, e, state.tick + 20, CHIP.lantern.bonus);
       }
     }
 
     if (state.tick < a.nextShot) continue;
     const long = a.id === 'tine' && hasChip(state, 'tine', 'a');
     const volley = a.id === 'tine' && hasChip(state, 'tine', 'b');
-    const damage = agentDamage(state, a) * (long ? CHIP.longShot.damage : volley ? CHIP.volley.damage : 1);
+    const lantern = a.id === 'vesper' && hasChip(state, 'vesper', 'b');
+    const damage = agentDamage(state, a) * (long ? CHIP.longShot.damage : volley ? CHIP.volley.damage : lantern ? CHIP.lantern.damage : 1);
     const forked = hasSet(state, a.id, 'fork') && ((a.shots ?? 0) + 1) % SET3.fork.every === 0;
     const held = a.id === 'lintel' ? state.enemies.filter((e) => e.mode === 'held' && e.from === a.node && e.hp > 0) : [];
     const targets = held.length ? held : pickTargets(state, a, routes, (volley ? CHIP.volley.targets : 1) + (forked ? 1 : 0));

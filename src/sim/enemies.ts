@@ -20,8 +20,8 @@ const isCut = (state: BattleState, e: EnemyState): boolean => e.kind === 'drone'
 const damageOf = (state: BattleState, e: EnemyState): number => ENEMIES[e.kind].damage * (isCut(state, e) ? BOTNET_CUT : 1) * (state.def.tough ?? 1);
 /** How much Hasp slows an enemy at a point. */
 export function slowAt(state: BattleState, hasp: AgentState | undefined, x: number, y: number): number {
-  if (!hasp || hasChip(state, 'hasp', 'b') || distance(hasp.x, hasp.y, x, y) > rangeOf(state, hasp)) return 0;
-  return POWER.haspSlow[hasp.overclock]! + (hasChip(state, 'hasp', 'a') ? CHIP.deepFreeze.slow : 0);
+  if (!hasp || distance(hasp.x, hasp.y, x, y) > rangeOf(state, hasp)) return 0;
+  return POWER.haspSlow[hasp.overclock]! * (hasChip(state, 'hasp', 'b') ? CHIP.guardian.slow : 1) + (hasChip(state, 'hasp', 'a') ? CHIP.deepFreeze.slow : 0);
 }
 function holdOf(state: BattleState, a: AgentState): number {
   if (hasChip(state, 'lintel', 'b')) return CHIP.threshold.hold;

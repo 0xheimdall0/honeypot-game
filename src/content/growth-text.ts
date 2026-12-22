@@ -27,11 +27,11 @@ export const CHIP_TEXT: Record<AgentId, Record<Chip, { name: string; what: strin
   },
   hasp: {
     a: { name: 'Deep Freeze', what: 'Slows enemies more, but no longer shields agents nearby.', overclock: 'Slows more' },
-    b: { name: 'Guardian', what: 'Shields agents nearby twice as fast, but no longer slows.', overclock: 'Hits harder' },
+    b: { name: 'Guardian', what: 'Shields agents nearby twice as fast and twice as much, but slows only half as much.', overclock: 'Slows more' },
   },
   vesper: {
     a: { name: 'Spotlight', what: 'Marks one enemy at a time. It takes 80% more damage.', overclock: 'Reaches farther' },
-    b: { name: 'Lantern', what: 'Marks everything in range for 15% more damage, but no longer shoots.', overclock: 'Reaches farther' },
+    b: { name: 'Lantern', what: 'Everything in range takes 50% more damage. Its own shots do half damage.', overclock: 'Reaches farther' },
   },
 };
 export const RANK_TEXT: Record<AgentId, { better: string; passive: string }> = {

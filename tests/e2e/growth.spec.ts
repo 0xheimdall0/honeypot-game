@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { ZONES } from '../../src/content/zones';
 import type { Module, Save } from '../../src/economy/types';
 import { deploy, module, openApp, save, shot, startBattle, withSave, WON } from './helpers';
 
@@ -32,12 +33,12 @@ test('the first win pays once, opens levels and the next zone', async ({ page },
   await startBattle(page);
   await win(page);
   await expect(page.getByRole('heading', { name: 'Network held' })).toBeVisible();
-  await expect(page.getByText('150 Cycles')).toBeVisible();
+  await expect(page.getByText(`${ZONES[0]!.drops.cycles} Cycles`)).toBeVisible();
   await expect(page.getByText('Spam Queue is open')).toBeVisible();
   await page.waitForTimeout(1500);
   await shot(page, info, 'loot');
   const paid = await save(page);
-  expect([paid.cycles, paid.modules.length, paid.battle]).toEqual([150, 1, null]);
+  expect([paid.cycles, paid.modules.length, paid.battle]).toEqual([ZONES[0]!.drops.cycles, 1, null]);
   await page.reload();
   expect(await save(page)).toEqual(paid);
   await expect(page.getByText(/^New: levels/)).toBeVisible();

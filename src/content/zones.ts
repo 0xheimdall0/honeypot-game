@@ -30,10 +30,10 @@ const field = (waves: WaveGroup[][]): BattleDef => ({ ...OLD_MAIL_RELAY, waves }
 export const ZONES: readonly Zone[] = [
   {
     id: 'relay1', name: 'Old Mail Relay', power: 100, tough: 1, battle: OLD_MAIL_RELAY, challenge: 'noCopies',
-    drops: { cycles: 150, scrap: 20, fragments: { hunter: 6 }, sets: ['fork', 'overflow'], odds: [75, 22, 3, 0] },
+    drops: { cycles: 500, scrap: 20, fragments: { hunter: 6 }, sets: ['fork', 'overflow'], odds: [75, 22, 3, 0] },
   },
   {
-    id: 'relay2', name: 'Spam Queue', power: 115, tough: 1.15, challenge: 'noneDown',
+    id: 'relay2', name: 'Spam Queue', power: 114, tough: 1.45, challenge: 'noneDown',
     battle: field([
       [w(5, 'drone', 12, 0.6, 'west')],
       [w(0, 'drone', 16, 0.5, 'east'), w(2, 'controller', 1, 1, 'east')],
@@ -44,10 +44,10 @@ export const ZONES: readonly Zone[] = [
       [w(0, 'drone', 26, 0.4, 'east'), w(1, 'controller', 2, 5, 'east'), w(6, 'worm', 4, 2, 'west')],
       [w(0, 'drone', 28, 0.4, 'west'), w(2, 'controller', 2, 6, 'west'), w(3, 'drone', 20, 0.5, 'east'), w(8, 'trojan', 3, 3, 'east')],
     ]),
-    drops: { cycles: 190, scrap: 25, fragments: { firewall: 6 }, sets: ['overflow', 'packetLoss'], odds: [70, 25, 5, 0] },
+    drops: { cycles: 800, scrap: 25, fragments: { firewall: 6 }, sets: ['overflow', 'packetLoss'], odds: [70, 25, 5, 0] },
   },
   {
-    id: 'relay3', name: 'Dead Letters', power: 135, tough: 1.35, challenge: 'noCopies',
+    id: 'relay3', name: 'Dead Letters', power: 131, tough: 1.35, challenge: 'noCopies',
     battle: field([
       [w(5, 'worm', 5, 2.5, 'east')],
       [w(0, 'traffic', 6, 2, 'west'), w(3, 'trojan', 2, 5, 'west')],
@@ -58,10 +58,10 @@ export const ZONES: readonly Zone[] = [
       [w(0, 'traffic', 7, 1.8, 'west'), w(1, 'trojan', 4, 3, 'west'), w(3, 'drone', 18, 0.5, 'east')],
       [w(0, 'worm', 8, 1.6, 'east'), w(2, 'trojan', 4, 3, 'west'), w(3, 'traffic', 6, 2, 'west'), w(8, 'ransomware', 2, 4, 'east')],
     ]),
-    drops: { cycles: 240, scrap: 30, fragments: { ghost: 6 }, sets: ['zeroTrust', 'fork'], odds: [64, 28, 8, 0] },
+    drops: { cycles: 1150, scrap: 30, fragments: { ghost: 6 }, sets: ['zeroTrust', 'fork'], odds: [64, 28, 8, 0] },
   },
   {
-    id: 'relay4', name: 'Held Attachments', power: 160, tough: 1.6, challenge: 'noLocks',
+    id: 'relay4', name: 'Held Attachments', power: 150, tough: 1.6, challenge: 'noLocks',
     battle: field([
       [w(5, 'ransomware', 1, 1, 'west'), w(7, 'drone', 8, 0.6, 'east')],
       [w(0, 'worm', 6, 2, 'east'), w(4, 'ransomware', 1, 1, 'east')],
@@ -72,10 +72,10 @@ export const ZONES: readonly Zone[] = [
       [w(0, 'ransomware', 3, 4, 'west'), w(3, 'drone', 20, 0.5, 'east'), w(5, 'controller', 1, 1, 'east')],
       [w(0, 'ransomware', 2, 5, 'east'), w(1, 'ransomware', 2, 5, 'west'), w(3, 'worm', 7, 1.8, 'west'), w(6, 'trojan', 3, 3, 'east')],
     ]),
-    drops: { cycles: 300, scrap: 36, fragments: { crypto: 6 }, sets: ['handshake', 'coldStart'], odds: [57, 31, 11, 1] },
+    drops: { cycles: 1550, scrap: 36, fragments: { crypto: 6 }, sets: ['handshake', 'coldStart'], odds: [57, 31, 11, 1] },
   },
   {
-    id: 'relay5', name: 'Bounce Loop', power: 190, tough: 1.9, challenge: 'fourAgents',
+    id: 'relay5', name: 'Bounce Loop', power: 171, tough: 1.8, challenge: 'fourAgents',
     battle: field([
       [w(5, 'worm', 4, 2, 'west'), w(6, 'worm', 4, 2, 'east')],
       [w(0, 'drone', 20, 0.45, 'west'), w(2, 'controller', 1, 1, 'west')],
@@ -86,10 +86,10 @@ export const ZONES: readonly Zone[] = [
       [w(0, 'ransomware', 2, 4, 'east'), w(2, 'trojan', 4, 3, 'east'), w(3, 'traffic', 5, 2, 'east'), w(4, 'drone', 16, 0.5, 'west')],
       [w(0, 'worm', 8, 1.6, 'west'), w(1, 'worm', 6, 1.8, 'east'), w(4, 'drone', 26, 0.4, 'east'), w(5, 'controller', 2, 4, 'east'), w(8, 'ransomware', 2, 4, 'west')],
     ]),
-    drops: { cycles: 370, scrap: 43, fragments: { decoy: 6 }, sets: ['packetLoss', 'zeroTrust'], odds: [50, 34, 14, 2] },
+    drops: { cycles: 2000, scrap: 43, fragments: { decoy: 6 }, sets: ['packetLoss', 'zeroTrust'], odds: [50, 34, 14, 2] },
   },
   {
-    id: 'relay6', name: 'Postmaster', power: 225, tough: 2.25, challenge: 'noneDown',
+    id: 'relay6', name: 'Postmaster', power: 193, tough: 2.05, challenge: 'noneDown',
     battle: field([
       [w(5, 'drone', 14, 0.5, 'east'), w(6, 'controller', 1, 1, 'east')],
       [w(0, 'worm', 7, 1.8, 'west'), w(3, 'ransomware', 1, 1, 'east')],
@@ -100,7 +100,7 @@ export const ZONES: readonly Zone[] = [
       [w(0, 'trojan', 4, 3, 'west'), w(0, 'traffic', 6, 2, 'west'), w(3, 'drone', 24, 0.4, 'east'), w(4, 'controller', 2, 4, 'east')],
       [w(0, 'ransomware', 3, 4, 'east'), w(1, 'worm', 9, 1.5, 'west'), w(4, 'drone', 28, 0.4, 'west'), w(5, 'controller', 2, 5, 'west'), w(7, 'trojan', 4, 3, 'east')],
     ]),
-    drops: { cycles: 450, scrap: 50, fragments: { hunter: 3, firewall: 3, crypto: 3 }, sets: ['handshake', 'coldStart', 'fork'], odds: [42, 37, 17, 4] },
+    drops: { cycles: 2500, scrap: 50, fragments: { hunter: 3, firewall: 3, crypto: 3 }, sets: ['handshake', 'coldStart', 'fork'], odds: [42, 37, 17, 4] },
   },
 ];
 export const zoneOf = (id: string): Zone => ZONES.find((z) => z.id === id) ?? ZONES[0]!;

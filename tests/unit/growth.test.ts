@@ -111,12 +111,14 @@ describe('chips', () => {
     expect(d!.pos).toBeLessThan(p!.pos);
     expect([agent(plain, 'hasp').shield > 0, agent(deep, 'hasp').shield]).toEqual([true, 0]);
   });
-  it('Guardian shields twice as fast and no longer slows', () => {
+  it('Guardian shields twice as fast and twice as much, and slows half as much', () => {
     const plain = field(['hasp', 'a']), guard = field(['hasp', 'a', { chip: 'b' }]);
     const e = put(guard, 'worm', 'in', 50);
     for (const s of [plain, guard]) quiet(s), run(s, 30);
     expect(agent(guard, 'hasp').shield).toBe(2 * agent(plain, 'hasp').shield);
-    expect(e.pos).toBeCloseTo(76);
+    expect(e.pos).toBeCloseTo(50 + 26 * (1 - 0.35 / 2));
+    for (const s of [plain, guard]) run(s, 30 * 60);
+    expect(agent(guard, 'hasp').shield).toBe(2 * agent(plain, 'hasp').shield);
   });
   it('Spotlight marks one enemy at a time, for 80%', () => {
     const s = field(['vesper', 'a', { chip: 'a' }]);
@@ -129,15 +131,20 @@ describe('chips', () => {
     run(s, 15);
     expect(lost(second) - before).toBeCloseTo(9 * 1.8);
   });
-  it('Lantern marks everything in range for 15% and never shoots', () => {
+  it('Lantern marks everything in range for 50% and shoots for half', () => {
     const s = field(['vesper', 'a', { chip: 'b' }], ['tine', 'b']);
     const all = [put(s, 'worm', 'in', 60), put(s, 'worm', 'in', 70)];
-    agent(s, 'tine').nextShot = 1e9;
+    for (const id of ['tine', 'vesper'] as const) agent(s, id).nextShot = 1e9;
     run(s, 16);
     expect(all.map((e) => [e.markedUntil > s.tick, lost(e)])).toEqual([[true, 0], [true, 0]]);
+    agent(s, 'vesper').nextShot = 0;
+    run(s, 1);
+    expect(Math.max(...all.map(lost))).toBeCloseTo((9 / 2) * 1.5);
+    agent(s, 'vesper').nextShot = 1e9;
+    for (const e of all) e.hp = 1000;
     agent(s, 'tine').nextShot = 0;
     run(s, 1);
-    expect(Math.max(...all.map(lost))).toBeCloseTo(24 * 1.15);
+    expect(Math.min(...all.map((e) => e.hp))).toBeCloseTo(1000 - 24 * 1.5);
   });
 });
 

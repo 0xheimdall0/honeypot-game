@@ -87,8 +87,8 @@ export const GROWTH = {
   /** Added per level and per rank, as a share of the base damage and integrity. */
   perLevel: 0.06,
   perRank: 0.12,
-  /** Cycles from one level to the next: base + level * step + level² * curve. */
-  levelCost: { base: 30, step: 12, curve: 1 },
+  /** Cycles from one level to the next: base + level * step + level² * curve + level³ * steep. */
+  levelCost: { base: 30, step: 12, curve: 1, steep: 0.24 },
   rankCost: [10, 20, 40, 70],
   chipLevel: 15,
   maxBuilds: 5,
@@ -140,9 +140,10 @@ export const CHIP = {
   siren: { lure: 0.5, taken: 1.3 },
   mirage: { seconds: 3 },
   deepFreeze: { slow: 0.15 },
-  guardian: { shield: 2 },
+  /** Fills this much faster, up to this much more. */
+  guardian: { shield: 2, max: 2, slow: 0.5 },
   spotlight: { bonus: 0.8 },
-  lantern: { bonus: 0.15 },
+  lantern: { bonus: 0.5, damage: 0.5 },
 };
 /** Better abilities at rank 3, new passives at rank 5. */
 export const RANK = {

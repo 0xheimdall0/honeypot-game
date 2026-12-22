@@ -27,8 +27,8 @@ export function edit(save: Save, change: (draft: Save) => Reason | void): Result
 
 /** Cycles for the next level, or null at the end. */
 export function levelCost(level: number): number | null {
-  const { base, step, curve } = GROWTH.levelCost;
-  return level >= GROWTH.maxLevel ? null : Math.floor(base + level * step + level * level * curve);
+  const { base, step, curve, steep } = GROWTH.levelCost;
+  return level >= GROWTH.maxLevel ? null : Math.floor(base + level * step + level * level * (curve + level * steep));
 }
 export const rankCost = (rank: number): number | null => GROWTH.rankCost[rank - 1] ?? null;
 

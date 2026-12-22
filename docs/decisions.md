@@ -45,3 +45,15 @@
 - The first enemies arrive after 5 seconds, so there is time to place an agent.
 - Orders given while paused happen at once, so the player sees them.
 - Tapping an agent's button, then a target, works like dragging.
+
+## Growth, saves and loot, added while building M2
+
+- Six short zones in a row stand in for the map until M3. Their names and enemies may change.
+- A lost battle still gives part of the fragments: half of a win's, times the share of waves cleared. Ending a battle early counts as a loss.
+- A battle left halfway resumes from the start of its wave. Rewards are paid once.
+- The hint about what is new appears one system at a time: levels, then modules, then ranks.
+- Shields grow with the integrity of the agent that gives them. Lintel with Keystone can't be moved.
+- Rarity is shown by one to four marks, not by a color, because color already means something.
+- Chip numbers changed after measuring. **Lantern** marked everything for 15% and stopped shooting, which was much worse than no chip: it now marks for 50% and shoots for half. **Guardian** gained little from faster shields: they are now also twice as big, and it slows half as much instead of not at all.
+- High levels cost more than planned, so the story lasts long enough. Cycles per win were raised in the early zones, so nobody waits there.
+- The story estimate (8.1 hours, 95 battles) comes from an automatic player on a sketch of 40 zones. It assumes 4.7 minutes per battle with everything around it, which nobody has measured yet.

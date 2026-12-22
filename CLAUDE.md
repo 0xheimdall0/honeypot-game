@@ -6,16 +6,16 @@ Design: `docs/spec.md`. `docs/decisions.md` overrides it. Current milestone: **M
 ## Commands
 - `pnpm dev`: play in the browser
 - `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`: run all three before a commit, in parallel
-- `pnpm balance`: automatic players and their results. `node tests/bots/watch.mjs`: screenshots of a bot's battle
+- `pnpm balance [report | zones | journey | builds]`: automatic players: one battle, zone difficulty, story length, sets and chips. `node tests/bots/watch.mjs`: screenshots of a bot's battle
 - `pnpm build && pnpm exec cap sync ios`: refresh the iPhone project
 - Release: raise `version` in `package.json`, push tag `vX.Y.Z`. See `docs/install-iphone.md`
 
 ## Structure
 - `src/render/`, `src/ui/`: display only, no rules
 - `src/sim/`: battle rules, pure code. `createBattle`, `step`, `applyOrder`. Only exact math, enforced by a test
-- `src/app/`: time loop and touch. Orders go through `loop.queue`
-- `src/content/`: game data and all numbers (`balance.ts`) and words (`text.ts`)
-- `src/economy/`: from M2
+- `src/app/`: time loop, touch, `store.ts` (saves: two copies with a checksum). Orders go through `loop.queue`
+- `src/content/`: game data, all numbers (`balance.ts`, `zones.ts`) and words (`text.ts`, `growth-text.ts`)
+- `src/economy/`: levels, ranks, modules, loot, saved battles. Pure: takes a save, returns a new one. New save fields need a step in `migrations.ts`
 - `tests/bots`: automatic players. `tests/unit` Vitest, `tests/e2e` Playwright at iPhone sizes
 - `design/`: still screens, never shipped
 

@@ -1,4 +1,4 @@
-// Prints how the automatic players do, using a few processes. Usage: pnpm balance [report | zones]
+// Prints how the automatic players do, using a few processes. Usage: pnpm balance [report | zones | journey | builds]
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { createServer } from 'vite';
@@ -16,5 +16,7 @@ if (process.env.SHARE) {
     child.on('exit', (code) => (code ? reject(new Error('share failed')) : resolve(out)));
   })));
   const rows = parts.join('').trim().split('\n').map((l) => JSON.parse(l)).sort((a, b) => a.order - b.order);
-  console.table(Object.fromEntries(rows.map(({ name, order, ...row }) => [name, row])));
+  const table = {};
+  for (const { name, order, ...row } of rows) table[name] = { ...table[name], ...row };
+  console.table(table);
 }
