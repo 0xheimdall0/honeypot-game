@@ -28,7 +28,7 @@
 - Git commits use the GitHub no-reply address, because the repo may be public.
 - App identifier: `dev.heimdall.honeypot`. It must never change, or updates would lose the save.
 
-## Look (waiting for the player's opinion on the stills)
+## Look (approved by the player on 2026-12-22)
 
 - Ice white is my network, red is threats. Family accents: firewall amber, hunter lime, decoy lilac, crypto teal, ghost blue.
 - Gemunu Libre for titles and numbers, Atkinson Hyperlegible Next for text. Both SIL Open Font License, in `design/fonts/`.

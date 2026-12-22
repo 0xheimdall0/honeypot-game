@@ -10,7 +10,7 @@ and EMProxy started.
 
 1. Turn the SideStore VPN on.
 2. Open this link in Safari. It adds the Honeypot source to SideStore:
-   `sidestore://source?url=https://raw.githubusercontent.com/0xheimdall0/honeypot/main/altstore/source.json`
+   `sidestore://source?url=https://raw.githubusercontent.com/0xheimdall0/honeypot-game/main/altstore/source.json`
 3. Open Honeypot in that source and install it.
 
 The link needs the GitHub repo to be public. With a private repo, download `Honeypot.ipa` from

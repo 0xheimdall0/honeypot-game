@@ -2,8 +2,8 @@
   "name": "Honeypot",
   "subtitle": "Something is moving in the dark.",
   "description": "Builds of Honeypot, a cybersecurity tower defense.",
-  "iconURL": "https://raw.githubusercontent.com/0xheimdall0/honeypot/main/assets/icon-1024.png",
-  "website": "https://github.com/0xheimdall0/honeypot",
+  "iconURL": "https://raw.githubusercontent.com/0xheimdall0/honeypot-game/main/assets/icon-1024.png",
+  "website": "https://github.com/0xheimdall0/honeypot-game",
   "tintColor": "#D3E9F7",
   "apps": [
     {
@@ -12,7 +12,7 @@
       "developerName": "Heimdall",
       "subtitle": "Something is moving in the dark.",
       "localizedDescription": "Defend a small server in a dark, unknown network.",
-      "iconURL": "https://raw.githubusercontent.com/0xheimdall0/honeypot/main/assets/icon-1024.png",
+      "iconURL": "https://raw.githubusercontent.com/0xheimdall0/honeypot-game/main/assets/icon-1024.png",
       "tintColor": "#D3E9F7",
       "category": "games",
       "versions": []
