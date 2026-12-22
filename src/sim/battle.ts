@@ -1,12 +1,10 @@
-import { ABILITY, BATTLE, TICKS_PER_SECOND } from '../content/balance';
+import { BATTLE, RANK, TICKS_PER_SECOND } from '../content/balance';
 import { stepAgents } from './agents';
-import { removeDead } from './damage';
+import { blast, removeDead } from './damage';
 import { spawn, stepEnemies } from './enemies';
-import { routes } from './graph';
+import { graphOf, routes } from './graph';
 import { applyOrder } from './orders';
 import type { BattleDef, BattleEvent, BattleState, Order } from './types';
-
-const ECHO_TICKS = ABILITY.echoSeconds * TICKS_PER_SECOND;
 
 export function createBattle(def: BattleDef, seed: number): BattleState {
   return {
@@ -56,11 +54,16 @@ export function step(state: BattleState, orders: readonly Order[]): BattleEvent[
   state.tick++;
   if (state.tick % (TICKS_PER_SECOND / 2) === 0) state.bandwidth += BATTLE.bandwidthPerSecond / 2;
 
-  if (state.echo && state.echo.until <= state.tick) state.echo = null;
+  if (state.echo && state.echo.until <= state.tick) {
+    const n = graphOf(state.def.network).nodes.get(state.echo.node)!;
+    if (state.echo.burst) blast(state, n.x, n.y, RANK.burstReach, state.echo.burst, events);
+    state.echo = null;
+  }
   state.seals = state.seals.filter((s) => s.until > state.tick);
   const way = routes(state);
   // Enemies already on a cable only reconsider when the false Core appears or fades.
-  const turned = state.echo !== hadEcho || (state.echo !== null && state.echo.until - state.tick >= ECHO_TICKS - 1);
+  const turned = state.echo !== hadEcho || state.echo?.fresh === true;
+  if (state.echo) delete state.echo.fresh;
   stepEnemies(state, way, turned, events);
   stepAgents(state, way, events);
   removeDead(state);

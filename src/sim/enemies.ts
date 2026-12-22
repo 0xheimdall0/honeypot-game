@@ -1,14 +1,15 @@
-import { BATTLE, BOTNET_CUT, ENEMIES, POWER, TICKS_PER_SECOND, WORM } from '../content/balance';
-import { rangeOf } from './agents';
-import { hitAgent, isActive, reveal } from './damage';
+import { BATTLE, BOTNET_CUT, CHIP, ENEMIES, POWER, RANK, SET3, TICKS_PER_SECOND, WORM } from '../content/balance';
+import { agentDamage, rangeOf } from './agents';
+import { hitAgent, hitEnemy, isActive, mark, reveal } from './damage';
 import { distance, graphOf, isSealed, otherEnd, type Routes } from './graph';
+import { hasChip, hasRank, hasSet } from './loadout';
 import { random } from './rng';
 import type { AgentState, BattleEvent, BattleState, EnemyKind, EnemyState } from './types';
 
 export function spawn(state: BattleState, kind: EnemyKind, entry: string): EnemyState {
   const { x, y } = graphOf(state.def.network).nodes.get(entry)!;
   const e: EnemyState = {
-    id: state.nextId++, kind, wave: state.wave, hp: ENEMIES[kind].hp * (1 + BATTLE.hpPerWave * state.wave), mode: 'node', from: entry, to: entry, cable: -1, pos: 0,
+    id: state.nextId++, kind, wave: state.wave, hp: ENEMIES[kind].hp * (1 + BATTLE.hpPerWave * state.wave) * (state.def.tough ?? 1), mode: 'node', from: entry, to: entry, cable: -1, pos: 0,
     x, y, lane: random(state) * 2 - 1, age: 0, revealed: false, markedUntil: 0, spent: false,
   };
   state.enemies.push(e);
@@ -16,7 +17,16 @@ export function spawn(state: BattleState, kind: EnemyKind, entry: string): Enemy
 }
 
 const isCut = (state: BattleState, e: EnemyState): boolean => e.kind === 'drone' && state.cutWaves.includes(e.wave);
-const damageOf = (state: BattleState, e: EnemyState): number => ENEMIES[e.kind].damage * (isCut(state, e) ? BOTNET_CUT : 1);
+const damageOf = (state: BattleState, e: EnemyState): number => ENEMIES[e.kind].damage * (isCut(state, e) ? BOTNET_CUT : 1) * (state.def.tough ?? 1);
+/** How much Hasp slows an enemy at a point. */
+export function slowAt(state: BattleState, hasp: AgentState | undefined, x: number, y: number): number {
+  if (!hasp || distance(hasp.x, hasp.y, x, y) > rangeOf(state, hasp)) return 0;
+  return POWER.haspSlow[hasp.overclock]! * (hasChip(state, 'hasp', 'b') ? CHIP.guardian.slow : 1) + (hasChip(state, 'hasp', 'a') ? CHIP.deepFreeze.slow : 0);
+}
+function holdOf(state: BattleState, a: AgentState): number {
+  if (hasChip(state, 'lintel', 'b')) return CHIP.threshold.hold;
+  return POWER.lintelHold[a.overclock]! * (hasChip(state, 'lintel', 'a') ? CHIP.keystone.hold : 1);
+}
 
 /** Picks a way forward. Shorter routes are more likely, so a group can split up. */
 function chooseCable(state: BattleState, e: EnemyState, routes: Routes): number | undefined {
@@ -51,14 +61,20 @@ function arrive(state: BattleState, e: EnemyState, events: BattleEvent[]): void 
   const a = state.agents.find((a) => a.node === e.from && a.offlineWhy === null);
   if (!a || e.kind === 'traffic') return;
   reveal(e, events);
+  if (isActive(a)) {
+    if (hasSet(state, a.id, 'zeroTrust')) mark(state, e, state.tick + SET3.zeroTrust.seconds * TICKS_PER_SECOND);
+    if (a.id === 'murmur' && e.kind === 'drone' && hasRank(state, 'murmur', RANK.passive)) e.hp *= RANK.droneHp;
+  }
   if (e.kind === 'ransomware' && !e.spent && a.lockedBy === 0) {
     a.lockedBy = e.id;
     e.mode = 'attached';
+    state.stats.locks = (state.stats.locks ?? 0) + 1;
     events.push({ type: 'locked', agent: a.id });
-  } else if (a.id === 'lintel' && a.lockedBy === 0 && heldBy(state, a) < POWER.lintelHold[a.overclock]!) {
+  } else if (a.id === 'lintel' && a.lockedBy === 0 && heldBy(state, a) < holdOf(state, a)) {
     e.mode = 'held';
   } else {
     hitAgent(state, a, damageOf(state, e), events);
+    if (a.id === 'lintel' && isActive(a) && hasChip(state, 'lintel', 'b')) hitEnemy(state, e, agentDamage(state, a) * CHIP.threshold.hurt, events);
   }
 }
 const heldBy = (state: BattleState, a: AgentState): number => state.enemies.filter((e) => e.mode === 'held' && e.from === a.node && e.hp > 0).length;
@@ -70,13 +86,14 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
   const copies: EnemyState[] = [];
 
   for (const e of state.enemies) {
+    if (e.hp <= 0) continue; // destroyed earlier in this tick
     e.age++;
     if (e.kind === 'worm' && e.mode !== 'held' && e.age > WORM.copyAfter * TICKS_PER_SECOND) {
       e.age = 0;
       if (worms < BATTLE.maxWorms) {
         worms++;
         state.stats.wormCopies++;
-        copies.push({ ...e, id: state.nextId++, hp: ENEMIES.worm.hp * WORM.copyHp * (1 + BATTLE.hpPerWave * e.wave), pos: Math.max(0, e.pos - 8), lane: random(state) * 2 - 1, markedUntil: 0 });
+        copies.push({ ...e, id: state.nextId++, hp: ENEMIES.worm.hp * WORM.copyHp * (1 + BATTLE.hpPerWave * e.wave) * (state.def.tough ?? 1), pos: Math.max(0, e.pos - 8), lane: random(state) * 2 - 1, markedUntil: 0 });
         events.push({ type: 'copied', enemy: e.id, kind: e.kind, x: e.x, y: e.y });
       }
     }
@@ -103,7 +120,11 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
       e.pos = 0;
       e.mode = 'move';
     }
-    if (isSealed(state, e.cable)) continue;
+    if (isSealed(state, e.cable)) {
+      const seal = state.tick % TICKS_PER_SECOND === 0 && state.seals.find((s) => s.cable === e.cable && s.hurt);
+      if (seal) hitEnemy(state, e, seal.hurt!, events);
+      continue;
+    }
 
     const { length } = graph.cables[e.cable]!;
     const ahead = length - e.pos + (routes.left.get(e.to) ?? Infinity);
@@ -114,7 +135,7 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
     }
 
     let speed = ENEMIES[e.kind].speed * (isCut(state, e) ? BOTNET_CUT : 1);
-    if (hasp && e.kind !== 'traffic' && distance(hasp.x, hasp.y, e.x, e.y) <= rangeOf(hasp)) speed *= 1 - POWER.haspSlow[hasp.overclock]!;
+    if (e.kind !== 'traffic') speed *= 1 - slowAt(state, hasp, e.x, e.y);
     e.pos += speed / TICKS_PER_SECOND;
     if (e.pos >= length) arrive(state, e, events);
     const p = graph.nodes.get(e.from)!;

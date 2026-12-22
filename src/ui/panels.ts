@@ -1,45 +1,61 @@
-import { BATTLE } from '../content/balance';
-import { ENEMY_TEXT, NETWORK_TEXT, UI_TEXT as T } from '../content/text';
-import { enemyShape, svg } from '../render/shapes';
-import type { BattleDef, BattleState, EnemyKind } from '../sim/types';
+import { ENEMY_TEXT, UI_TEXT as T } from '../content/text';
+import { CHALLENGE_TEXT, MENU, SLOT_TEXT } from '../content/growth-text';
+import { zoneOf } from '../content/zones';
+import { nextStep, type Step } from '../economy/next';
+import type { BattleResult, Family, Loot, Save } from '../economy/types';
+import type { BattleState, EnemyKind } from '../sim/types';
 import { el } from './dom';
-
-const enemyIcon = (kind: EnemyKind): HTMLElement => {
-  const icon = el('span', { class: 'enemy' });
-  icon.innerHTML = svg(enemyShape(kind), 34);
-  return icon;
-};
-const action = (label: string, onclick: () => void): HTMLElement => el('button', { class: 'action', type: 'button', onclick }, el('span', { textContent: label }));
-
-export function briefing(def: BattleDef, start: () => void, speedTest: () => void, version: string): HTMLElement {
-  const kinds = def.waves.flat().map((g) => g.kind).filter((k, i, all) => all.indexOf(k) === i && k !== 'controller');
-  return el('section', { class: 'panel' },
-    el('h1', { textContent: NETWORK_TEXT[def.network.id]! }),
-    el('p', { class: 'quiet', textContent: T.expect }),
-    el('ul', {}, ...kinds.map((k) => el('li', {}, enemyIcon(k), el('div', {}, el('b', { textContent: ENEMY_TEXT[k].name }), el('span', { textContent: ENEMY_TEXT[k].what }))))),
-    el('div', { class: 'foot' }, action(T.start, start), el('div', { class: 'small' }, el('button', { class: 'plain', type: 'button', textContent: T.speedTest, onclick: speedTest }), el('span', { id: 'version', textContent: version }))));
-}
+import { enemyIcon, stepText } from './home';
+import { action, fragmentIcon, mainText, moduleName, plug } from './menu';
 
 /** One concrete suggestion, about what hurt the most. */
-export function suggestion(state: BattleState): string {
+export function suggestion(state: BattleState, zone: string, stars: BattleResult['stars']): string | null {
   const worst = (Object.entries(state.stats.coreDamage) as [EnemyKind, number][]).sort((a, b) => b[1] - a[1])[0];
   if (worst) return ENEMY_TEXT[worst[0]].tip;
-  return state.stats.wormCopies ? T.starTip : T.perfect;
+  return stars[2] ? null : CHALLENGE_TEXT[zoneOf(zone).challenge].tip;
 }
 
-export function result(state: BattleState, again: () => void): HTMLElement {
-  const won = state.phase === 'won';
-  const stars = [won, won && state.core === BATTLE.core, won && state.stats.wormCopies === 0];
+function lootList(loot: Loot): HTMLElement {
+  const families = Object.entries(loot.fragments) as [Family, number][];
+  const items = [
+    ...(loot.cycles ? [el('span', { textContent: MENU.cycles(loot.cycles) }), el('span', { textContent: MENU.scrap(loot.scrap) })] : []),
+    ...families.map(([f, n]) => el('span', {}, fragmentIcon(f), MENU.fragments(n, f))),
+  ];
+  const m = loot.module;
+  const box = el('div', { class: 'loot' },
+    items.length ? el('p', { class: 'quiet', textContent: loot.won ? MENU.loot : MENU.half }) : null,
+    el('p', { class: 'drops' }, ...items),
+    m && el('div', { class: `find r${m.rarity}` }, plug(m), el('div', {}, el('b', { textContent: moduleName(m) }), el('span', { textContent: `${SLOT_TEXT[m.slot]}, ${mainText(m)}` }), loot.lucky && el('small', { class: 'quiet', textContent: MENU.lucky }))));
+  // A tap anywhere skips the reveal.
+  box.onanimationstart = () => addEventListener('pointerdown', () => box.classList.add('shown'), { once: true, capture: true });
+  return box;
+}
+
+export function result(state: BattleState, zone: string, stars: BattleResult['stars'], loot: Loot, save: Save, on: { again(): void; home(): void; follow(step: Step): void }): HTMLElement {
+  const { won } = loot;
   const leaks = (Object.entries(state.stats.coreDamage) as [EnemyKind, number][]).sort((a, b) => b[1] - a[1]);
+  const step = nextStep(save);
+  const tip = suggestion(state, zone, stars);
+  const spend = step.kind !== 'fight' || (won && step.zone !== zone);
+  const names = ['Win the battle', 'The Core takes no damage', CHALLENGE_TEXT[zoneOf(zone).challenge].star];
   return el('section', { class: `panel ${won ? 'won' : 'lost'}` },
     el('h1', { textContent: won ? T.won : T.lost }),
-    el('ul', { class: 'stars' }, ...stars.map((got, i) => {
+    won && el('ul', { class: 'stars' }, ...stars.map((got, i) => {
       const mark = el('i', { ariaLabel: got ? T.done : T.notDone });
       mark.setAttribute('role', 'img');
-      return el('li', { class: got ? 'got' : '' }, mark, el('span', { textContent: T.stars[i]! }));
+      return el('li', { class: got ? 'got' : '' }, mark, el('span', { textContent: names[i]! }));
     })),
-    el('p', { class: 'quiet', textContent: leaks.length ? T.through : T.nothing }),
-    el('ul', {}, ...leaks.map(([k, n]) => el('li', {}, enemyIcon(k), el('div', {}, el('b', { textContent: ENEMY_TEXT[k].name }), el('span', { textContent: T.damage(n) }))))),
-    el('p', { class: 'tip', textContent: suggestion(state) }),
-    el('div', { class: 'foot' }, action(won ? T.again : T.retry, again)));
+    lootList(loot),
+    leaks.length ? el('div', { class: 'leaks' }, el('p', { class: 'quiet', textContent: T.through }), el('ul', {}, ...leaks.map(([k, n]) => {
+      const item = el('li', {}, enemyIcon(k), el('span', { textContent: T.damage(n) }));
+      item.title = ENEMY_TEXT[k].name;
+      item.ariaLabel = `${ENEMY_TEXT[k].name}, ${T.damage(n)}`;
+      return item;
+    }))) : null,
+    tip && el('p', { class: 'tip', textContent: tip }),
+    loot.opened ? el('p', { class: 'opened', textContent: MENU.opened(zoneOf(loot.opened).name) }) : null,
+    el('div', { class: 'foot' },
+      spend ? action(stepText(step), () => on.follow(step)) : null,
+      action(won ? T.again : T.retry, on.again, spend),
+      el('div', { class: 'links' }, el('button', { class: 'plain', type: 'button', textContent: MENU.network, onclick: on.home }))));
 }

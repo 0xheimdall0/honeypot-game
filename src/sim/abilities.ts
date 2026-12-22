@@ -1,6 +1,7 @@
-import { ABILITY, AGENTS, TICKS_PER_SECOND } from '../content/balance';
-import { free, hitEnemy, removeDead, reveal } from './damage';
+import { ABILITY, RANK, SET3, TICKS_PER_SECOND } from '../content/balance';
+import { free, hitEnemy, isActive, mark, removeDead, reveal } from './damage';
 import { distance, graphOf } from './graph';
+import { hasRank, hasSet, loadoutOf, rechargeOf } from './loadout';
 import type { AgentId, AgentState, BattleEvent, BattleState } from './types';
 
 const near = <T>(items: readonly T[], away: (item: T) => number, reach: number): T | undefined => {
@@ -36,6 +37,14 @@ export const echoNodeAt = (state: BattleState, x: number, y: number): string | u
 export const agentAt = (state: BattleState, x: number, y: number): AgentState | undefined =>
   near(state.agents, (a) => distance(x, y, a.x, a.y), ABILITY.unlockReach);
 
+export function sweep(state: BattleState, x: number, y: number, events: BattleEvent[]): void {
+  for (const e of state.enemies) {
+    if (e.kind === 'traffic' || distance(x, y, e.x, e.y) > ABILITY.sweepRadius) continue;
+    reveal(e, events);
+    mark(state, e, state.tick + ABILITY.sweepSeconds * TICKS_PER_SECOND);
+  }
+}
+
 type Ability = (state: BattleState, agent: AgentState, x: number, y: number, events: BattleEvent[]) => boolean;
 
 /** Each returns false, and changes nothing, when there is nothing to aim at. */
@@ -43,7 +52,8 @@ const abilities: Record<AgentId, Ability> = {
   lintel(state, _agent, x, y) {
     const cable = cableAt(state, x, y);
     if (cable === undefined) return false;
-    state.seals.push({ cable, until: state.tick + ABILITY.sealSeconds * TICKS_PER_SECOND });
+    const hurt = hasRank(state, 'lintel', RANK.ability) ? { hurt: RANK.sealHurt * loadoutOf(state, 'lintel').damage } : {};
+    state.seals.push({ cable, until: state.tick + ABILITY.sealSeconds * TICKS_PER_SECOND, ...hurt });
     return true;
   },
   tine(state, agent, x, y, events) {
@@ -56,7 +66,7 @@ const abilities: Record<AgentId, Ability> = {
       const beside = Math.abs((e.x - agent.x) * dy - (e.y - agent.y) * dx);
       if (along < -ABILITY.lanceHalfWidth || along > ABILITY.lanceLength || beside > ABILITY.lanceHalfWidth) continue;
       reveal(e, events);
-      hitEnemy(state, e, ABILITY.lanceDamage, events);
+      hitEnemy(state, e, ABILITY.lanceDamage * loadoutOf(state, 'tine').damage, events);
     }
     removeDead(state);
     return true;
@@ -64,30 +74,39 @@ const abilities: Record<AgentId, Ability> = {
   murmur(state, _agent, x, y) {
     const node = echoNodeAt(state, x, y);
     if (node === undefined) return false;
-    state.echo = { node, until: state.tick + ABILITY.echoSeconds * TICKS_PER_SECOND };
+    const burst = hasRank(state, 'murmur', RANK.ability) ? { burst: RANK.burst * loadoutOf(state, 'murmur').damage } : {};
+    state.echo = { node, until: state.tick + ABILITY.echoSeconds * TICKS_PER_SECOND, fresh: true, ...burst };
     return true;
   },
   hasp(state, _agent, x, y, events) {
     const target = agentAt(state, x, y);
     if (!target || target.offlineWhy !== null) return false;
     if (target.lockedBy) free(state, target, events);
-    target.shield = ABILITY.unlockShield;
+    const shield = (a: AgentState, share: number) => (a.shield = Math.max(a.shield, share * ABILITY.unlockShield * loadoutOf(state, 'hasp').hp * loadoutOf(state, a.id).shield));
+    shield(target, 1);
+    if (hasRank(state, 'hasp', RANK.ability)) {
+      for (const a of state.agents) if (a !== target && a.offlineWhy === null && distance(a.x, a.y, target.x, target.y) <= RANK.unlockReach) shield(a, RANK.unlockAround);
+    }
     return true;
   },
   vesper(state, _agent, x, y, events) {
-    for (const e of state.enemies) {
-      if (e.kind === 'traffic' || distance(x, y, e.x, e.y) > ABILITY.sweepRadius) continue;
-      reveal(e, events);
-      e.markedUntil = state.tick + ABILITY.sweepSeconds * TICKS_PER_SECOND;
-    }
+    sweep(state, x, y, events);
+    if (hasRank(state, 'vesper', RANK.ability)) (state.sweeps ??= []).push({ x, y, until: state.tick + RANK.sweepStays * TICKS_PER_SECOND });
     return true;
   },
 };
 
 export function useAbility(state: BattleState, agent: AgentState, x: number, y: number, events: BattleEvent[]): boolean {
   const effects: BattleEvent[] = [];
+  const kills = state.stats.kills;
   if (!abilities[agent.id](state, agent, x, y, effects)) return false;
-  agent.abilityReadyAt = state.tick + AGENTS[agent.id].recharge * TICKS_PER_SECOND;
+  agent.abilityReadyAt = state.tick + rechargeOf(state, agent.id);
+  if (agent.id === 'tine' && hasRank(state, 'tine', RANK.ability)) agent.abilityReadyAt -= Math.min(RANK.lanceBackMax, (state.stats.kills - kills) * RANK.lanceBack) * TICKS_PER_SECOND;
+  if (hasSet(state, agent.id, 'handshake')) {
+    const waiting = state.agents.filter((a) => a !== agent && isActive(a) && a.abilityReadyAt > state.tick);
+    const friend = near(waiting, (a) => distance(agent.x, agent.y, a.x, a.y), Infinity);
+    if (friend) friend.abilityReadyAt -= SET3.handshake.seconds * TICKS_PER_SECOND;
+  }
   events.push({ type: 'ability', agent: agent.id, x, y, fromX: agent.x, fromY: agent.y }, ...effects);
   return true;
 }

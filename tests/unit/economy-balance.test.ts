@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { AGENT_IDS } from '../../src/economy/agents';
+import type { SetId } from '../../src/economy/types';
+import { playStory, playZones, winsToRank5, type Journey } from '../bots/economy';
+import { score, SETS } from '../bots/score';
+
+const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
+const longest = (runs: Journey[], from: number, to: number) => Math.max(...runs.flatMap((r) => r.extra.slice(from, to)));
+
+describe('the whole story, estimated', () => {
+  const runs = [1, 2, 3, 4, 5, 6].map(playStory);
+  it('takes 8 to 12 hours', () => {
+    const hours = mean(runs.map((r) => r.hours));
+    expect(hours).toBeGreaterThanOrEqual(8);
+    expect(hours).toBeLessThanOrEqual(12);
+  });
+  it('brings a real step forward every 3 battles or sooner', () => {
+    expect(mean(runs.map((r) => mean(r.gaps)))).toBeLessThanOrEqual(3);
+  });
+  it('asks for at most 2 extra wins in a row in regions 1 and 2, and 4 later', () => {
+    expect(longest(runs, 0, 16)).toBeLessThanOrEqual(2);
+    expect(longest(runs, 16, 40)).toBeLessThanOrEqual(4);
+  });
+});
+it('the first rank 5 takes 20 to 25 wins in one zone', () => {
+  expect(winsToRank5()).toBeGreaterThanOrEqual(20);
+  expect(winsToRank5()).toBeLessThanOrEqual(25);
+});
+it('the six zones, with real battles, can be finished without long waits', () => {
+  const run = playZones(1);
+  expect(run.extra).toHaveLength(6);
+  expect(Math.max(...run.extra)).toBeLessThanOrEqual(3);
+  expect(run.battles).toBeLessThanOrEqual(20);
+}, 30_000);
+// A small sample. `pnpm balance builds` plays many more.
+it('no set is best for every agent', () => {
+  const best = (['tine', 'murmur', 'hasp'] as const).map((a) => {
+    const scores = SETS.map((set) => score(a, set, null, 9, ['relay6']));
+    return SETS[scores.indexOf(Math.max(...scores))]!;
+  });
+  expect(new Set<SetId>(best).size, best.join(', ')).toBeGreaterThan(1);
+}, 60_000);
+it('no chip is a trap', () => {
+  for (const a of AGENT_IDS) {
+    const none = score(a, 'overflow', null, 9, ['relay4']);
+    for (const chip of ['a', 'b'] as const) expect(score(a, 'overflow', chip, 9, ['relay4']), `${a} ${chip}`).toBeGreaterThan(none * 0.6);
+  }
+}, 60_000);

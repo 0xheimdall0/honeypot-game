@@ -1,4 +1,5 @@
-import { POWER } from '../content/balance';
+import { CHIP, POWER } from '../content/balance';
+import { hasChip } from './loadout';
 import type { BattleState, NetworkDef, NodeDef } from './types';
 
 export interface Cable {
@@ -55,7 +56,7 @@ export function routes(state: BattleState): Routes {
   const cost = graph.cables.map((c, i) => {
     if (isSealed(state, i)) return Infinity;
     const lured = murmur && (c.a === murmur.node || c.b === murmur.node);
-    return c.length * (lured ? POWER.murmurLure[murmur.overclock]! : 1);
+    return c.length * (lured ? POWER.murmurLure[murmur.overclock]! * (hasChip(state, 'murmur', 'a') ? CHIP.siren.lure : 1) : 1);
   });
   const left = new Map([[target, 0]]);
   const done = new Set<string>();

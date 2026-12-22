@@ -6,18 +6,58 @@ export const QUIET = '#8ba3b3';
 export const THREAT = '#ff4f5e';
 export const FAMILY: Record<AgentId, string> = { lintel: '#ffb454', tine: '#dbe96a', murmur: '#b9a2ff', hasp: '#58d6bd', vesper: '#6fa8ff' };
 
-/** Agent silhouettes in a 40 x 40 box around 0,0. Used for both the field and the buttons. */
-export function agentShape(id: AgentId): string {
+/** What each rank adds to an agent. The first entry is rank 2. */
+const GROWN: Record<AgentId, (fill: string, line: (w: number) => string) => [string, string, string, string]> = {
+  // One more doorway inside the last, then the stopped code resting on the beam, then a floor.
+  lintel: (fill, line) => [
+    `<path d="M-4.5 18V-5H4.5V18" ${line(1.8)}/>`,
+    `<path d="M-14 -21H-7M-3 -21H2M6 -21H14" ${line(1.8)}/>`,
+    `<path d="M-22 21H22" ${line(2.5)}/>`,
+    `<path d="M-22 -18V-24H-16M22 -18V-24H16" ${line(2.2)}/><path d="M0 -8L6.5 4L0 16L-6.5 4Z" ${fill}/>`,
+  ],
+  // More tines, then a barb at the foot, then a point that has come loose.
+  tine: (fill, line) => [
+    `<path d="M-20 -2L-17 8L-12 13" ${line(2.2)}/><path d="M20 -2L17 8L12 13" ${line(2.2)}/>`,
+    `<path d="M-7 21L0 25L7 21" ${line(2.2)}/>`,
+    `<path d="M-8 -17L-6 -9M8 -17L6 -9" ${line(2.2)}/>`,
+    `<path d="M0 -29L3.5 -23L0 -20L-3.5 -23Z" ${fill}/><path d="M-20 -9V-14M20 -9V-14" ${line(2.2)}/>`,
+  ],
+  // The hollow copies fill up and multiply, until it is hard to say which one is real.
+  murmur: (fill, line) => [
+    `<circle cx="-10" cy="9" r="3" ${fill}/>`,
+    `<circle cx="10" cy="9" r="3" ${fill}/>`,
+    `<circle cx="0" cy="21" r="3.5" ${line(2)}/><circle cx="-18" cy="-6" r="3.5" ${line(2)}/><circle cx="18" cy="-6" r="3.5" ${line(2)}/>`,
+    `<path d="M-14 -16A16 16 0 0 1 14 -16" ${line(2.2)}/>`,
+  ],
+  // The lock closes: teeth, then a ring, then bolts.
+  hasp: (_, line) => [
+    `<path d="M11 -17H17V-11M-11 17H-17V11" ${line(2.5)}/>`,
+    `<rect x="-6.5" y="-6.5" width="13" height="13" ${line(1.6)}/>`,
+    `<path d="M-22 -8V-22H-8M22 8V22H8" ${line(2)}/>`,
+    `<path d="M0 -26V-20M0 20V26M-26 0H-20M20 0H26" ${line(3)}/>`,
+  ],
+  // More of the night: a longer reading, a star, a second moon.
+  vesper: (fill, line) => [
+    `<path d="M2 -13H8M2 13H8" ${line(2.2)}/>`,
+    `<path d="M16 -14L18 -10L22 -8L18 -6L16 -2L14 -6L10 -8L14 -10Z" ${fill}/>`,
+    `<path d="M-2 -24A24 24 0 0 0 -2 24" ${line(1.8)}/>`,
+    `<path d="M18 0H24M12 7H20" ${line(2.2)}/><circle cx="16" cy="15" r="2" ${fill}/>`,
+  ],
+};
+
+/** Agent silhouettes in a 40 x 40 box around 0,0. Higher ranks add to it and reach a little outside. */
+export function agentShape(id: AgentId, rank = 1): string {
   const c = FAMILY[id];
   const fill = `fill="${c}"`;
   const line = (w: number): string => `fill="none" stroke="${c}" stroke-width="${w}"`;
-  return {
+  const base = {
     lintel: `<path d="M-19 -18H19V-9H15V18H7V-9H-7V18H-15V-9H-19Z" ${fill}/><path d="M0 -3L4 4L0 11L-4 4Z" ${fill}/>`,
     tine: `<path d="M0 -20L4 -6L3 20H-3L-4 -6Z" ${fill}/><path d="M-14 -8L-10 2L-3 9V14L-13 6Z" ${fill}/><path d="M14 -8L10 2L3 9V14L13 6Z" ${fill}/>`,
     murmur: `<circle cx="0" cy="-8" r="9.5" ${fill}/><circle cx="-10" cy="9" r="8" ${line(3)}/><circle cx="10" cy="9" r="8" ${line(3)}/>`,
     hasp: `<path d="M6 -17H-17V6H-9V-9H6Z" ${fill}/><path d="M-6 17H17V-6H9V9H-6Z" ${fill}/><rect x="-3.5" y="-3.5" width="7" height="7" ${fill}/>`,
     vesper: `<path d="M4 -19A19 19 0 1 0 4 19A23 23 0 0 1 4 -19Z" ${fill}/><path d="M2 -7H12" ${line(3)}/><path d="M2 0H18" ${line(3)}/><path d="M2 7H12" ${line(3)}/>`,
   }[id];
+  return base + GROWN[id](fill, line).slice(0, rank - 1).join('');
 }
 
 /** Enemy shapes around 0,0. A hidden Trojan is drawn as traffic. */

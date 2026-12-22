@@ -5,6 +5,7 @@ const iphone = { ...devices['iPhone 15'], baseURL: 'http://127.0.0.1:4173', devi
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
+  workers: 3,
   reporter: 'list',
   projects: [
     { name: 'iphone', use: { ...iphone, viewport: { width: 393, height: 852 } } },

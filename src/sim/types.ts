@@ -1,3 +1,5 @@
+import type { Loadout } from './loadout';
+
 export type AgentId = 'lintel' | 'tine' | 'murmur' | 'hasp' | 'vesper';
 export type EnemyKind = 'worm' | 'drone' | 'controller' | 'trojan' | 'ransomware' | 'traffic';
 
@@ -24,6 +26,10 @@ export interface BattleDef {
   network: NetworkDef;
   waves: WaveGroup[][];
   agents: AgentId[];
+  /** Times the integrity and damage of every enemy. */
+  tough?: number;
+  /** How far each agent has grown. Without it, everyone is new. */
+  loadouts?: Partial<Record<AgentId, Loadout>>;
 }
 
 export interface AgentState {
@@ -42,6 +48,11 @@ export interface AgentState {
   nextShot: number;
   /** Id of the ransomware holding this agent, or 0. */
   lockedBy: number;
+  // Only there when growth needs them.
+  lockTicks?: number;
+  hotUntil?: number;
+  shots?: number;
+  stoodUp?: true;
 }
 
 export interface EnemyState {
@@ -63,6 +74,10 @@ export interface EnemyState {
   markedUntil: number;
   /** Ransomware that was pulled off an agent can't lock again. */
   spent: boolean;
+  /** Extra damage while marked, when it isn't the usual one. */
+  mark?: number;
+  /** Tine has already shot at it. */
+  struck?: true;
 }
 
 export interface BattleState {
@@ -80,11 +95,14 @@ export interface BattleState {
   nextId: number;
   agents: AgentState[];
   enemies: EnemyState[];
-  seals: { cable: number; until: number }[];
-  echo: { node: string; until: number } | null;
+  seals: { cable: number; until: number; hurt?: number }[];
+  /** `fresh` until enemies on a cable have reacted. `burst` is its damage when it ends. */
+  echo: { node: string; until: number; fresh?: boolean; burst?: number } | null;
+  /** Sweeps that stay in place. */
+  sweeps?: { x: number; y: number; until: number }[];
   /** Waves whose botnet controller is dead. */
   cutWaves: number[];
-  stats: { wormCopies: number; kills: number; coreDamage: Partial<Record<EnemyKind, number>> };
+  stats: { wormCopies: number; kills: number; coreDamage: Partial<Record<EnemyKind, number>>; locks?: number; downs?: number };
 }
 
 export type Order =
@@ -93,7 +111,7 @@ export type Order =
   | { type: 'reroute'; agent: AgentId; node: string }
   | { type: 'ability'; agent: AgentId; x: number; y: number };
 
-export type Refusal = 'bandwidth' | 'occupied' | 'locked' | 'moving' | 'cooldown' | 'offline' | 'invalid';
+export type Refusal = 'bandwidth' | 'occupied' | 'locked' | 'moving' | 'cooldown' | 'offline' | 'fixed' | 'invalid';
 
 export type BattleEvent =
   | { type: 'refused'; order: Order; reason: Refusal }
@@ -102,6 +120,7 @@ export type BattleEvent =
   | { type: 'shot'; agent: AgentId; enemy: number; x: number; y: number }
   | { type: 'agentHit'; agent: AgentId; amount: number }
   | { type: 'killed' | 'revealed' | 'copied'; enemy: number; kind: EnemyKind; x: number; y: number }
+  | { type: 'burst'; x: number; y: number; reach: number }
   | { type: 'coreHit'; kind: EnemyKind; amount: number }
   | { type: 'wave'; wave: number }
   | { type: 'won' | 'lost' };

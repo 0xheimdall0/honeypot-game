@@ -1,6 +1,6 @@
 {
   "name": "honeypot",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,7 +14,10 @@
   },
   "dependencies": {
     "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
     "@capacitor/ios": "^9.2.0",
+    "@capacitor/preferences": "^9.0.3",
+    "@capacitor/share": "^9.0.3",
     "pixi.js": "^8.24.0"
   },
   "devDependencies": {

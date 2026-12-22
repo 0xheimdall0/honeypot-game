@@ -10,7 +10,7 @@ test('fills the screen without scrolling', async ({ page }) => {
   expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([size.width, size.height]);
 });
 test('reduced motion stops the sweep, also while the app is open', async ({ page }) => {
-  await openApp(page);
+  await startBattle(page);
   const first = await angle(page);
   await expect.poll(() => angle(page)).not.toBe(first);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -26,6 +26,7 @@ test('uses only local files, shows its version, logs no errors', async ({ page }
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
   await openApp(page);
+  await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.locator('#version')).toHaveText(/^Honeypot \d+\.\d+\.\d+, build \w+$/);
   await startBattle(page);
   await page.waitForTimeout(500);

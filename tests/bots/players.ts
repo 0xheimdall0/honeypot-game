@@ -1,6 +1,6 @@
 import { AGENTS, BATTLE, TICKS_PER_SECOND } from '../../src/content/balance';
 import { createBattle, step } from '../../src/sim/battle';
-import { isHidden } from '../../src/sim/damage';
+import { fullHp, isHidden } from '../../src/sim/damage';
 import { distance } from '../../src/sim/graph';
 import { whyNot } from '../../src/sim/orders';
 import type { AgentId, BattleDef, BattleState, EnemyState, Order } from '../../src/sim/types';
@@ -57,7 +57,7 @@ export const active = (layout: Layout = LAYOUT): Player => {
       const e = best(threats, value);
       if (e && value(e) >= 90) cast('tine', e.x, e.y);
     }
-    const locked = state.agents.find((a) => a.lockedBy) ?? state.agents.find((a) => a.offlineWhy === null && a.hp + a.shield < AGENTS[a.id].hp * 0.4);
+    const locked = state.agents.find((a) => a.lockedBy) ?? state.agents.find((a) => a.offlineWhy === null && a.hp + a.shield < fullHp(state, a) * 0.4);
     if (locked) cast('hasp', locked.x, locked.y);
     // Traffic is worth checking: a Trojan looks the same.
     const unknown = state.enemies.filter(isHidden);
@@ -96,3 +96,14 @@ export function series(def: BattleDef, player: () => Player, games = 20) {
   for (const o of all) for (const [k, v] of Object.entries(o.leaks)) leaks[k] = (leaks[k] ?? 0) + v / games;
   return { wins: mean((o) => (o.won ? 1 : 0)), core: mean((o) => o.core), seconds: mean((o) => o.seconds), copies: mean((o) => o.copies), clean: mean((o) => (o.core === BATTLE.core ? 1 : 0)), biggest: Math.max(...all.map((o) => o.biggest)), leaks };
 }
+
+/** A relaxed person: places agents well, but looks for a chance to use an ability only every 6 seconds. */
+export const casual = (layout: Layout = LAYOUT): Player => {
+  const attentive = active(layout);
+  const place = placement(layout);
+  return (state) => {
+    if (state.tick % 184 !== 0) return place(state);
+    const orders = attentive(state);
+    return [...orders.filter((o) => o.type !== 'ability'), ...orders.filter((o) => o.type === 'ability').slice(0, 1)];
+  };
+};

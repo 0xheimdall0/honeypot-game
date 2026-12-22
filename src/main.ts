@@ -1,23 +1,26 @@
 import './style.css';
 import { Input } from './app/input';
 import { createLoop, type Loop } from './app/loop';
-import { OLD_MAIL_RELAY } from './content/networks';
+import { newSeed, testing } from './app/seed';
+import { deviceStorage } from './app/storage';
+import { openStore } from './app/store';
 import { REFUSAL_TEXT, UI_TEXT } from './content/text';
+import { MENU } from './content/growth-text';
+import { checkpoint, resumeBattle, startBattle, starsOf } from './economy/battles';
+import { rewardFor } from './economy/loot';
 import { createField, type Field } from './render/field';
-import { createBattle } from './sim/battle';
-import { spawn } from './sim/enemies';
-import { applyOrder } from './sim/orders';
-import type { BattleEvent, BattleState } from './sim/types';
+import type { BattleState } from './sim/types';
 import { el } from './ui/dom';
 import { createHud, type Hud } from './ui/hud';
-import { hint, learn } from './ui/hints';
-import { briefing, result } from './ui/panels';
+import { hint, learn, recall } from './ui/hints';
+import { follow, homePage } from './ui/home';
+import { endHold, refusal, type Menu, type Screen } from './ui/menu';
+import { result } from './ui/panels';
+import { problemPage } from './ui/settings';
 
 const host = document.querySelector<HTMLElement>('#field')!;
 const ui = document.querySelector<HTMLElement>('#ui')!;
-const version = `Honeypot ${__APP_VERSION__}, build ${__BUILD_NUMBER__}`;
 const EDGE_PX = 3;
-const testing = new URLSearchParams(location.search).has('test');
 
 interface Running {
   state: BattleState;
@@ -27,89 +30,110 @@ interface Running {
 }
 let running: Running | null = null;
 
-function openBriefing(field: Field): void {
-  running = null;
-  field.show(createBattle(OLD_MAIL_RELAY, 1));
-  ui.replaceChildren(briefing(OLD_MAIL_RELAY, () => startBattle(field), () => startSpeedTest(field), version));
+/** The pages between battles. The field rests while one is open. */
+function createMenu(field: Field, store: Menu['store'], play: () => void): Menu {
+  let current: Screen = () => el('p');
+  let notice = el('p');
+  let timer = 0;
+  const show = (): void => {
+    ui.replaceChildren(current());
+    if (notice.textContent) ui.append(notice);
+  };
+  const menu: Menu = {
+    store,
+    go(screen) {
+      endHold();
+      running = null;
+      notice.textContent = '';
+      field.app.ticker.stop();
+      current = screen;
+      show();
+      if (store.writeFailed) menu.say(MENU.notSaved);
+    },
+    refresh() {
+      const at = ui.querySelector('.scroll')?.scrollTop ?? 0;
+      show();
+      const list = ui.querySelector('.scroll');
+      if (list) list.scrollTop = at;
+    },
+    say(text) {
+      notice.remove();
+      notice = el('p', { class: 'notice', role: 'status', textContent: text });
+      ui.append(notice);
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        notice.remove();
+        notice.textContent = '';
+      }, 1600 + text.length * 45);
+    },
+    act(change) {
+      const done = store.act(change);
+      menu.refresh();
+      if (!done.ok) menu.say(refusal(done));
+      return done.ok;
+    },
+    fight(zone) {
+      const started = store.act((s) => startBattle(s, zone));
+      if (started.ok) play();
+      else menu.say(refusal(started));
+    },
+    resume: play,
+  };
+  return menu;
 }
 
-function begin(field: Field, state: BattleState, onEvents: (events: BattleEvent[]) => void): Running {
+/** Plays the stored battle from the start of its wave. */
+function playStored(field: Field, menu: Menu): void {
+  const { store } = menu;
+  const state = resumeBattle(store.save);
+  const zone = store.save.battle?.zone;
+  if (!state || !zone) return menu.go(homePage(menu));
+  recall(store.save.seen);
+
   const loop = createLoop(state, (events) => {
     field.react(events);
-    onEvents(events);
-  });
-  const input = new Input(state, field, (order) => loop.queue(order));
-  const hud = createHud(state, loop, input);
-  ui.replaceChildren(hud.root);
-  field.show(state);
-  const part = (selector: string): number => hud.root.querySelector(selector)!.getBoundingClientRect().height;
-  field.setRoom(part('header'), part('.row') + part('.dock'));
-  running = { state, loop, input, hud };
-  if (testing) Object.assign(window, { honeypot: { ...running, field } });
-  return running;
-}
-
-function startBattle(field: Field): void {
-  const seed = testing ? 1 : crypto.getRandomValues(new Int32Array(1))[0]!;
-  const state = createBattle(OLD_MAIL_RELAY, seed);
-  const battle = begin(field, state, (events) => {
-    learn(state, events);
+    const learned = learn(state, events);
+    if (learned.length) store.act((s) => ({ ok: true, save: { ...s, seen: [...new Set([...s.seen, ...learned])] } }));
     for (const e of events) {
       if (e.type === 'refused') battle.hud.say(REFUSAL_TEXT[e.reason]);
-      if (e.type === 'won' || e.type === 'lost') {
-        battle.input.cancel();
-        // A short look at the field before the result covers it.
-        setTimeout(() => {
-          if (running === battle) ui.replaceChildren(result(state, () => startBattle(field)));
-        }, 700);
-      }
+      if (e.type === 'wave') store.act((s) => checkpoint(s, state));
+      if (e.type === 'won' || e.type === 'lost') finish();
     }
   });
-}
-
-/** Temporary, for the iPhone check in M1: 150 enemies and a frame counter. */
-function startSpeedTest(field: Field): void {
-  const state = createBattle(OLD_MAIL_RELAY, 1);
-  state.bandwidth = 1e6;
-  state.core = 1e9;
-  state.def = { ...state.def, waves: [[{ at: 1e9, kind: 'drone', count: 1, gap: 1, entry: 'west' }]] };
-  const places = ['g', 'i', 'c', 'f', 'e'];
-  state.def.agents.forEach((agent, i) => applyOrder(state, { type: 'deploy', agent, node: places[i]! }));
-  const test = begin(field, state, () => undefined);
-  test.hud.root.append(el('button', { class: 'action over', type: 'button', onclick: () => openBriefing(field) }, el('span', { textContent: UI_TEXT.back })));
-  const kinds = ['drone', 'drone', 'worm', 'traffic', 'trojan'] as const;
-  let frames = 0;
-  let slowest = 0;
-  let since = performance.now();
-  const count = (): void => {
-    if (running !== test) return;
-    while (state.enemies.length < 150) spawn(state, kinds[state.nextId % kinds.length]!, state.nextId % 2 ? 'west' : 'east');
-    // The worst case for drawing: everything marked and damaged.
-    for (const e of state.enemies) {
-      e.markedUntil = state.tick + 30;
-      e.hp = Math.max(e.hp, 8);
-    }
-    frames++;
-    slowest = Math.max(slowest, field.app.ticker.elapsedMS);
-    const now = performance.now();
-    if (now - since >= 2000) {
-      test.hud.say(UI_TEXT.fps(Math.round((frames * 1000) / (now - since)), Math.round(slowest)));
-      frames = slowest = 0;
-      since = now;
-    }
-    requestAnimationFrame(count);
+  const finish = (): void => {
+    battle.input.cancel();
+    const stars = starsOf(zone, state);
+    const paid = rewardFor(store.save, { won: state.phase === 'won', stars, wavesCleared: state.phase === 'won' ? state.def.waves.length : state.wave });
+    if (!paid) return;
+    store.act(() => ({ ok: true, save: paid.save }));
+    // A short look at the field before the result covers it.
+    setTimeout(() => {
+      if (running !== battle) return;
+      ui.replaceChildren(result(state, zone, stars, paid.loot, store.save, { again: () => menu.fight(zone), home: () => menu.go(homePage(menu)), follow: (step) => follow(menu, step) }));
+    }, 700);
   };
-  count();
+  const input = new Input(state, field, (order) => loop.queue(order));
+  const hud = createHud(state, loop, input, () => menu.go(homePage(menu)));
+  const battle: Running = { state, loop, input, hud };
+  ui.replaceChildren(hud.root);
+  field.show(state);
+  field.app.ticker.start();
+  const part = (selector: string): number => hud.root.querySelector(selector)!.getBoundingClientRect().height;
+  field.setRoom(part('header'), part('.row') + part('.dock'));
+  running = battle;
+  if (testing) Object.assign(window, { honeypot: { ...battle, field, store } });
 }
 
 async function main(): Promise<void> {
-  const field = await createField(host, matchMedia('(prefers-reduced-motion: reduce)'));
-  openBriefing(field);
+  const [field, store] = await Promise.all([createField(host, matchMedia('(prefers-reduced-motion: reduce)')), openStore(deviceStorage, newSeed())]);
+  const menu: Menu = createMenu(field, store, () => playStored(field, menu));
+  if (testing) Object.assign(window, { honeypot: { store } });
+  menu.go(store.problem ? problemPage(menu) : homePage(menu));
 
   field.app.ticker.add(() => {
     const ms = field.app.ticker.elapsedMS;
-    field.app.ticker.maxFPS = running && !running.loop.paused && running.state.phase === 'playing' ? 0 : 30; // easy on the battery when little moves
-    if (!running) return field.draw(1, ms, null, null);
+    if (!running) return;
+    field.app.ticker.maxFPS = !running.loop.paused && running.state.phase === 'playing' ? 0 : 30; // easy on the battery when little moves
     const { state, loop, input, hud } = running;
     loop.setAiming(input.aiming);
     const blend = loop.advance(ms);
@@ -140,7 +164,7 @@ async function main(): Promise<void> {
     if (document.hidden) {
       stop();
       field.app.ticker.stop();
-    } else field.app.ticker.start();
+    } else if (running) field.app.ticker.start();
   });
 }
 

@@ -9,7 +9,9 @@ const times = (process.argv[2] ?? '25,60,75,125,150,180').split(',').map(Number)
 const page = await browser.newPage({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 1.5 });
 page.on('pageerror', (e) => console.error('page error:', e.message));
 await page.goto('http://localhost:5199/?test');
+await page.getByRole('button', { name: 'Fight at Old Mail Relay' }).click();
 await page.getByRole('button', { name: 'Start' }).click();
+await page.waitForFunction(() => !!window.honeypot.state);
 for (const [i, until] of [...times, 400].entries()) {
   const now = await page.evaluate(async (until) => {
     const { active } = await import('/tests/bots/players.ts');
