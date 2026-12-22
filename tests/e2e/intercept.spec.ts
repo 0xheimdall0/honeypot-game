@@ -49,7 +49,7 @@ test('leaving in the middle of the show loses nothing, and pays once', async ({ 
   await page.getByRole('button', { name: 'Signals' }).click();
   await expect(page.getByText(/^10 more Signals to go/)).toBeVisible();
 });
-test('all ten sides look different, also small', async ({ page }, info) => {
+test('all sides look different, also small', async ({ page }, info) => {
   await withSave(page, { ...LATE, signals: 40, variants: { owned: [...VARIANT_IDS], worn: { tine: 'rake', lintel: 'recoil', vesper: 'vigil', murmur: 'static', hasp: 'skeleton' }, dry: 0 } });
   await page.getByRole('button', { name: 'Signals' }).click();
   await expect(page.getByRole('button', { name: 'Epic module for 10 Signals' })).toBeVisible();
@@ -58,10 +58,10 @@ test('all ten sides look different, also small', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Agents' }).click();
   await shot(page, info, 'intercept-worn');
 });
-test('every variant can be aimed and used in a battle', async ({ page }, info) => {
+for (const squad of [['lintel', 'tine', 'murmur', 'hasp', 'vesper'], ['cinder', 'sleet', 'rime', 'moth']] as AgentId[][]) test(`every variant of ${squad.join(', ')} can be aimed and used in a battle`, async ({ page }, info) => {
   test.setTimeout(60_000);
-  await startBattle(page);
-  for (const v of VARIANT_IDS) {
+  await startBattle(page, squad);
+  for (const v of VARIANT_IDS.filter((v) => squad.includes(VARIANTS[v].agent))) {
     const { agent } = VARIANTS[v];
     await page.evaluate(([agent, v]) => {
       const { state } = window.honeypot;
@@ -75,12 +75,19 @@ test('every variant can be aimed and used in a battle', async ({ page }, info) =
     const at = (x: number, y: number) => page.evaluate(([x, y]) => window.honeypot.field.toScreen(x!, y!), [x, y]);
     const c = await page.evaluate(() => { const n = window.honeypot.state.def.network.nodes.find((n) => n.id === 'c')!; return [n.x, n.y]; });
     await drag(page, await dial(page, agent), await at(c[0]!, c[1]!));
-    await page.waitForFunction(() => window.honeypot.state.agents.length === 1 && window.honeypot.state.enemies.length > 0);
+    // Whoever comes first gets tough at once, so it is still there when the finger is.
+    await page.waitForFunction(() => {
+      const { agents, enemies: [first] } = window.honeypot.state;
+      if (first) first.hp = 9999;
+      return agents.length === 1 && !!first;
+    });
     if (v === 'skeleton') await page.evaluate(() => Object.assign(window.honeypot.state.agents[0]!, { lockedBy: 0 }));
     const e = agent === 'murmur' ? c : await page.evaluate(() => { const e = window.honeypot.state.enemies[0]!; return [e.x, e.y]; });
     await drag(page, await dial(page, agent), await at(e[0]!, e[1]!), false);
     await page.waitForTimeout(60);
-    if (['rake', 'needle', 'static'].includes(v)) await shot(page, info, `aim-${v}`);
+    if (['rake', 'needle', 'static', 'smoke', 'icicle', 'siphon'].includes(v)) await shot(page, info, `aim-${v}`);
+    // The enemy walked on while the picture was taken, and the finger goes along.
+    if (agent !== 'murmur') await page.mouse.move(...await page.evaluate(() => { const { state, field } = window.honeypot; const e = state.enemies[0]!; return field.toScreen(e.x, e.y); }));
     await page.mouse.up();
     // Nobody is locked or down, so there is nothing to release.
     await expect.poll(() => page.evaluate(() => window.honeypot.state.agents[0]!.abilityReadyAt > 0), { message: v }).toBe(v !== 'skeleton');

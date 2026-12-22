@@ -3,16 +3,16 @@ import { DEEP, MODIFIERS } from '../content/endless';
 import { ENDLESS_TEXT as E, INTERCEPT_TEXT, MENU as T } from '../content/growth-text';
 import { AGENT_TEXT } from '../content/text';
 import { bestWave, choose, deepOf, endRun, isDeepOpen, startRun } from '../economy/endless';
-import { setSquad, slots } from '../economy/map';
+import { slots } from '../economy/map';
 import { isOpen } from '../economy/news';
-import { agentPower } from '../economy/power';
 import type { Loot, Save } from '../economy/types';
-import type { AgentId, NetworkDef } from '../sim/types';
+import type { NetworkDef } from '../sim/types';
 import { MINE, VOID } from '../render/shapes';
 import { el } from './dom';
 import { heard, homePage } from './map';
-import { action, confirm, glyph, page, plain, squad, topBar, type Menu, type Screen } from './menu';
+import { action, confirm, glyph, page, plain, topBar, type Menu, type Screen } from './menu';
 import { lootList } from './panels';
+import { team } from './roster';
 
 /** Which network the page is about. The deepest open one at first. */
 let chosen: string | null = null;
@@ -44,7 +44,6 @@ export const deepPage = (menu: Menu): Screen => () => {
   if (!deep) return homePage(menu)();
   const locked = DEEP[open.length];
   const best = bestWave(save, deep.id);
-  const toggle = (a: AgentId): void => void menu.act((s) => setSquad(s, s.squad.includes(a) ? s.squad.filter((x) => x !== a) : [...s.squad, a]));
   return page('deep', topBar(menu, [T.network, homePage(menu)]),
     !run && open.length > 1 ? el('div', { class: 'choice' }, ...open.map((d) => {
       const b = el('button', { type: 'button', class: d === deep ? 'on' : '', textContent: d.name, onclick: () => {
@@ -60,7 +59,7 @@ export const deepPage = (menu: Menu): Screen => () => {
     el('div', { class: 'foot' },
       !run && locked ? el('p', { class: 'quiet', textContent: E.locked(locked.name, ENDLESS.next, open.at(-1)!.name) }) : null,
       !run && el('p', { class: 'quiet', textContent: T.squad(save.squad.length, slots(save)) }),
-      !run && squad(menu, null, toggle, (a) => `${AGENT_TEXT[a].name} ${agentPower(save, a)}`, save.squad),
+      !run && team(menu, deepPage(menu)),
       run ? action(run.offer ? E.pick : T.resume(run.state.wave + 1), menu.resumeRun) : action(E.start, () => {
         heard(menu);
         if (menu.act((s) => startRun(s, deep.id))) menu.resumeRun();

@@ -61,7 +61,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input, onLeave:
   const root = el('div', { class: lesson ? 'hud lesson-hud' : 'hud' },
     el('header', {}, el('div', { class: 'wave' }, wave, ' ', !endless && el('span', { class: 'title quiet', textContent: T.of(state.def.waves.length) })), next, message, el('div', { class: 'ways' }, help, leave)), card,
     el('div', { class: 'row' }, el('div', { class: 'bandwidth' }, el('span', { textContent: T.bandwidth }), bandwidth), boost, pause, speed),
-    el('nav', { class: 'dock' }, ...dials.map((d) => d.button)));
+    el('nav', { class: dials.length > 5 ? 'dock six' : 'dock' }, ...dials.map((d) => d.button)));
 
   const seconds = (until: number): number => Math.ceil((until - state.tick) / TICKS_PER_SECOND);
 

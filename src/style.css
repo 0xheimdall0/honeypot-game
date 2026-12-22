@@ -121,6 +121,24 @@ h2 { font: 500 21px/1.1 Gemunu, sans-serif; }
 .squad { display: grid; grid-template-columns: repeat(5, 1fr); }
 .squad button { min-height: 66px; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 13px; color: var(--quiet); white-space: nowrap; }
 .squad button.on { color: var(--mine); box-shadow: inset 0 -2px var(--mine); }
+.squad i { display: grid; place-items: center; width: 38px; height: 38px; font: 500 24px/1 Gemunu, sans-serif; color: var(--mine); }
+.squad .empty i { width: 44px; height: 44px; border: 1.5px dashed var(--quiet); border-radius: 50%; }
+.dock.six { padding-inline: 2px; }
+.dock.six .dial { width: 60px; }
+.dock.six .face { width: 56px; height: 56px; }
+
+/* All agents, one family in each row */
+.roster { gap: 6px; }
+.family { display: grid; grid-template-columns: 74px 1fr; align-items: center; border-top: 1px solid rgb(211 233 247 / .16); padding: 4px 0; }
+.family h2 { color: var(--family); font-size: 19px; }
+.family > div { display: grid; grid-template-columns: repeat(3, 1fr); }
+.family button { min-height: 104px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 4px 0; font-size: 13px; color: var(--quiet); }
+.family b { font: 500 19px/1.1 Gemunu, sans-serif; color: var(--mine); }
+.family .in { box-shadow: inset 0 -2px var(--family); }
+.family .on { background: rgb(211 233 247 / .1); }
+.good { display: flex; height: 17px; gap: 3px; }
+.good .enemy { width: 17px; height: 17px; }
+.roster .scroll > p { padding: 12px 0; border-top: 1px solid rgb(211 233 247 / .16); font-size: 14px; }
 
 /* Zones hang on one cable */
 .zones { list-style: none; flex: 0 1 auto; padding: 4px 0; }
@@ -263,6 +281,7 @@ h2 { font: 500 21px/1.1 Gemunu, sans-serif; }
   .agent { gap: 4px; }
   .portrait { min-height: 60px; margin: -12px -20px -8px; }
   .squad button { min-height: 58px; }
+  .family button { min-height: 90px; }
   .foot { gap: 5px; }
   .zone { min-height: 70px; }
   .panel { gap: 8px; }

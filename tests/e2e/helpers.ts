@@ -63,10 +63,10 @@ export const WON: Partial<Save> = { map: { cleared: ['home', 'relay1'], scanned:
 export const module = (id: number, slot: 0 | 1 | 2, more: Partial<Module> = {}): Module => ({ id, set: 'fork', slot, rarity: 1, main: (['damage', 'hp', 'range'] as const)[slot], plus: 0, extras: [{ stat: 'refund', value: 5 }], spent: 0, locked: false, ...more });
 /** The whole map open, with a squad of five. */
 export const FAR: Partial<Save> = { squad: ['lintel', 'tine', 'murmur', 'hasp', 'vesper'], map: { cleared: LEADS.slice(0, -1), scanned: LEADS.slice(0, -1), uncovered: [], choices: {} }, zones: Object.fromEntries(ZONES.slice(0, -1).map((z) => [z.id, { wins: 1, stars: [true, true, true], dry: 1 }])) };
-export async function startBattle(page: Page): Promise<void> {
+export async function startBattle(page: Page, squad: AgentId[] = ['lintel', 'tine', 'murmur', 'hasp', 'vesper']): Promise<void> {
   await openApp(page);
   // Most tests want everyone on the field, which the map allows only later.
-  await page.evaluate(() => window.honeypot.store.act((s) => ({ ok: true, save: { ...s, squad: ['lintel', 'tine', 'murmur', 'hasp', 'vesper'] } })));
+  await page.evaluate((squad) => window.honeypot.store.act((s) => ({ ok: true, save: { ...s, found: [...new Set([...s.found, ...squad])], squad } })), squad);
   await page.getByRole('button', { name: 'Fight at Old Mail Relay' }).click();
   await page.getByRole('button', { name: 'Start' }).click();
   await page.waitForFunction(() => !!window.honeypot.state);
