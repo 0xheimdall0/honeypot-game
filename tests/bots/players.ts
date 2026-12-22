@@ -1,7 +1,8 @@
 import { AGENTS, BATTLE, TICKS_PER_SECOND } from '../../src/content/balance';
 import { createBattle, step } from '../../src/sim/battle';
-import { fullHp, isHidden } from '../../src/sim/damage';
+import { fullHp, isBoss, isHidden } from '../../src/sim/damage';
 import { distance } from '../../src/sim/graph';
+import { loadoutOf } from '../../src/sim/loadout';
 import { whyNot } from '../../src/sim/orders';
 import { FAMILY_OF } from '../../src/economy/agents';
 import type { AgentId, BattleDef, BattleState, EnemyState, NetworkDef, Order } from '../../src/sim/types';
@@ -54,6 +55,21 @@ export const LAYOUTS_ON: Record<string, Record<string, Layout>> = {
     base: [['tine', 'g'], ['vesper', 'e'], ['lintel', 'j'], ['murmur', 'f'], ['hasp', 'i']],
     front: [['tine', 'e'], ['vesper', 'a'], ['lintel', 'g'], ['murmur', 'f'], ['hasp', 'j']],
     back: [['tine', 'i'], ['vesper', 'g'], ['lintel', 'j'], ['murmur', 'h'], ['hasp', 'e']],
+  },
+  lowDoor: {
+    base: [['tine', 'd'], ['vesper', 'e'], ['lintel', 'j'], ['murmur', 'f'], ['hasp', 'g']],
+    front: [['tine', 'd'], ['vesper', 'b'], ['lintel', 'g'], ['murmur', 'c'], ['hasp', 'f']],
+    back: [['tine', 'j'], ['vesper', 'g'], ['lintel', 'h'], ['murmur', 'i'], ['hasp', 'f']],
+  },
+  theBend: {
+    base: [['tine', 'e'], ['vesper', 'b'], ['lintel', 'h'], ['murmur', 'g'], ['hasp', 'd']],
+    front: [['tine', 'g'], ['vesper', 'a'], ['lintel', 'e'], ['murmur', 'f'], ['hasp', 'h']],
+    back: [['tine', 'e'], ['vesper', 'g'], ['lintel', 'd'], ['murmur', 'c'], ['hasp', 'h']],
+  },
+  stairs: {
+    base: [['tine', 'f'], ['vesper', 'c'], ['lintel', 'j'], ['murmur', 'd'], ['hasp', 'g']],
+    front: [['tine', 'c'], ['vesper', 'b'], ['lintel', 'g'], ['murmur', 'e'], ['hasp', 'f']],
+    back: [['tine', 'j'], ['vesper', 'f'], ['lintel', 'i'], ['murmur', 'h'], ['hasp', 'g']],
   },
   undertow: {
     base: [['tine', 'd'], ['vesper', 'e'], ['lintel', 'h'], ['murmur', 'f'], ['hasp', 'g']],
@@ -150,6 +166,22 @@ export const active = (layout: Layout = LAYOUT): Player => {
     if (throng && around(throng, 50).length >= 3) for (const a of ['sleet', 'cinder', 'rime'] as const) cast(a, throng.x, throng.y);
     const tough = best(threats, (e) => e.hp);
     if (tough && tough.hp >= 120) cast('moth', tough.x, tough.y);
+    // The four from region 4. Double for whoever hits hardest while there is something to hit, a crowd is sent back, whoever is down is restarted.
+    const on = (a: AgentId) => state.agents.find((o) => o.id === a && o.offlineWhy === null && !o.lockedBy);
+    const hitter = (['tine', 'sleet', 'cinder', 'moth'] as const).map(on).find(Boolean);
+    const as = (a: AgentId) => (state.def.agents.includes(a) ? loadoutOf(state, a).variant : null);
+    if (hitter && around({ ...hitter } as unknown as EnemyState, 130).length >= 3) cast('foil', hitter.x, hitter.y);
+    const pushed = best(threats.filter((e) => e.mode === 'move' && e.y > 180 && !isBoss(e)), (e) => around(e, 55).reduce((sum, o) => sum + Math.min(o.hp, 300), 0));
+    const far = as('eddy') === 'backwash' ? best(threats.filter((e) => e.y > 240 && !isBoss(e)), (e) => e.hp) : pushed;
+    if (far && (as('eddy') === 'backwash' || around(far, 55).length >= 2)) cast('eddy', far.x, far.y);
+    const down = state.agents.find((a) => a.id !== 'splice' && a.offlineWhy === 'down') ?? state.agents.find((a) => a.id !== 'splice' && a.offlineWhy === null && !a.lockedBy && a.hp < fullHp(state, a) * 0.35);
+    const tired = state.agents.find((a) => a.id !== 'splice' && a.offlineWhy === null && a.abilityReadyAt > state.tick + 12 * TICKS_PER_SECOND);
+    const patched = as('splice') === 'jumper' ? tired : as('splice') === 'patch' ? state.agents.filter((a) => a.offlineWhy === null && a.hp < fullHp(state, a) * 0.65)[1] : down;
+    if (patched) cast('splice', patched.x, patched.y);
+    const bollard = on('bollard');
+    const heavy = as('bollard') === 'capstan' ? best(threats.filter((e) => e.mode === 'move' && !isBoss(e)), (e) => e.hp) : as('bollard') === 'mooring' && pushed && around(pushed, 80).length >= 3 ? pushed : undefined;
+    if (heavy) cast('bollard', heavy.x, heavy.y);
+    else if (bollard && !as('bollard') && around({ ...bollard } as unknown as EnemyState, 90).filter((e) => e.mode === 'move').length >= 3) cast('bollard', bollard.x, bollard.y);
     const close = threats.filter((e) => e.y > 300);
     if (close.length >= 2) {
       const murmur = state.def.network.id === 'oldMailRelay' ? { x: 110, y: 220 } : state.agents.find((a) => a.id === 'murmur');

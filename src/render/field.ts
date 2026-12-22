@@ -1,13 +1,13 @@
 import { Application, Container, Graphics, GraphicsContext, Sprite, Texture } from 'pixi.js';
 import { ABILITY, BATTLE, BOMB, CHILL, CHIP, ENEMIES, TICKS_PER_SECOND, VARIANT, WORM } from '../content/balance';
-import { agentAt, cableAt, echoNodeAt } from '../sim/abilities';
+import { agentAt, cableAt, echoNodeAt, friendAt } from '../sim/abilities';
 import { rangeOf } from '../sim/agents';
-import { fullHp, isHidden } from '../sim/damage';
+import { fullHp, isBoss, isHidden } from '../sim/damage';
 import { distance, graphOf } from '../sim/graph';
 import { hasChip, loadoutOf } from '../sim/loadout';
 import type { AgentId, BattleEvent, BattleState, EnemyKind, EnemyState, VariantId } from '../sim/types';
 import { advanceSweep } from './sweep';
-import { agentShape, enemyShape, FAMILY, MINE, svg, THREAT, VOID } from './shapes';
+import { agentShape, enemyShape, FAMILY, maskShape, MINE, svg, THREAT, VOID } from './shapes';
 
 const TURN = Math.PI * 2;
 const TOP = -Math.PI / 2;
@@ -26,7 +26,7 @@ interface Effect {
 }
 interface Token {
   view: Graphics;
-  kind: EnemyKind;
+  look: string;
   fromX: number;
   fromY: number;
   x: number;
@@ -67,10 +67,16 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
   await app.init({ resizeTo: host, background: VOID, antialias: true, autoDensity: true, resolution: Math.min(window.devicePixelRatio, 3) });
   host.append(app.canvas);
 
-  const contexts = new Map<EnemyKind, GraphicsContext>();
-  const contextOf = (kind: EnemyKind): GraphicsContext => {
-    if (!contexts.has(kind)) contexts.set(kind, new GraphicsContext().svg(svg(enemyShape(kind))));
-    return contexts.get(kind)!;
+  const contexts = new Map<string, GraphicsContext>();
+  /** An enemy as it looks right now: in someone else's mask, or with the face of one of my agents. */
+  const lookOf = (e: EnemyState): string => (isHidden(e) ? 'traffic' : `${e.mask ?? e.kind}${e.mask ? ' mask' : e.face ? ` ${e.face}` : ''}`);
+  const contextOf = (look: string): GraphicsContext => {
+    if (!contexts.has(look)) {
+      const [kind, more] = look.split(' ') as [EnemyKind, string?];
+      const face = more && more !== 'mask' ? `<g transform="scale(.62)">${agentShape(more as AgentId).replaceAll(FAMILY[more as AgentId], THREAT)}</g>` : '';
+      contexts.set(look, new GraphicsContext().svg(svg(more === 'mask' ? maskShape(kind) : enemyShape(kind) + face)));
+    }
+    return contexts.get(look)!;
   };
 
   const world = new Container();
@@ -189,16 +195,17 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       alive.add(e.id);
       // A hidden Rootkit isn't drawn at all. Only its cable trembles.
       const unseen = e.kind === 'rootkit' && isHidden(e);
-      const kind = isHidden(e) ? 'traffic' : e.kind;
+      const kind = isHidden(e) ? 'traffic' : e.mask ?? e.kind;
+      const look = lookOf(e);
       let t = tokens.get(e.id);
       if (!t) {
         const view = spare.pop() ?? new Graphics();
-        view.context = contextOf(kind);
-        view.scale.set(kind === 'collector' ? 1.5 : 1);
+        view.context = contextOf(look);
+        view.scale.set(isBoss(e) ? 1.5 : 1);
         view.visible = true;
         enemyLayer.addChild(view);
         const [x, y] = placeOf(e, false);
-        t = { view, kind, fromX: x, fromY: y, x, y, wasX: e.x, wasY: e.y };
+        t = { view, look, fromX: x, fromY: y, x, y, wasX: e.x, wasY: e.y };
         tokens.set(e.id, t);
       } else if (ticked) {
         t.fromX = t.view.x;
@@ -207,9 +214,9 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
         t.wasX = e.x;
         t.wasY = e.y;
       }
-      if (t.kind !== kind) {
-        t.kind = kind;
-        t.view.context = contextOf(kind);
+      if (t.look !== look) {
+        t.look = look;
+        t.view.context = contextOf(look);
       }
       t.view.position.set(t.fromX + (t.x - t.fromX) * blend, t.fromY + (t.y - t.fromY) * blend);
       const p = nodes.get(e.from)!;
@@ -231,13 +238,13 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       const { x, y } = t.view;
       const full = ENEMIES[e.kind].hp * (1 + BATTLE.hpPerWave * e.wave) * (s.def.tough ?? 1);
       if (kind !== 'traffic' && kind !== 'drone' && e.hp < full) {
-        const top = e.mode === 'attached' ? y - 40 : kind === 'collector' ? y - 34 : y - 18;
+        const top = e.mode === 'attached' ? y - 40 : isBoss(e) ? y - 34 : y - 18;
         bars.push([x - 10, top, (20 * e.hp) / full]);
       }
       if (e.markedUntil > s.tick) marks.push([x, y]);
       drawTouch(s, e, x, y);
       // A closing ring warns that a worm is about to copy itself.
-      if (kind === 'bomb') copies.push([x, y, Math.min(e.age / (BOMB.counter * TICKS_PER_SECOND), 0.99)]);
+      if (e.kind === 'bomb') copies.push([x, y, Math.min(e.age / (BOMB.counter * TICKS_PER_SECOND), 0.99)]);
       // What it carries: Bandwidth, or what it has taken in.
       for (let i = 0; i < Math.min(5, Math.floor((e.loot ?? 0) / 6)); i++) over.rect(x - 11 + i * 5, y + 12, 3, 3).fill(MINE);
       for (let i = 0; i < Math.min(24, e.pieces ?? 0); i++) {
@@ -245,7 +252,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
         over.circle(x + Math.cos(a) * (27 + (i % 3) * 5), y + Math.sin(a) * (27 + (i % 3) * 5), 2.2).fill(THREAT);
       }
       const copying = (e.age / TICKS_PER_SECOND - WORM.copyAfter + 3) / 3;
-      if (kind === 'worm' && e.mode !== 'held' && copying > 0) copies.push([x, y, Math.min(copying, 0.99)]);
+      if (e.kind === 'worm' && e.mode !== 'held' && copying > 0) copies.push([x, y, Math.min(copying, 0.99)]);
     }
     if (bars.length) {
       for (const [x, y] of bars) over.rect(x, y, 20, 2.5);
@@ -310,6 +317,13 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
         arc(under, a.x, a.y, 26, a.hp / fullHp(s, a), 2.5, color);
         arc(under, a.x, a.y, 30.5, a.shield / (ABILITY.unlockShield * loadoutOf(s, 'hasp').hp * loadoutOf(s, a.id).shield), 2, FAMILY.hasp);
       }
+      if (!off && (a.doubled?.until ?? 0) > s.tick) {
+        // Its double: a hollow ring beside it, in the color of Foil.
+        const aside = reducedMotion.matches ? 9 : 9 + Math.sin(s.tick * 0.2) * 2;
+        over.circle(a.x + aside, a.y - 4, 26).stroke({ width: 2.5, color: FAMILY.foil });
+      }
+      if ((a.safe ?? 0) > s.tick) over.circle(a.x, a.y, 35).stroke({ width: 4, color: FAMILY.foil, alpha: 0.9 });
+      if (!off && (a.boost ?? 0) > s.tick) for (const side of [-1, 1]) over.moveTo(a.x + side * 32, a.y + 8).lineTo(a.x + side * 32, a.y - 10).moveTo(a.x + side * 28, a.y - 5).lineTo(a.x + side * 32, a.y - 10).lineTo(a.x + side * 36, a.y - 5).stroke({ width: 2.5, color: FAMILY.splice });
       for (let i = 0; i < a.overclock; i++) over.rect(a.x - a.overclock * 5 + i * 10 + 2, a.y + 32, 6, 6).fill(color);
       if (a.id === 'cinder' && !off && !a.lockedBy) {
         // The part of its cables that it burns.
@@ -364,6 +378,16 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       cable(ice.cable, 3, FAMILY.rime, 1);
     }
     for (const l of s.lights ?? []) under.circle(l.x, l.y, VARIANT.beacon.reach).fill({ color: FAMILY.moth, alpha: 0.13 }).stroke({ width: 1.5, color: FAMILY.moth, alpha: 0.7 });
+    for (const a of s.anchors ?? []) {
+      const color = FAMILY[a.by];
+      under.circle(a.x, a.y, a.reach).fill({ color, alpha: 0.12 }).stroke({ width: 3, color, alpha: 0.9 });
+      // Short bars across the edge, like bolts.
+      for (let i = 0; i < 8; i++) {
+        const [cx, cy] = [Math.cos((i * TURN) / 8), Math.sin((i * TURN) / 8)];
+        under.moveTo(a.x + cx * (a.reach - 6), a.y + cy * (a.reach - 6)).lineTo(a.x + cx * (a.reach + 6), a.y + cy * (a.reach + 6));
+      }
+      under.stroke({ width: 3, color, alpha: 0.9 });
+    }
     for (const h of s.storms ?? []) {
       under.circle(h.x, h.y, h.reach).fill({ color: FAMILY.sleet, alpha: 0.09 }).stroke({ width: 1.5, color: FAMILY.sleet, alpha: 0.6 });
       // One heavy drop closes in, hail falls everywhere.
@@ -389,9 +413,9 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
 
   /** Abilities that hit everything around a point, and how far. */
   const aimedRadius = (id: AgentId, variant?: VariantId): number | undefined => {
-    if (variant === 'icicle' || variant === 'beacon') return VARIANT[variant].reach;
+    if (variant === 'icicle' || variant === 'beacon' || variant === 'gyre' || variant === 'mooring') return VARIANT[variant].reach;
     if (variant === 'shatter') return ABILITY.freezeRadius;
-    return variant ? undefined : { vesper: ABILITY.sweepRadius, sleet: ABILITY.hailRadius, rime: ABILITY.freezeRadius }[id as string];
+    return variant ? undefined : { vesper: ABILITY.sweepRadius, sleet: ABILITY.hailRadius, rime: ABILITY.freezeRadius, eddy: ABILITY.turnRadius }[id as string];
   };
 
   const drawPointing = (s: BattleState, p: Pointing): void => {
@@ -408,6 +432,14 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
     const agent = s.agents.find((a) => a.id === p.agent);
     if (!agent) return;
     const { variant } = loadoutOf(s, p.agent);
+    if (p.agent === 'bollard' && !variant) {
+      over.circle(agent.x, agent.y, ABILITY.anchorRadius).fill({ color, alpha: 0.13 }).stroke({ width: 2, color });
+      return;
+    }
+    if (variant === 'troupe' || variant === 'patch') {
+      for (const a of s.agents) if (a.offlineWhy === null && !(variant === 'patch' && a.lockedBy)) over.circle(a.x, a.y, 36).stroke({ width: 3, color });
+      return;
+    }
     if (variant === 'skeleton' || variant === 'bulwark') {
       // Nothing to aim: everyone it helps is shown.
       for (const a of s.agents) if (variant === 'bulwark' ? a.offlineWhy === null : a.lockedBy || a.offlineWhy === 'down') over.circle(a.x, a.y, 36).stroke({ width: 3, color });
@@ -423,11 +455,12 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       over.circle(p.x, p.y, round).fill({ color, alpha: 0.13 }).stroke({ width: 2, color });
       return;
     }
-    if (variant === 'needle' || p.agent === 'moth') {
-      const reach = variant === 'needle' ? VARIANT.needle.reach : ABILITY.swarmReach;
+    if (variant === 'needle' || variant === 'backwash' || variant === 'capstan' || p.agent === 'moth') {
+      const firm = variant === 'backwash' || variant === 'capstan';
+      const reach = variant === 'needle' || variant === 'backwash' || variant === 'capstan' ? VARIANT[variant].reach : ABILITY.swarmReach;
       over.circle(p.x, p.y, reach).stroke({ width: 1, color, alpha: 0.5 });
       // Only those the player can tell apart. Anything else would give away a Trojan.
-      const e = s.enemies.filter((e) => !isHidden(e)).sort((a, b) => distance(a.x, a.y, p.x, p.y) - distance(b.x, b.y, p.x, p.y))[0];
+      const e = s.enemies.filter((e) => !isHidden(e) && !(firm && isBoss(e))).sort((a, b) => distance(a.x, a.y, p.x, p.y) - distance(b.x, b.y, p.x, p.y))[0];
       if (e && distance(e.x, e.y, p.x, p.y) <= reach) over.circle(e.x, e.y, 15).stroke({ width: 2.5, color });
     } else if (variant === 'rake') {
       const d = distance(agent.x, agent.y, p.x, p.y) || 1;
@@ -454,7 +487,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       const b = nodes.get(cables[cable]!.b)!;
       over.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 7, color, alpha: 0.6 });
     } else {
-      const target = p.agent === 'murmur' ? nodes.get(echoNodeAt(s, p.x, p.y) ?? '') : agentAt(s, p.x, p.y);
+      const target = p.agent === 'murmur' ? nodes.get(echoNodeAt(s, p.x, p.y) ?? '') : p.agent === 'foil' || p.agent === 'splice' ? friendAt(s, p.agent, p.x, p.y) : agentAt(s, p.x, p.y);
       if (target) over.circle(target.x, target.y, 36).stroke({ width: 3, color });
     }
   };
@@ -503,6 +536,18 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
           }
           const heavy = e.agent === 'tine';
           add(heavy ? 0.16 : 0.1, (g, left) => g.moveTo(x, y).lineTo(e.x, e.y).stroke({ width: heavy ? 2.5 : 1.2, color: FAMILY[e.agent], alpha: left * 0.9 }));
+        } else if (e.type === 'foiled') {
+          const foil = agent('foil');
+          add(0.5, (g, left) => g.moveTo(foil.x, foil.y).lineTo(e.x, e.y).stroke({ width: 5 * left, color: FAMILY.foil, alpha: left }));
+          ring(foil.x, foil.y, 50, 26, FAMILY.foil, 0.5, 4);
+        } else if (e.type === 'parried') {
+          add(0.2, (g, left) => g.circle(e.x, e.y, 31).stroke({ width: 3, color: THREAT, alpha: left }));
+        } else if (e.type === 'sent') {
+          // A turn and a half, inwards.
+          add(0.35, (g, left) => {
+            const a = (1 - left) * TURN;
+            g.moveTo(e.x + Math.cos(a) * 34, e.y + Math.sin(a) * 34).arc(e.x, e.y, 34, a, a + 3.6).stroke({ width: 3, color: FAMILY.eddy, alpha: left });
+          });
         } else if (e.type === 'killed') ring(e.x, e.y, 3, e.kind === 'drone' ? 9 : 20, THREAT, 0.3);
         else if (e.type === 'blast') {
           add(0.45, (g, left) => g.circle(e.x, e.y, e.reach * (1.05 - left * 0.5)).fill({ color: THREAT, alpha: left * 0.3 }).stroke({ width: 4, color: THREAT, alpha: left }));
@@ -543,6 +588,13 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
               g.circle(e.x, e.y, ABILITY.freezeRadius).fill({ color, alpha: left * 0.3 }).stroke({ width: 3, color, alpha: left });
               for (let i = 0; i < 6; i++) g.moveTo(e.x, e.y).lineTo(e.x + Math.cos((i * TURN) / 6) * ABILITY.freezeRadius, e.y + Math.sin((i * TURN) / 6) * ABILITY.freezeRadius);
               g.stroke({ width: 3, color, alpha: left });
+            });
+          } else if (e.agent === 'eddy' && loadoutOf(state, 'eddy').variant !== 'backwash') {
+            const reach = loadoutOf(state, 'eddy').variant === 'gyre' ? VARIANT.gyre.reach : ABILITY.turnRadius;
+            add(0.7, (g, left) => {
+              const a = -(1 - left) * TURN;
+              g.circle(e.x, e.y, reach).fill({ color, alpha: left * 0.2 }).stroke({ width: 2, color, alpha: left });
+              for (const r of [0.45, 0.75]) g.moveTo(e.x + Math.cos(a) * reach * r, e.y + Math.sin(a) * reach * r).arc(e.x, e.y, reach * r, a, a + 4).stroke({ width: 3, color, alpha: left });
             });
           } else ring(e.x, e.y, 8, 46, color, 0.4, 3);
         }

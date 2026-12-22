@@ -11,7 +11,7 @@ export interface Place {
   ask?: string;
   answers?: Record<string, string>;
 }
-export const REGIONS = { 1: 'Quiet Subnet', 2: 'Cold Storage', 3: 'The Glasshouse' } as const;
+export const REGIONS = { 1: 'Quiet Subnet', 2: 'Cold Storage', 3: 'The Glasshouse', 4: 'Undertow' } as const;
 
 export const PLACES: Record<string, Place> = {
   home: { name: 'My server', line: 'Quiet, for now. The cables go on into the dark.', after: 'Quiet, for now. The cables go on into the dark.' },
@@ -78,6 +78,25 @@ export const PLACES: Record<string, Place> = {
   },
   glass7: { name: 'Winter Garden', line: 'Flowers of ice. All of them face me.', after: 'They turned while I walked past. Someone must have taught them.' },
   glass8: { name: 'The Best Copy', line: 'This one could really be mine.', after: 'Everything was right, down to the scratch on the desk. I made that scratch yesterday.' },
+
+  drain1: { name: 'Low Door', line: 'The floor slopes here. Everything rolls the same way.', after: 'There’s an arrow painted on the floor. It’s old, and it points to my server.' },
+  coats: { name: 'Cloakroom', line: 'A picture of a cloakroom, in pieces. One of the coats moved.', after: 'Six coats, six names. Foil was wearing all of them. The seventh hook is at my height.' },
+  drain2: { name: 'Long Slope', line: 'Nobody had to break in here.', after: 'The lock is fine. The password lies beside it, written very neatly.' },
+  drain3: { name: 'Welcome Desk', line: 'The sign says: come in. It doesn’t say to whom.', after: 'A stack of invitations, all sent. None of them to people.' },
+  pump: { name: 'Pump Room', line: 'Three pumps, and all of them run the wrong way.', after: 'They pull towards my server. Eddy has been swimming against it for a long time.' },
+  notebook: { name: 'Her Notebook', line: 'The same number, and it still answers.', after: '“I can’t stay. So I’ve left it one rule, and then somebody will.” The next page is torn out.' },
+  drain4: { name: 'The Bend', line: 'Six ways lead out of here. It says so on the wall.', after: 'I followed all six. Each one came out at my own door.' },
+  junction: { name: 'Junction Box', line: 'Only one cable ever led out. It’s been cut.', after: 'Splice was holding the two ends together. It was cut from this side.' },
+  drain5: { name: 'Old Office', line: 'There’s a name on the door, almost worn off.', after: 'Ines Varga, administrator. Her calendar stops eleven years ago.' },
+  drain6: { name: 'Handover', line: 'A checklist hangs here. One box is still empty.', after: '“Power: paid. Lamps: on. Someone to look after it:” That’s the empty one.' },
+  landing: {
+    name: 'The Landing', line: 'Stairs, going down. Somebody left a lamp on the last step.',
+    recalls: { place: 'sleeper', lines: { wake: 'The old guide is here already. It knew the way all along. Nobody had asked.', leave: 'There’s a lamp on the last step. It’s turned down low, the way I did it for the sleeper.' } },
+    ask: 'Bollard holds a rope that runs down into the dark. It asks if I’ll come back up.',
+    answers: { promise: 'Say that I will', unsure: 'Say that I don’t know' }, after: { promise: 'Bollard tied the rope twice. Further down, a light went out.', unsure: 'Bollard nodded, and tied the rope twice anyway. Further down, a light went on.' },
+  },
+  drain7: { name: 'Last Step', line: 'It’s warm down here, and somebody is humming.', after: 'It stopped when I came in. It was the tune my server makes at night.' },
+  drain8: { name: 'Familiar Ground', line: 'Somebody is standing where I would stand.', after: 'It fought just as I do. Only it never once looked at the door.' },
 };
 /** What is said about a place before it is done. */
 export const lineOf = (id: string, choices: Readonly<Record<string, string>>): string => {

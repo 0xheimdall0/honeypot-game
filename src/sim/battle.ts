@@ -57,13 +57,13 @@ export function step(state: BattleState, orders: readonly Order[]): BattleEvent[
 
   if (state.echo && state.echo.until <= state.tick) {
     const n = graphOf(state.def.network).nodes.get(state.echo.node)!;
-    if (state.echo.burst) blast(state, n.x, n.y, RANK.burstReach, state.echo.burst, events);
+    if (state.echo.burst) blast(state, n.x, n.y, RANK.burstReach, state.echo.burst, events, 'murmur');
     const { then } = state.echo;
     const murmur = state.agents.find((a) => a.id === 'murmur' && isActive(a));
     state.echo = then && murmur ? { node: murmur.node, until: state.tick + then, fresh: true, ...(state.echo.burst ? { burst: state.echo.burst } : {}) } : null;
   } else if (state.echo?.hurt && state.tick % (TICKS_PER_SECOND / 2) === 0) {
     const n = graphOf(state.def.network).nodes.get(state.echo.node)!;
-    for (const e of state.enemies) if (!isHidden(e) && distance(n.x, n.y, e.x, e.y) <= VARIANT.static.reach) hitEnemy(state, e, state.echo.hurt / 2, events);
+    for (const e of state.enemies) if (!isHidden(e) && distance(n.x, n.y, e.x, e.y) <= VARIANT.static.reach) hitEnemy(state, e, state.echo.hurt / 2, events, 'murmur');
   }
   state.seals = state.seals.filter((s) => s.until > state.tick);
   const way = routes(state);

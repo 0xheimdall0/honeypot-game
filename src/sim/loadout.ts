@@ -1,4 +1,4 @@
-import { AGENTS, TICKS_PER_SECOND } from '../content/balance';
+import { AGENTS, CHIP, TICKS_PER_SECOND } from '../content/balance';
 import type { Chip, SetId } from '../economy/types';
 import type { AgentId, BattleState, VariantId } from './types';
 
@@ -28,4 +28,4 @@ export const hasSet = (state: BattleState, id: AgentId, set: SetId): boolean => 
   const own = loadoutOf(state, id).set;
   return own?.id === set && own.pieces === 3;
 };
-export const rechargeOf = (state: BattleState, id: AgentId): number => Math.floor(AGENTS[id].recharge * loadoutOf(state, id).recharge * TICKS_PER_SECOND);
+export const rechargeOf = (state: BattleState, id: AgentId): number => Math.floor(AGENTS[id].recharge * loadoutOf(state, id).recharge * (id === 'foil' && hasChip(state, id, 'b') ? CHIP.understudy.recharge : 1) * TICKS_PER_SECOND);

@@ -16,8 +16,8 @@ import { casual, layoutsFor } from './players';
 /** A guess, not a measurement: 3.3 minutes per battle now, about 4 in later regions, and 1 minute for loot, upgrades and the map. */
 const BATTLE_MINUTES = 3.7;
 const BETWEEN_MINUTES = 1;
-/** 25 places without a battle, about 1 minute each, and story moments. */
-const OTHER_HOURS = 0.6;
+/** 33 places without a battle, about 1 minute each, and story moments. */
+const OTHER_HOURS = 0.7;
 
 /** Spends like a sensible person. Returns the save and whether anything felt like a real step forward. */
 export function spend(save: Save): { save: Save; upgrades: number } {
@@ -110,7 +110,7 @@ export function playMap(seed: number): Journey {
       // Someone who follows the recommendation, and goes back one battle when too weak.
       const weak = before && squadPower(suggested(zone)) < zone.power * 0.95;
       const target = weak ? before : zone;
-      save = suggested(target);
+      save = suggested(zone); // the same squad for a battle again, so that it grows for the next one
       const ratio = squadPower(save) / target.power;
       take(startBattle(save, target.id));
       const state = createBattle(battleFor(save, target.id), seed * 131 + battles);
@@ -145,16 +145,16 @@ const summary = (save: Save, battles: number, losses: number, extra: number[], g
 /** The battle before which the sixth place opens. */
 const SIXTH = 20;
 const SETS: SetId[] = ['overflow', 'packetLoss', 'zeroTrust', 'fork', 'handshake', 'coldStart'];
-/** A sketch of the 40 zones of the whole story, to see where these numbers lead. The first 24 are the real ones. */
+/** A sketch of the 40 zones of the whole story, to see where these numbers lead. The first 32 are the real ones. */
 export const STORY: { power: number; drops: Zone['drops'] }[] = Array.from({ length: 40 }, (_, i) => {
   if (ZONES[i]) return ZONES[i]!;
   const last = ZONES.at(-1)!;
   const n = i - ZONES.length + 1;
   const share = Math.min(1, i / 39);
   return {
-    power: Math.round(last.power * (1 + 0.031 * n)),
+    power: Math.round(last.power * (1 + 0.03 * n)),
     drops: {
-      cycles: Math.round(last.drops.cycles * 1.062 ** n),  scrap: Math.round(last.drops.scrap * 1.035 ** n), fragments: { [FAMILIES[i % 5]!]: 6 } as Partial<Record<Family, number>>,
+      cycles: Math.round(last.drops.cycles * 1.09 ** n),  scrap: Math.round(last.drops.scrap * 1.035 ** n), fragments: { [FAMILIES[i % 5]!]: 9 } as Partial<Record<Family, number>>,
       sets: [SETS[i % 6]!, SETS[(i + 2) % 6]!], odds: [Math.round(42 - 24 * share), 37, Math.round(17 + 15 * share), 100 - 37 - Math.round(42 - 24 * share) - Math.round(17 + 15 * share)],
     },
   };

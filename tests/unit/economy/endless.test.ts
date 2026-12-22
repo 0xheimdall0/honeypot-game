@@ -39,24 +39,25 @@ describe('waves without end', () => {
   });
 });
 
-describe('Rootkits', () => {
-  const met: Save = { ...open, seen: ['met.rootkit'] };
-  const kinds = (s: Save, waves = 60) => new Set(Array.from({ length: waves }, (_, n) => waveOf(DEEP[0]!, s.run!.seed, n, s.run!.rootkits)).flat().map((g) => g.kind));
+describe.each(['rootkit', 'spoofer'] as const)('%ss', (kind) => {
+  const who = `${kind}s` as const;
+  const met: Save = { ...open, seen: [`met.${kind}`] };
+  const kinds = (s: Save, waves = 60) => new Set(Array.from({ length: waves }, (_, n) => waveOf(DEEP[0]!, s.run!.seed, n, s.run!)).flat().map((g) => g.kind));
   it('come only to those who have met them', () => {
-    expect(kinds(ok(startRun(open, first))).has('rootkit')).toBe(false);
-    expect(kinds(ok(startRun(met, first))).has('rootkit')).toBe(true);
+    expect(kinds(ok(startRun(open, first))).has(kind)).toBe(false);
+    expect(kinds(ok(startRun(met, first))).has(kind)).toBe(true);
   });
   it('are decided when the run starts, also for a run of an older version', () => {
     const old = block(ok(startRun(open, first))).save;
-    const s = ok(choose({ ...old, seen: ['met.rootkit'] }, old.run!.offer![0]!));
+    const s = ok(choose({ ...old, seen: [`met.${kind}`] }, old.run!.offer![0]!));
     expect(s.run!.state.def.waves[5]).toEqual(waveOf(DEEP[0]!, s.run!.seed, 5));
     const now = ok(startRun(met, first));
     const paid = block(now).save;
     const on = ok(choose(readSave(JSON.parse(JSON.stringify(paid))) as Save, paid.run!.offer![0]!));
-    expect(on.run!.state.def.waves.slice(5)).toEqual([5, 6, 7, 8, 9].map((n) => waveOf(DEEP[0]!, now.run!.seed, n, true)));
+    expect(on.run!.state.def.waves.slice(5)).toEqual([5, 6, 7, 8, 9].map((n) => waveOf(DEEP[0]!, now.run!.seed, n, { [who]: true })));
   });
   it('change nothing in the waves of those who have not', () => {
-    for (let n = 0; n < 40; n++) expect(waveOf(DEEP[1]!, 12, n, false)).toEqual(waveOf(DEEP[1]!, 12, n));
+    for (let n = 0; n < 40; n++) expect(waveOf(DEEP[1]!, 12, n, {})).toEqual(waveOf(DEEP[1]!, 12, n));
   });
 });
 

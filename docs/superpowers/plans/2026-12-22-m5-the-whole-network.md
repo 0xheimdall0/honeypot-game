@@ -156,8 +156,39 @@ Color shows the family, so the outline must tell agents of one family apart at 4
 - [ ] Update `docs/decisions.md` and `CLAUDE.md`. Summary under 200 words, then stop.
 - [ ] With the player's go-ahead: merge, push and publish 0.5.0.
 
-## Parts 2 and 3, in outline
+## Part 2 in detail (0.6.0)
 
-**Part 2 (0.6.0):** Foil, Eddy, Splice and Bollard with their variants. Spoofer: looks like another kind of enemy, with one small flaw to spot, until a Ghost agent or a first hit shows it. Region 4 with 8 battles and 4 places. The second boss, built around one readable idea.
+Same way of working as part 1. All numbers are starting points for the bots.
+
+| | Foil | Eddy | Splice | Bollard |
+|---|---|---|---|---|
+| Family | Decoy | Decoy | Crypto | Firewall |
+| Does | Ransomware near it locks nobody, spyware near it steals nothing. Foil takes a hit instead | Sends whoever passes its socket back one cable, once each | Repairs agents nearby, but nobody who is locked | Holds one enemy, always the strongest that came. Not the boss. Ransomware is held, too |
+| Good against | ransomware, spyware | trojan, bomb, worm, drone | bomb, controller | ransomware, trojan, rootkit, controller |
+| Weak | Little damage alone | Stops nobody for good | Hardly any damage | Swarms walk past it |
+| Works with | Tine | Sleet | Lintel | Cinder |
+| Ability | Double: an agent attacks twice as often for 8 seconds | Turn: everything in a circle walks back for 3 seconds | Restart: an agent is back at once, with full integrity, and hits harder for 5 seconds | Anchor: nothing near Bollard moves for 3 seconds |
+| Rank 3 | Double lasts 3 seconds longer | Turn lasts 1.5 seconds longer | Its ability is ready 5 seconds sooner | Anchor hurts whoever it stops |
+| Rank 5 | Ransomware it fools loses half its integrity | Whoever it sends back is marked | Agents near it come back in half the time | What it holds does half the damage to it |
+| Chip a | Scapegoat: takes half the damage of agents nearby | Whirlpool: sends back twice, hits half as hard | Solder: repairs only the most damaged one, three times as fast | Chain: holds two, hurts each half as much |
+| Chip b | Understudy: Double is ready sooner, but Foil protects only itself | Riptide: hurts whoever it sends back, but no longer shoots | Live Wire: repairs nobody, agents nearby hit harder | Ballast: hits what it holds twice as hard, and shoots at nobody else |
+| Variant 1 | Troupe: everyone attacks faster for a moment | Gyre: pulls a circle together to its middle | Patch: repairs everyone by a share | Capstan: pulls one enemy over and holds it |
+| Variant 2 | Dummy: nothing can hurt or lock one agent for 6 seconds | Backwash: one enemy starts again at its entrance | Jumper: an agent's ability is ready at once | Mooring: a smaller Anchor, anywhere |
+
+**Spoofer:** wears the look of another enemy, with one small flaw in the outline. The first hit only takes the mask off and does nothing else, so a heavy ability is wasted on it. A Ghost takes the mask off without wasting anything. Passing an agent does, too.
+
+**Rules that must hold:** a battle always ends (nobody locked is repaired, no loop of sending back, no boss held forever); the boss resists Turn, Anchor and Gyre as it resists Freeze; saved battles from 0.5.0 go on unchanged; the order of random numbers in old battles stays the same.
+
+- [ ] **Task 1:** Foil and Eddy. One failing test for each line of the table, then rules, words, outlines, aiming, practice.
+- [ ] **Task 2:** Splice and Bollard, the same way.
+- [ ] **Task 3:** Spoofer and the second boss: rules, looks, help entry with a true sentence.
+- [ ] **Task 4:** Region 4: 3 networks, 8 battles, 4 places and a hidden one, the four agents before the battles that need them. Choices from earlier regions are read. The story file first.
+- [ ] **Task 5:** Endless (Spoofers only for those who met them, fixed at the start of a run), Help, Signals and the roster with 13 agents.
+- [ ] **Task 6:** Bots and balance, with the same limits as part 1. Short table.
+- [ ] **Close:** as part 1. The player's go-ahead before 0.6.0 is published.
+
+## Part 3, in outline
+
+Open from part 2: the estimate asks for 5 extra wins in a row once in region 5, near the highest level. With the real battles it has to be 4 at most.
 
 **Part 3 (0.7.0):** Plumb and Wick with their variants. Region 5 with 8 battles and 4 places. The last boss, the end of the story and what stays open after it: everything can still be played, and Endless goes on. Then the whole story once more with the bots: 8 to 12 hours, and 40 hours or more for everything.

@@ -1,5 +1,5 @@
 import type { AgentId, VariantId } from '../sim/types';
-import { RANK, VARIANT } from './balance';
+import { ABILITY, RANK, VARIANT } from './balance';
 import { AGENT_TEXT } from './text';
 
 /** Another side of an agent: a different look, and one ability changed. Never simply stronger. */
@@ -31,6 +31,14 @@ export const VARIANTS: Record<VariantId, VariantDef> = {
   shatter: { agent: 'rime', name: 'Shatter', ability: 'Crack', aim: 'Hurt everything in a circle, the colder the more.', better: 'Crack no longer uses up the cold.' },
   beacon: { agent: 'moth', name: 'Beacon', ability: 'Light', aim: `Find and trace everything in a circle, for ${VARIANT.beacon.seconds} seconds.`, better: `Light stays ${VARIANT.beacon.more} seconds longer.` },
   siphon: { agent: 'moth', name: 'Siphon', ability: 'Drain', aim: `Drain ${VARIANT.siphon.perSecond} Bandwidth a second from one enemy.`, better: 'When an enemy falls, Drain jumps on to two others.' },
+  troupe: { agent: 'foil', name: 'Troupe', ability: 'Encore', aim: 'All agents attack half again as often, for a moment.', better: `Encore lasts ${VARIANT.troupe.more} seconds longer.` },
+  dummy: { agent: 'foil', name: 'Dummy', ability: 'Stand in', aim: `Nothing hurts or locks one agent for ${VARIANT.dummy.seconds} seconds.`, better: `Stand in lasts ${VARIANT.dummy.more} seconds longer.` },
+  gyre: { agent: 'eddy', name: 'Gyre', ability: 'Whirl', aim: 'Pull everything in a circle together.', better: `Whirl holds ${VARIANT.gyre.more} seconds longer.` },
+  backwash: { agent: 'eddy', name: 'Backwash', ability: 'Return', aim: 'Send one enemy back to an entrance.', better: 'Return also hurts it.' },
+  patch: { agent: 'splice', name: 'Patch', ability: 'Mend', aim: `Repair every agent by ${VARIANT.patch.share * 100}%.`, better: `Mend repairs ${VARIANT.patch.better * 100}%.` },
+  jumper: { agent: 'splice', name: 'Jumper', ability: 'Bridge', aim: 'Make one ability ready at once, and its agent stronger.', better: 'Bridge also repairs that agent.' },
+  capstan: { agent: 'bollard', name: 'Capstan', ability: 'Haul', aim: 'Pull one enemy to Bollard, who holds it.', better: 'Haul also hurts it.' },
+  mooring: { agent: 'bollard', name: 'Mooring', ability: 'Moor', aim: `Drop a smaller Anchor anywhere, for ${ABILITY.anchorSeconds} seconds.`, better: 'Moor hurts whoever it stops.' },
 };
 export const VARIANT_IDS = Object.keys(VARIANTS) as VariantId[];
 

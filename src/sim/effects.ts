@@ -1,12 +1,12 @@
 import { CHILL, RANK, TICKS_PER_SECOND, TRACE, VARIANT } from '../content/balance';
-import { hitEnemy, isHidden, reveal } from './damage';
+import { hitEnemy, isBoss, isSecret, reveal } from './damage';
 import { distance } from './graph';
 import { hasRank, loadoutOf } from './loadout';
 import type { BattleEvent, BattleState, EnemyState } from './types';
 
 /** Stops an enemy where it is. A boss shakes it off sooner. */
 export function freeze(state: BattleState, e: EnemyState, seconds: number): void {
-  e.frozen = Math.max(e.frozen ?? 0, state.tick + Math.floor(seconds * (e.kind === 'collector' ? CHILL.boss : 1) * TICKS_PER_SECOND));
+  e.frozen = Math.max(e.frozen ?? 0, state.tick + Math.floor(seconds * (isBoss(e) ? CHILL.boss : 1) * TICKS_PER_SECOND));
 }
 /** Makes an enemy slower, a little more with each hit. */
 export function chill(state: BattleState, e: EnemyState, share: number): void {
@@ -31,6 +31,7 @@ export function stepEffects(state: BattleState, events: BattleEvent[]): void {
   if (state.burns) state.burns = state.burns.filter((b) => b.until >= tick);
   if (state.ice) state.ice = state.ice.filter((i) => i.until > tick);
   if (state.lights) state.lights = state.lights.filter((l) => l.until > tick);
+  if (state.anchors) state.anchors = state.anchors.filter((a) => a.until > tick);
   const half = tick % (TICKS_PER_SECOND / 2) === 0;
   const real = (e: EnemyState): boolean => e.kind !== 'traffic' && e.hp > 0;
 
@@ -40,7 +41,7 @@ export function stepEffects(state: BattleState, events: BattleEvent[]): void {
       if (s.at) events.push({ type: 'burst', x: s.x, y: s.y, reach: s.reach, agent: 'sleet' });
       for (const e of state.enemies) {
         if (!real(e) || distance(s.x, s.y, e.x, e.y) > s.reach) continue;
-        hitEnemy(state, e, s.at ? s.hurt : s.hurt / 2, events);
+        hitEnemy(state, e, s.at ? s.hurt : s.hurt / 2, events, 'sleet');
         if (s.at && e.hp > 0 && hasRank(state, 'sleet', RANK.ability)) freeze(state, e, VARIANT.icicle.hold);
       }
     }
@@ -66,29 +67,33 @@ export function stepEffects(state: BattleState, events: BattleEvent[]): void {
       leaveTrace(state, e, 1, 1);
     }
   }
+  for (const a of state.anchors ?? []) if (a.hurt) for (const e of state.enemies) if (real(e) && distance(a.x, a.y, e.x, e.y) <= a.reach) hitEnemy(state, e, a.hurt / 2, events, a.by);
   const shows = hasRank(state, 'moth', RANK.passive);
   for (const e of state.enemies) {
     if (!real(e)) continue;
-    let hurt = 0;
+    let hurt = 0; // from Moth, and from Cinder
+    let heat = 0;
     if (e.mode === 'move') {
       for (const b of state.burns ?? []) {
         if (b.cable !== e.cable || !b.hurt) continue;
-        hurt += b.hurt;
+        heat += b.hurt;
         e.burning = tick + TICKS_PER_SECOND / 2 + 1;
       }
     }
-    if (e.ember && e.ember.until > tick && (e.burning ?? 0) <= tick) hurt += e.ember.hurt;
+    if (e.ember && e.ember.until > tick && (e.burning ?? 0) <= tick) heat += e.ember.hurt;
     if (e.traces) {
       e.traces = e.traces.filter((t) => t.until >= tick);
       for (const t of e.traces) hurt += t.hurt;
       if (!e.traces.length) delete e.traces;
-      else if (shows) for (const o of state.enemies) if (isHidden(o) && distance(o.x, o.y, e.x, e.y) <= RANK.traceReach) reveal(o, events, true);
+      else if (shows) for (const o of state.enemies) if (isSecret(o) && distance(o.x, o.y, e.x, e.y) <= RANK.traceReach) reveal(o, events, true);
     }
     if (e.swarm && e.swarm.until < tick) delete e.swarm;
     if (e.swarm) {
       hurt += e.swarm.hurt;
       state.bandwidth += (e.swarm.gain ?? 0) / 2;
     }
-    if (hurt) hitEnemy(state, e, hurt / 2, events);
+    if (e.kind !== 'likeness') hurt += heat;
+    else if (heat) hitEnemy(state, e, heat / 2, events, 'cinder');
+    if (hurt) hitEnemy(state, e, hurt / 2, events, 'moth');
   }
 }

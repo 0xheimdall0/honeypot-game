@@ -4,7 +4,7 @@ import type { PracticeDef } from '../sim/practice';
 import type { AgentId, BattleDef, BattleState } from '../sim/types';
 
 /** The order in which the agents are met. */
-export const MEETING_ORDER: readonly AgentId[] = ['tine', 'lintel', 'vesper', 'murmur', 'hasp', 'sleet', 'cinder', 'moth', 'rime'];
+export const MEETING_ORDER: readonly AgentId[] = ['tine', 'lintel', 'vesper', 'murmur', 'hasp', 'sleet', 'cinder', 'moth', 'rime', 'foil', 'eddy', 'splice', 'bollard'];
 
 /** One cable from the entry to the Core, with a socket on the way and one on each side. */
 const field = (agents: AgentId[]): BattleDef => ({
@@ -152,6 +152,62 @@ export const PRACTICE: Record<AgentId, PracticeDef> = {
         ask: { order: 'ability', agent: 'rime', at: [180, 196], good: (s) => s.enemies.filter((e) => e.frozen).length >= 4, again: 'Place it on the middle of the group.' },
       },
       { say: `Frozen for ${ABILITY.freezeSeconds} seconds. Time for Tine to shoot.`, until: clear, most: 12 },
+    ],
+  },
+  foil: {
+    battle: field(['foil', 'tine']),
+    placed: [['tine', 'm']],
+    steps: [
+      { say: 'This is Foil, a decoy that steps in for others. Drag it to the pulsing socket.', ask: place('foil', 'right', [280, 215], 'Foil') },
+      { say: 'Ransomware wants to lock Tine. Foil takes the hit instead.', send: [['ransomware', DOWN, [90]]], until: clear },
+      { say: 'Now it gets busy, and Tine is alone.', send: [['worm', IN, [40, 58, 76, 94]]], most: 1 },
+      {
+        say: 'Drag Foil’s button onto Tine to Double it.',
+        ask: { order: 'ability', agent: 'foil', at: [180, 285], good: (s) => s.agents.some((a) => a.id === 'tine' && a.doubled), again: 'Aim at Tine.' },
+      },
+      { say: 'For 8 seconds, Tine attacks as if there were two of it.', until: clear, most: 12 },
+    ],
+  },
+  eddy: {
+    battle: field(['eddy', 'tine']),
+    placed: [['tine', 'right']],
+    steps: [
+      { say: 'This is Eddy, a decoy. Drag it to the pulsing socket.', ask: place('eddy', 'm', [180, 285], 'Eddy') },
+      { say: 'Eddy sends whoever reaches its socket back, once each.', send: [['worm', DOWN, [90, 105, 120]]], until: clear },
+      { say: 'These have got past already.', send: [['worm', HOME, [14, 30, 46]]], most: 0.5 },
+      {
+        say: 'Drag Eddy’s button onto them to Turn them around.',
+        ask: { order: 'ability', agent: 'eddy', at: [180, 325], good: (s) => s.enemies.filter((e) => e.back).length >= 3, again: 'Place it on the middle of the group.' },
+      },
+      { say: 'They walk back for 3 seconds, right to where Tine can shoot.', until: clear, most: 12 },
+    ],
+  },
+  splice: {
+    battle: field(['splice', 'tine']),
+    placed: [['tine', 'm']],
+    steps: [
+      { say: 'This is Splice, a crypto that repairs. Drag it to the pulsing socket.', ask: place('splice', 'left', [80, 215], 'Splice') },
+      { say: 'A logic bomb hurts Tine. Splice repairs it, a little every second.', send: [['bomb', DOWN, [90]]], until: (s, seconds) => seconds > 5 && clear(s) },
+      { say: 'Two at once are too much.', send: [['bomb', DOWN, [92, 98]]], until: (s) => s.agents.some((a) => a.offlineWhy === 'down') },
+      {
+        say: 'Tine is offline. Drag Splice’s button onto it to Restart it.',
+        ask: { order: 'ability', agent: 'splice', at: [180, 285], good: (s) => s.agents.some((a) => a.id === 'tine' && a.boost), again: 'Aim at Tine.' },
+      },
+      { say: 'Back at once, and it hits harder for 5 seconds.', send: [['worm', IN, [70, 88, 106]]], until: clear },
+    ],
+  },
+  bollard: {
+    battle: field(['bollard', 'tine']),
+    placed: [['tine', 'right']],
+    steps: [
+      { say: 'This is Bollard, a firewall. Put it in the enemies’ way.', ask: place('bollard', 'm', [180, 285], 'Bollard') },
+      { say: 'Bollard holds one enemy, always the strongest. Even ransomware.', send: [['ransomware', DOWN, [90]]], until: clear },
+      { say: 'It can’t hold a whole group.', send: [['worm', DOWN, [40, 56, 72, 88, 104]]], most: 0.5 },
+      {
+        say: 'Drag Bollard’s button onto Bollard itself to drop its Anchor.',
+        ask: { order: 'ability', agent: 'bollard', at: [180, 285], good: (_, events) => events.some((e) => e.type === 'ability' && distance(e.x, e.y, 180, 285) <= ABILITY.anchorRadius), again: 'Let go near Bollard.' },
+      },
+      { say: 'Nothing near it moves for 3 seconds. Time to shoot.', until: clear, most: 12 },
     ],
   },
 };

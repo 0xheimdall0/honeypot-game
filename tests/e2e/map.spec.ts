@@ -26,11 +26,14 @@ test('closing the app in the middle of a scan loses nothing', async ({ page }) =
   await page.reload();
   await expect(button(page, 'Fight at Old Mail Relay')).toBeVisible();
 });
-test('every place can be reached with the finger and opened', async ({ page }, info) => {
-  await withSave(page, { seen: MET, map: { cleared: ['home'], scanned: ALL, uncovered: [], choices: {} } });
+for (const region of new Set(MAP.map((n) => n.region))) test(`every place in region ${region} can be reached with the finger and opened`, async ({ page }, info) => {
+  // The map opens where the story goes on, so nobody has to drag through the regions before.
+  const here = MAP.filter((n) => n.region === region && ALL.includes(n.id) && n.id !== 'home').map((n) => n.id);
+  const before = ['home', ...LEADS.slice(0, LEADS.findIndex((id) => here.includes(id)))];
+  await withSave(page, { seen: MET, map: { cleared: before, scanned: ALL, uncovered: [], choices: {} } });
   await still(page);
   const { width, height } = page.viewportSize()!;
-  for (const id of ALL.filter((id) => id !== 'home')) {
+  for (const id of here) {
     // Drag towards it until it is on the free part of the screen, like a person would.
     for (let i = 0; i < 12; i++) {
       const [x, y] = await spot(page, id);
@@ -46,7 +49,7 @@ test('every place can be reached with the finger and opened', async ({ page }, i
     await page.mouse.click(...(await spot(page, id)));
     await expect(button(page, new RegExp(`^(Fight at|Look into) ${nameOf(id)}$`)), id).toBeVisible();
   }
-  await shot(page, info, 'map-all');
+  await shot(page, info, `map-all-${region}`);
 });
 test('a tap at the end of a drag opens nothing, and the way back to the lead is one tap', async ({ page }) => {
   await withSave(page, { ...WON, map: { cleared: ['home', 'relay1'], scanned: ['home', 'relay1'], uncovered: [], choices: {} } });
@@ -110,6 +113,11 @@ test('looks right in every region', async ({ page }, info) => {
   await expect(page.locator(home)).toContainText('The small program sits at the door');
   await still(page);
   await shot(page, info, 'map-region3-found');
+  const four = ['home', ...LEADS.slice(0, LEADS.indexOf('drain8')), 'stray', 'sleeper'];
+  await withSave(page, { map: { cleared: four, scanned: four, uncovered: ['well', 'cutting', 'notebook'], choices: { stray: 'free', sleeper: 'wake' } } });
+  await still(page);
+  await expect(page.locator(home)).toContainText('Undertow');
+  await shot(page, info, 'map-region4');
 });
 test('a place chosen with the keyboard during a scan does not lock the page', async ({ page }) => {
   await withSave(page, START);
