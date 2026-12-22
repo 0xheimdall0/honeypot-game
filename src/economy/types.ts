@@ -1,4 +1,5 @@
-import type { AgentId, BattleState } from '../sim/types';
+import type { ModifierId } from '../content/endless';
+import type { AgentId, BattleState, VariantId } from '../sim/types';
 
 export type Family = 'firewall' | 'hunter' | 'decoy' | 'crypto' | 'ghost';
 export type Rarity = 0 | 1 | 2 | 3;
@@ -54,6 +55,21 @@ export interface MapSave {
   uncovered: string[];
   choices: Record<string, string>;
 }
+/** An upgrade the player has pinned: the next rank of an agent, or a whole set for it. */
+export type Track = { kind: 'rank'; agent: AgentId } | { kind: 'set'; agent: AgentId; set: SetId };
+/** One run of an endless network, stored next to the battle of the story. */
+export interface EndlessRun {
+  network: string;
+  seed: number;
+  state: BattleState;
+  modifiers: ModifierId[];
+  /** The record when the run began. */
+  before: number;
+  /** Three to choose from. Until then the run waits, and its last waves are paid. */
+  offer: ModifierId[] | null;
+  /** Times what each block of waves pays. */
+  loot: number;
+}
 export interface Save {
   version: number;
   rng: number;
@@ -74,6 +90,17 @@ export interface Save {
   found: AgentId[];
   /** Who goes to battle. */
   squad: AgentId[];
+  /** Pays for Intercepts. */
+  signals: number;
+  replays: number;
+  track: Track | null;
+  /** `dry`: draws since the last one. */
+  variants: { owned: VariantId[]; worn: Partial<Record<AgentId, VariantId>>; dry: number };
+  /** When the app was last open, in milliseconds. 0: not known yet. */
+  away: { since: number };
+  run: EndlessRun | null;
+  /** The best wave on each endless network, and who held it. */
+  records: Record<string, { wave: number; squad: AgentId[] }>;
 }
 
 export type Reason =
@@ -89,6 +116,8 @@ export interface Loot {
   /** The module came from guaranteed luck. */
   lucky: boolean;
   newStars: number;
+  signals: number;
+  replays: number;
 }
 export interface BattleResult {
   won: boolean;

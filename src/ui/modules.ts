@@ -2,12 +2,14 @@ import { AGENT_TEXT } from '../content/text';
 import { MENU as T, RARITY_TEXT, REASON_TEXT, SET_TEXT, setTwo, SLOT_TEXT, STAT_TEXT, statValue } from '../content/growth-text';
 import { AGENT_IDS } from '../economy/agents';
 import { equip, keepStat, mainValue, moduleOf, recycle, recycleValue, rerollCost, rerollStat, setLocked, upgradeCost, upgradeModule, wearer, whyKeep } from '../economy/modules';
+import { isOpen } from '../economy/news';
+import { missing } from '../economy/track';
 import { agentPower, loadout, powerOf } from '../economy/power';
 import type { Module, Rarity, Save, SetId, Slot } from '../economy/types';
 import type { AgentId } from '../sim/types';
 import { el } from './dom';
 import { homePage } from './map';
-import { action, confirm, holdButton, mainText, moduleName, page, plain, plug, squad, topBar, type Menu, type Screen } from './menu';
+import { action, confirm, holdButton, mainText, moduleName, page, plain, plug, squad, topBar, trackLink, type Menu, type Screen } from './menu';
 
 interface Filter {
   slot: Slot | null;
@@ -127,7 +129,7 @@ export function modulePage(menu: Menu, id: number, back: Screen, agent: AgentId 
       el('div', { class: 'scroll' },
         el('div', { class: 'pair' }, card(T.thisOne(SLOT_TEXT[m.slot]), m, true), by === who ? null : card(T.compare(AGENT_TEXT[who].name), worn, false)),
         by === who ? null : el('p', { class: `verdict ${power > 0 ? 'mine' : ''}`, textContent: T.change(power) }),
-        el('div', { class: 'about' }, el('b', { textContent: SET_TEXT[m.set].name }), el('p', { textContent: `${T.pieces(2)}: ${setTwo(m.set)}` }), el('p', { textContent: `${T.pieces(3)}: ${SET_TEXT[m.set].three}` })),
+        el('div', { class: 'about' }, el('b', { textContent: SET_TEXT[m.set].name }), el('p', { textContent: `${T.pieces(2)}: ${setTwo(m.set)}` }), el('p', { textContent: `${T.pieces(3)}: ${SET_TEXT[m.set].three}` }), isOpen(save, 'track') && missing(save, { kind: 'set', agent: who, set: m.set }) !== null && trackLink(menu, { kind: 'set', agent: who, set: m.set }, T.trackSet(SET_TEXT[m.set].name, AGENT_TEXT[who].name))),
         m.extras.length && !waiting ? plain(choosing ? T.rerollPick : T.reroll(rerollCost(m)), () => { choosing = !choosing; menu.refresh(); }) : null),
       foot);
   };

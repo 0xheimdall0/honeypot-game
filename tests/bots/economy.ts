@@ -59,6 +59,8 @@ export interface Journey {
   level: number;
   ranks: number;
   powerAt: number[];
+  /** Signals found on the way. */
+  signals?: number;
   /** Losses in each zone. */
   lost?: Record<string, number>;
 }
@@ -131,7 +133,7 @@ export function playMap(seed: number): Journey {
       watch.after(save, spent.upgrades);
     }
   }
-  return { ...summary(save, battles, losses, extra, watch.gaps, powerAt), lost };
+  return { ...summary(save, battles, losses, extra, watch.gaps, powerAt), lost, signals: save.signals };
 }
 const summary = (save: Save, battles: number, losses: number, extra: number[], gaps: number[], powerAt: number[]): Journey => ({
   battles, losses, extra, gaps, powerAt, hours: (battles * (BATTLE_MINUTES + BETWEEN_MINUTES)) / 60, power: squadPower(save),

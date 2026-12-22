@@ -40,7 +40,7 @@ export function distance(x1: number, y1: number, x2: number, y2: number): number
 
 export const otherEnd = (cable: Cable, node: string): string => (cable.a === node ? cable.b : cable.a);
 
-export const isSealed = (state: BattleState, cable: number): boolean => state.seals.some((s) => s.cable === cable && s.until > state.tick);
+export const isSealed = (state: BattleState, cable: number): boolean => state.seals.some((s) => s.cable === cable && !s.slow && s.until > state.tick);
 
 export interface Routes {
   /** Remaining route length from each node. Missing when there is no way. */

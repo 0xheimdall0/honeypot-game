@@ -1,6 +1,6 @@
 import { AGENTS, TICKS_PER_SECOND } from '../content/balance';
 import type { Chip, SetId } from '../economy/types';
-import type { AgentId, BattleState } from './types';
+import type { AgentId, BattleState, VariantId } from './types';
 
 /** What an agent brings into a battle. Plain numbers, so battles never read the save. */
 export interface Loadout {
@@ -16,6 +16,8 @@ export interface Loadout {
   rank: number;
   chip: Chip | null;
   set: { id: SetId; pieces: 2 | 3 } | null;
+  /** Another side of the agent, with another ability. */
+  variant?: VariantId;
 }
 export const PLAIN: Loadout = { damage: 1, hp: 1, range: 1, recharge: 1, shield: 1, refund: 0, level: 1, rank: 1, chip: null, set: null };
 

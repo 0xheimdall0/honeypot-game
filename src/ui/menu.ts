@@ -4,15 +4,20 @@ import { MENU as T, number, RARITY_TEXT, REASON_TEXT, SET_TEXT, STAT_TEXT, statV
 import { AGENT_IDS, FAMILY_OF } from '../economy/agents';
 import { mainValue } from '../economy/modules';
 import { agentPower } from '../economy/power';
-import type { Family, Module, Result, Save } from '../economy/types';
+import { track } from '../economy/track';
+import type { Family, Module, Result, Save, Track } from '../economy/types';
 import type { MapView } from '../render/map';
 import { agentShape, FAMILY, MINE, svg, VOID } from '../render/shapes';
-import type { AgentId } from '../sim/types';
+import type { AgentId, VariantId } from '../sim/types';
 import { el } from './dom';
 
 export type Screen = () => HTMLElement;
 /** What every page can do. */
 export interface Menu {
+  /** Plays the run of an endless network, or asks how it goes on. */
+  resumeRun(): void;
+  /** What came in while the app was closed, told once on the map. */
+  gathered: string | null;
   store: Store;
   map: MapView;
   go(screen: Screen): void;
@@ -67,10 +72,10 @@ export function holdButton(label: string, press: () => boolean): HTMLButtonEleme
   return button;
 }
 
-export const glyph = (id: AgentId, rank: number, size: number): HTMLElement => {
+export const glyph = (id: AgentId, rank: number, size: number, variant?: VariantId): HTMLElement => {
   const node = el('span', { class: 'glyph' });
   node.style.width = node.style.height = `${size}px`;
-  node.innerHTML = svg(agentShape(id, rank), 52);
+  node.innerHTML = svg(agentShape(id, rank, variant), 52);
   return node;
 };
 export const agentOf = (family: Family): AgentId => AGENT_IDS.find((a) => FAMILY_OF[a] === family)!;
@@ -79,6 +84,16 @@ export const fragmentIcon = (family: Family): HTMLElement => {
   node.style.background = FAMILY[agentOf(family)];
   return node;
 };
+
+/** Pins an upgrade, or takes the pin away. */
+export function trackLink(menu: Menu, t: Track, label: string): HTMLButtonElement {
+  const on = JSON.stringify(menu.store.save.track) === JSON.stringify(t);
+  const b = plain(on ? `${T.tracked}: ${label}` : label, () => menu.act((s) => track(s, on ? null : t)) && menu.say(on ? T.trackOff : T.trackOn));
+  b.classList.add('track');
+  b.ariaPressed = String(on);
+  if (!on) b.ariaLabel = `${T.track}: ${label}`;
+  return b;
+}
 
 /** A module as it sits on the cable: a plug with one mark per rarity, and its +. */
 export function plug(m: Module | undefined): HTMLElement {
@@ -102,7 +117,7 @@ export function topBar(menu: Menu, back: [string, Screen] | null): HTMLElement {
 /** My agents in thumb reach. With `team`, it shows who is in it. */
 export function squad(menu: Menu, chosen: AgentId | null, pick: (agent: AgentId) => void, label = (a: AgentId): string => T.power(agentPower(menu.store.save, a)), team?: readonly AgentId[]): HTMLElement {
   return el('nav', { class: 'squad' }, ...AGENT_IDS.filter((id) => menu.store.save.found.includes(id)).map((id) => {
-    const button = el('button', { type: 'button', class: id === chosen || team?.includes(id) ? 'on' : team ? 'out' : '', onclick: () => pick(id) }, glyph(id, menu.store.save.agents[id].rank, 44), el('span', { textContent: label(id) }));
+    const button = el('button', { type: 'button', class: id === chosen || team?.includes(id) ? 'on' : team ? 'out' : '', onclick: () => pick(id) }, glyph(id, menu.store.save.agents[id].rank, 44, menu.store.save.variants.worn[id]), el('span', { textContent: label(id) }));
     button.ariaLabel = AGENT_TEXT[id].name;
     button.ariaPressed = String(team ? team.includes(id) : id === chosen);
     return button;

@@ -125,6 +125,39 @@ export const MODULE = {
   /** Scrap for recycling, on top of everything spent. */
   scrap: [5, 12, 30, 80],
 };
+/** Which place on the map opens what. */
+export const OPENS = { track: 'relay5', threat: 'relay7', away: 'cold1', intercept: 'cold2', endless: 'cold9' };
+/** Instant full loot from a zone with 3 stars. */
+export const REPLAY = { perWin: 2, most: 30 };
+export const SIGNALS = { win: 1, star: 1, level: 3, record: 5 };
+/** While the app is closed: a full day gives this many wins' worth of Cycles and Scrap. Breaks under `minutes` don't count. */
+export const AWAY = { hours: 24, wins: 6, minutes: 10 };
+/** Battles without end. Enemies are bought from a budget that grows with each wave. Loot comes after every block of waves. */
+export const ENDLESS = {
+  block: 5, next: 10, tough: 2.7, budget: 17, more: 3.4, most: 60,
+  cycles: 1800, cyclesMore: 300, scrap: 36, scrapMore: 7, fragments: 5,
+  odds: [40, 38, 18, 4], oddsMore: [-6, 1, 3, 2], oddsMost: 5,
+};
+/** The draw for variants, in percent. A variant is certain on draw number `sure`. */
+export const INTERCEPT = { cost: 10, sure: 10, fragments: 8, odds: { variant: 20, module: 40, fragments: 40 }, rarity: [0, 60, 32, 8] as [number, number, number, number] };
+/** What each variant does instead. Multipliers are of the main ability. */
+export const VARIANT = {
+  rake: { damage: 1, length: 170, spread: 0.75 },
+  spire: { damage: 3 },
+  sluice: { slow: 0.6, seconds: 8 },
+  recoil: { hurt: 3 },
+  vigil: { bonus: 0.5, seconds: 5, more: 3 },
+  needle: { bonus: 3, seconds: 10, reach: 45 },
+  chorus: { seconds: 3.5 },
+  static: { seconds: 3.5, reach: 70, perSecond: 22 },
+  skeleton: { hp: 0.5 },
+  bulwark: { share: 0.4, better: 0.7 },
+};
+/** What threat levels 2 and 3 change, next to level 1. `rarer`: this share of the common modules becomes something better. */
+export const THREAT = [
+  { power: 1.5, tough: 1.6, loot: 1.6, fragments: 1.5, rarer: 0.5, into: [0.45, 0.45, 0.1] },
+  { power: 2.1, tough: 2.4, loot: 2.4, fragments: 2, rarer: 0.8, into: [0.3, 0.5, 0.2] },
+] as const;
 export const LUCK = { winsWithoutRare: 6 };
 export const LOSS_SHARE = 0.5;
 

@@ -31,6 +31,7 @@ export function loadout(save: Save, agent: AgentId, modules = save.agents[agent]
     shield: 1 + plus.shield / 100,
     refund: Math.floor(plus.refund),
     level, rank, chip, set,
+    ...(save.variants.worn[agent] ? { variant: save.variants.worn[agent] } : {}),
   };
 }
 

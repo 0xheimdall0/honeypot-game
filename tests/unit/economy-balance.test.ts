@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { AWAY, INTERCEPT } from '../../src/content/balance';
+import { VARIANTS } from '../../src/content/variants';
+import { playRun } from '../bots/runs';
 import { AGENT_IDS } from '../../src/economy/agents';
 import type { SetId } from '../../src/economy/types';
 import { playMap, playStory, winsToRank5, type Journey } from '../bots/economy';
@@ -31,6 +34,26 @@ it('the whole map, with real battles, can be finished without long waits', () =>
   expect(run.extra).toHaveLength(16);
   expect(Math.max(...run.extra)).toBeLessThanOrEqual(2);
   expect(run.battles).toBeLessThanOrEqual(45);
+  // Another side of an agent: 20% each time, or for certain on the last of `sure` draws.
+  const draws = (1 - 0.8 ** INTERCEPT.sure) / 0.2;
+  const battles = (draws * INTERCEPT.cost) / (run.signals! / run.battles);
+  expect(battles, 'battles for each variant').toBeGreaterThan(12);
+  expect(battles, 'battles for each variant').toBeLessThanOrEqual(30);
+}, 60_000);
+it('playing brings more in an hour than being away for a whole day', () => {
+  expect(60 / 5).toBeGreaterThan(AWAY.wins); // a battle and the way to the next take about 5 minutes
+});
+it('someone who just finished the story so far holds 15 to 25 waves', () => {
+  const waves = [1, 2, 3, 4, 5, 6].map((seed) => playRun('undertow', seed).waves);
+  expect(mean(waves), waves.join(' ')).toBeGreaterThanOrEqual(15);
+  expect(mean(waves), waves.join(' ')).toBeLessThanOrEqual(25);
+}, 60_000);
+// Two places, because a side can suit one of them. `pnpm balance variants` plays more.
+it.each(['rake', 'needle', 'skeleton'] as const)('%s is neither a trap nor a must', (v) => {
+  const { agent } = VARIANTS[v];
+  const [own, other] = [score(agent, 'overflow', null, 9, ['cold5', 'cold6']), score(agent, 'overflow', null, 9, ['cold5', 'cold6'], v)];
+  expect(other / own).toBeGreaterThan(0.7);
+  expect(other / own).toBeLessThan(1.4);
 }, 60_000);
 // A small sample. `pnpm balance builds` plays many more.
 it('no set is best for every agent', () => {

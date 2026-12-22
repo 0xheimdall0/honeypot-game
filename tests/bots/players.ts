@@ -39,6 +39,21 @@ export const LAYOUTS_ON: Record<string, Record<string, Layout>> = {
     front: [['tine', 'n'], ['vesper', 'a'], ['lintel', 'c'], ['murmur', 'b'], ['hasp', 'd']],
     back: [['tine', 'e'], ['vesper', 'n'], ['lintel', 'f'], ['murmur', 'd'], ['hasp', 'c']],
   },
+  undertow: {
+    base: [['tine', 'd'], ['vesper', 'e'], ['lintel', 'h'], ['murmur', 'f'], ['hasp', 'g']],
+    front: [['tine', 'd'], ['vesper', 'b'], ['lintel', 'e'], ['murmur', 'a'], ['hasp', 'h']],
+    back: [['tine', 'h'], ['vesper', 'd'], ['lintel', 'g'], ['murmur', 'f'], ['hasp', 'e']],
+  },
+  crossfire: {
+    base: [['tine', 'e'], ['vesper', 'd'], ['lintel', 'f'], ['murmur', 'c'], ['hasp', 'g']],
+    front: [['tine', 'e'], ['vesper', 'a'], ['lintel', 'c'], ['murmur', 'b'], ['hasp', 'd']],
+    back: [['tine', 'g'], ['vesper', 'e'], ['lintel', 'f'], ['murmur', 'c'], ['hasp', 'd']],
+  },
+  longLoop: {
+    base: [['tine', 'h'], ['vesper', 'a'], ['lintel', 'f'], ['murmur', 'd'], ['hasp', 'g']],
+    front: [['tine', 'a'], ['vesper', 'b'], ['lintel', 'c'], ['murmur', 'd'], ['hasp', 'h']],
+    back: [['tine', 'h'], ['vesper', 'g'], ['lintel', 'f'], ['murmur', 'd'], ['hasp', 'e']],
+  },
   collection: {
     base: [['tine', 'd'], ['vesper', 'b'], ['lintel', 'g'], ['murmur', 'c'], ['hasp', 'e']],
     front: [['tine', 'd'], ['vesper', 'a'], ['lintel', 'b'], ['murmur', 'c'], ['hasp', 'g']],

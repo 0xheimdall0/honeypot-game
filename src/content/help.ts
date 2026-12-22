@@ -1,3 +1,4 @@
+import type { SystemId } from '../economy/news';
 import type { EnemyKind } from '../sim/types';
 import type { Systems } from '../economy/next';
 
@@ -26,7 +27,7 @@ export interface Topic {
   title: string;
   text: string;
   /** Shown once this is in use. Without it, always. */
-  from?: keyof Systems;
+  from?: keyof Systems | SystemId;
 }
 export const TOPICS: readonly Topic[] = [
   { title: 'A battle', text: 'Enemies follow the cables to your Core. Drag an agent from below to a socket. Hold its button first to see what it’s good for. Agents cost Bandwidth, which comes in over time and for every enemy destroyed. The battle is lost when the Core has nothing left.' },
@@ -38,4 +39,10 @@ export const TOPICS: readonly Topic[] = [
   { title: 'Levels', text: 'Cycles raise an agent’s damage and integrity. Every win brings some, also in places you already know.', from: 'levels' },
   { title: 'Ranks and core chips', text: 'Fragments of an agent’s family raise its rank, and new ranks add new effects. From level 15 on, you choose one of two core chips. You can change it later.', from: 'ranks' },
   { title: 'Modules', text: 'Every win brings a module. Each agent has three slots, and three of the same set add a special effect. Scrap makes them stronger. Recycle the ones you don’t need.', from: 'modules' },
+  { title: 'Replay', text: 'A battle you won with 3 stars can be replayed for its full loot, without playing it. Every battle you win gives 2 Replays, and you can keep 30.', from: 'replay' },
+  { title: 'Tracking', text: 'Pin a rank on an agent’s page, or a set on a module’s page. The map then marks the best place to get what is missing.', from: 'track' },
+  { title: 'Threat levels', text: 'Places you’ve won have a level 2, and later a level 3. Enemies are tougher, and the loot is better. Nothing in the story needs them.', from: 'threat' },
+  { title: 'While you’re away', text: 'Your agents collect Cycles and Scrap while the game is closed, for up to 24 hours. There’s nothing to miss: battles always give more.', from: 'away' },
+  { title: 'Intercept', text: 'Signals come from battles you win, new stars and records. Each draw shows its real odds, and a new side of an agent is certain after a few. A side changes the ability, never the strength. You choose it under About, on the agent’s page.', from: 'intercept' },
+  { title: 'Endless', text: 'Waves that never stop, each a little harder. Every 5 waves you get loot and choose one of three changes for this run. You can stop after any wave and go on later.', from: 'endless' },
 ];

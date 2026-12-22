@@ -1,8 +1,8 @@
-import { ABILITY, RANK, SET3, TICKS_PER_SECOND } from '../content/balance';
-import { free, hitEnemy, isActive, mark, removeDead, reveal } from './damage';
-import { distance, graphOf } from './graph';
+import { ABILITY, MARK, RANK, SET3, TICKS_PER_SECOND, VARIANT } from '../content/balance';
+import { free, fullHp, hitEnemy, isActive, mark, removeDead, reveal } from './damage';
+import { routes, distance, graphOf } from './graph';
 import { hasRank, hasSet, loadoutOf, rechargeOf } from './loadout';
-import type { AgentId, AgentState, BattleEvent, BattleState } from './types';
+import type { AgentId, AgentState, BattleEvent, BattleState, EnemyState, VariantId } from './types';
 
 const near = <T>(items: readonly T[], away: (item: T) => number, reach: number): T | undefined => {
   let best: T | undefined;
@@ -96,12 +96,118 @@ const abilities: Record<AgentId, Ability> = {
   },
 };
 
+const secs = (n: number): number => Math.floor(n * TICKS_PER_SECOND);
+const burstOf = (state: BattleState) => (hasRank(state, 'murmur', RANK.ability) ? { burst: RANK.burst * loadoutOf(state, 'murmur').damage } : {});
+const lance = (state: BattleState): number => ABILITY.lanceDamage * loadoutOf(state, 'tine').damage;
+/** Everything on a line from the agent, or in a fan when it gets wider with `spread`. */
+function inFront(state: BattleState, agent: AgentState, x: number, y: number, reach: number, spread = 0): EnemyState[] {
+  const length = distance(agent.x, agent.y, x, y);
+  if (length < 1) return [];
+  const dx = (x - agent.x) / length;
+  const dy = (y - agent.y) / length;
+  return state.enemies.filter((e) => {
+    const along = (e.x - agent.x) * dx + (e.y - agent.y) * dy;
+    const beside = Math.abs((e.x - agent.x) * dy - (e.y - agent.y) * dx);
+    return along >= -ABILITY.lanceHalfWidth && along <= reach && beside <= ABILITY.lanceHalfWidth + Math.max(0, along) * spread;
+  });
+}
+
+/** What the other side of an agent does instead. */
+const others: Record<VariantId, Ability> = {
+  rake(state, agent, x, y, events) {
+    if (distance(agent.x, agent.y, x, y) < 1) return false;
+    for (const e of inFront(state, agent, x, y, VARIANT.rake.length, VARIANT.rake.spread)) {
+      reveal(e, events);
+      hitEnemy(state, e, lance(state) * VARIANT.rake.damage, events);
+    }
+    removeDead(state);
+    return true;
+  },
+  spire(state, agent, x, y, events) {
+    const target = inFront(state, agent, x, y, ABILITY.lanceLength).filter((e) => e.kind !== 'traffic').sort((a, b) => b.hp - a.hp)[0];
+    if (!target) return false;
+    reveal(target, events);
+    hitEnemy(state, target, lance(state) * VARIANT.spire.damage, events);
+    removeDead(state);
+    return true;
+  },
+  sluice(state, _agent, x, y) {
+    const cable = cableAt(state, x, y);
+    if (cable === undefined) return false;
+    // It lasts twice as long, so it hurts half as much each second.
+    const hurt = hasRank(state, 'lintel', RANK.ability) ? { hurt: (RANK.sealHurt * loadoutOf(state, 'lintel').damage) / 2 } : {};
+    state.seals.push({ cable, until: state.tick + secs(VARIANT.sluice.seconds), slow: VARIANT.sluice.slow, ...hurt });
+    return true;
+  },
+  recoil(state, _agent, x, y, events) {
+    const cable = cableAt(state, x, y);
+    if (cable === undefined) return false;
+    const { left } = routes({ ...state, echo: null, seals: [], agents: [] });
+    for (const e of state.enemies) {
+      if (e.mode !== 'move' || e.cable !== cable || e.kind === 'traffic') continue;
+      // Back is away from the real Core, also for those an Echo has turned around.
+      if ((left.get(e.from) ?? 0) < (left.get(e.to) ?? 0)) [e.from, e.to] = [e.to, e.from];
+      e.pos = 0;
+      if (hasRank(state, 'lintel', RANK.ability)) hitEnemy(state, e, RANK.sealHurt * VARIANT.recoil.hurt * loadoutOf(state, 'lintel').damage, events);
+    }
+    removeDead(state);
+    return true;
+  },
+  vigil(state, _agent, _x, _y, events) {
+    const until = state.tick + secs(VARIANT.vigil.seconds + (hasRank(state, 'vesper', RANK.ability) ? VARIANT.vigil.more : 0));
+    for (const e of state.enemies) {
+      if (e.kind === 'traffic') continue;
+      reveal(e, events);
+      mark(state, e, until, MARK.bonus * VARIANT.vigil.bonus);
+    }
+    return true;
+  },
+  needle(state, _agent, x, y, events) {
+    const target = near(state.enemies.filter((e) => e.kind !== 'traffic'), (e) => distance(x, y, e.x, e.y), VARIANT.needle.reach);
+    if (!target) return false;
+    reveal(target, events);
+    mark(state, target, state.tick + secs(hasRank(state, 'vesper', RANK.ability) ? 9999 : VARIANT.needle.seconds), MARK.bonus * VARIANT.needle.bonus);
+    return true;
+  },
+  chorus(state, _agent, x, y) {
+    const node = echoNodeAt(state, x, y);
+    if (node === undefined) return false;
+    state.echo = { node, until: state.tick + secs(VARIANT.chorus.seconds), fresh: true, then: secs(VARIANT.chorus.seconds), ...burstOf(state) };
+    return true;
+  },
+  static(state, _agent, x, y) {
+    const node = echoNodeAt(state, x, y);
+    if (node === undefined) return false;
+    state.echo = { node, until: state.tick + secs(VARIANT.static.seconds), fresh: true, hurt: VARIANT.static.perSecond * loadoutOf(state, 'murmur').damage, ...burstOf(state) };
+    return true;
+  },
+  skeleton(state, _agent, _x, _y, events) {
+    const needy = state.agents.filter((a) => a.lockedBy || a.offlineWhy === 'down');
+    for (const a of needy) {
+      if (a.lockedBy) free(state, a, events);
+      if (a.offlineWhy !== 'down') continue;
+      a.offlineWhy = null;
+      a.hp = fullHp(state, a) * (hasRank(state, 'hasp', RANK.ability) ? 1 : VARIANT.skeleton.hp);
+      events.push({ type: 'online', agent: a.id });
+    }
+    return needy.length > 0;
+  },
+  bulwark(state) {
+    const share = hasRank(state, 'hasp', RANK.ability) ? VARIANT.bulwark.better : VARIANT.bulwark.share;
+    for (const a of state.agents) if (a.offlineWhy === null) a.shield = Math.max(a.shield, share * ABILITY.unlockShield * loadoutOf(state, 'hasp').hp * loadoutOf(state, a.id).shield);
+    return true;
+  },
+};
+
 export function useAbility(state: BattleState, agent: AgentState, x: number, y: number, events: BattleEvent[]): boolean {
   const effects: BattleEvent[] = [];
   const kills = state.stats.kills;
-  if (!abilities[agent.id](state, agent, x, y, effects)) return false;
+  const { variant } = loadoutOf(state, agent.id);
+  if (!(variant ? others[variant] : abilities[agent.id])(state, agent, x, y, effects)) return false;
   agent.abilityReadyAt = state.tick + rechargeOf(state, agent.id);
-  if (agent.id === 'tine' && hasRank(state, 'tine', RANK.ability)) agent.abilityReadyAt -= Math.min(RANK.lanceBackMax, (state.stats.kills - kills) * RANK.lanceBack) * TICKS_PER_SECOND;
+  if (variant === 'spire') {
+    if (hasRank(state, 'tine', RANK.ability) && state.stats.kills > kills) agent.abilityReadyAt = state.tick + Math.floor(rechargeOf(state, 'tine') / 2);
+  } else if (agent.id === 'tine' && hasRank(state, 'tine', RANK.ability)) agent.abilityReadyAt -= Math.min(RANK.lanceBackMax, (state.stats.kills - kills) * RANK.lanceBack) * TICKS_PER_SECOND;
   if (hasSet(state, agent.id, 'handshake')) {
     const waiting = state.agents.filter((a) => a !== agent && isActive(a) && a.abilityReadyAt > state.tick);
     const friend = near(waiting, (a) => distance(agent.x, agent.y, a.x, a.y), Infinity);

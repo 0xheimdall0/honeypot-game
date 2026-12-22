@@ -1,6 +1,8 @@
 import { HELP_TEXT as T, REAL, TOPICS } from '../content/help';
 import { MENU } from '../content/growth-text';
 import { AGENT_TEXT, ENEMY_TEXT } from '../content/text';
+import { sideOf } from '../content/variants';
+import { isOpen, SYSTEMS, type SystemId } from '../economy/news';
 import { metEnemies } from '../economy/met';
 import { systems } from '../economy/next';
 import type { Save } from '../economy/types';
@@ -18,13 +20,13 @@ const entry = (icon: HTMLElement | null, name: string, line: string, ...more: HT
 
 /** Everything the player knows by now. `practice` is missing during a battle, which must not be left for it. */
 function content(save: Save, practice?: (agent: AgentId) => void): HTMLElement {
-  const open = systems(save);
+  const open = { ...systems(save), ...Object.fromEntries(SYSTEMS.map((x) => [x, isOpen(save, x)])) as Record<SystemId, boolean> };
   const met = metEnemies(save);
   return el('div', { class: 'scroll' },
     el('h2', { textContent: T.agents }),
     ...save.found.map((id) => {
       const words = AGENT_TEXT[id];
-      const item = entry(glyph(id, save.agents[id].rank, 40), words.name, words.job, el('p', {}, el('b', { textContent: `${words.ability}: ` }), words.aim), facts(id), ...(practice ? [action(T.practice, () => practice(id), true)] : []));
+      const item = entry(glyph(id, save.agents[id].rank, 40, save.variants.worn[id]), words.name, words.job, el('p', {}, el('b', { textContent: `${sideOf(id, save.variants.worn[id]).ability}: ` }), sideOf(id, save.variants.worn[id]).aim), facts(id), ...(practice ? [action(T.practice, () => practice(id), true)] : []));
       item.style.setProperty('--family', FAMILY[id]);
       return item;
     }),
