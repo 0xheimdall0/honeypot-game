@@ -188,9 +188,18 @@ importers:
       '@capacitor/core':
         specifier: ^9.2.0
         version: 9.2.0
+      '@capacitor/filesystem':
+        specifier: ^9.0.0
+        version: 9.0.0(@capacitor/core@9.2.0)
       '@capacitor/ios':
         specifier: ^9.2.0
         version: 9.2.0(@capacitor/core@9.2.0)
+      '@capacitor/preferences':
+        specifier: ^9.0.3
+        version: 9.0.3(@capacitor/core@9.2.0)
+      '@capacitor/share':
+        specifier: ^9.0.3
+        version: 9.0.3(@capacitor/core@9.2.0)
       pixi.js:
         specifier: ^8.24.0
         version: 8.24.0
@@ -224,10 +233,28 @@ packages:
   '@capacitor/core@9.2.0':
     resolution: {integrity: sha512-9vQsUqeDrHHhfZPcqbgcg2X/0QEy3rzIlt6UxL2ozgSnET3ELJBDxJedMl9bHyfeCrOnEmdYBLDyuGPgEVUiWA==}
 
+  '@capacitor/filesystem@9.0.0':
+    resolution: {integrity: sha512-+vyUuzuWFpBAhzOUF1AbfX4BqnUhRZBRrIDyYsBMjwoW9Y9PgJ/4RXDVQTm8pADasdvpGV6qF9jMJgSV+/GXCg==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
+
   '@capacitor/ios@9.2.0':
     resolution: {integrity: sha512-sX3RhBCYgggdPcHUkj/hmR23u47spBHZBOCUWDVKtJiFtLMvFye4aOBqx9rraeRcobfzn35Sr98QobsHA1aHqw==}
     peerDependencies:
       '@capacitor/core': ^9.2.0
+
+  '@capacitor/preferences@9.0.3':
+    resolution: {integrity: sha512-osnNB4vdpMF8bqiicvm1eZ7Aujhky0yO/XzKtEplluYU7kxRUsVWX8jrQXRuPhjVh3I6OPMaPbRwDtuPbeq7kA==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
+
+  '@capacitor/share@9.0.3':
+    resolution: {integrity: sha512-0vpyFfZob0f0dLu2ZnDkVwBb926eqMPg6hrHM2/fJ32XpVMO90PXJZt6QHOjtmU1c8RjM2hSjzLIMlHBi1n0EA==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
+
+  '@capacitor/synapse@1.0.4':
+    resolution: {integrity: sha512-/C1FUo8/OkKuAT4nCIu/34ny9siNHr9qtFezu4kxm6GY1wNFxrCFWjfYx5C1tUhVGz3fxBABegupkpjXvjCHrw==}
 
   '@ionic/cli-framework-output@2.2.8':
     resolution: {integrity: sha512-TshtaFQsovB4NWRBydbNFawql6yul7d5bMiW1WYYf17hd99V6xdDdk3vtF51bw6sLkxON3bDQpWsnUc9/hVo3g==}
@@ -1182,9 +1209,24 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
+  '@capacitor/filesystem@9.0.0(@capacitor/core@9.2.0)':
+    dependencies:
+      '@capacitor/core': 9.2.0
+      '@capacitor/synapse': 1.0.4
+
   '@capacitor/ios@9.2.0(@capacitor/core@9.2.0)':
     dependencies:
       '@capacitor/core': 9.2.0
+
+  '@capacitor/preferences@9.0.3(@capacitor/core@9.2.0)':
+    dependencies:
+      '@capacitor/core': 9.2.0
+
+  '@capacitor/share@9.0.3(@capacitor/core@9.2.0)':
+    dependencies:
+      '@capacitor/core': 9.2.0
+
+  '@capacitor/synapse@1.0.4': {}
 
   '@ionic/cli-framework-output@2.2.8':
     dependencies:

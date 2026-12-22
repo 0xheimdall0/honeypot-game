@@ -79,3 +79,55 @@ export const ENEMIES: Record<EnemyKind, EnemyNumbers> = {
 };
 export const WORM = { copyAfter: 8, copyHp: 0.7 };
 export const BOTNET_CUT = 0.5;
+
+// ---- Growth between battles ----
+
+export const GROWTH = {
+  maxLevel: 40,
+  /** Added per level and per rank, as a share of the base damage and integrity. */
+  perLevel: 0.06,
+  perRank: 0.12,
+  /** Cycles from one level to the next: base + level * step + level² * curve. */
+  levelCost: { base: 30, step: 12, curve: 1 },
+  rankCost: [10, 20, 40, 70],
+  chipLevel: 15,
+  maxBuilds: 5,
+};
+
+/** One value per rarity: common, rare, epic, legendary. */
+export const MODULE = {
+  maxPlus: 10,
+  /** Each + adds this share of the main stat. */
+  perPlus: 0.1,
+  main: {
+    damage: [6, 9, 13, 18],
+    hp: [6, 9, 13, 18],
+    recharge: [4, 6, 8, 11],
+    range: [4, 6, 8, 11],
+    shield: [10, 15, 22, 30],
+    refund: [0, 0, 0, 0],
+  },
+  /** The highest extra stat. A roll gives 60 to 100% of it. */
+  extra: { damage: 5, hp: 5, recharge: 3, range: 3, shield: 8, refund: 8 },
+  worstRoll: 0.6,
+  extras: [0, 1, 2, 3],
+  /** Scrap for the next +, times the + it leads to. */
+  upgradeCost: [3, 5, 8, 12],
+  rerollCost: [0, 20, 35, 60],
+  /** Scrap for recycling, on top of everything spent. */
+  scrap: [5, 12, 30, 80],
+};
+export const LUCK = { winsWithoutRare: 6 };
+export const LOSS_SHARE = 0.5;
+
+/** Two pieces of a set. Percent, like the stats. */
+export const SET_BONUS = {
+  overflow: { stat: 'hp', value: 15 },
+  packetLoss: { stat: 'range', value: 10 },
+  zeroTrust: { stat: 'recharge', value: 10 },
+  fork: { stat: 'damage', value: 12 },
+  handshake: { stat: 'shield', value: 20 },
+  coldStart: { stat: 'hp', value: 15 },
+} as const;
+/** How much each part counts in the power number. */
+export const POWER_WEIGHTS = { damage: 0.5, hp: 0.35, range: 0.3, recharge: 0.25, shield: 0.08, refund: 0.001, extra: 0.04 };

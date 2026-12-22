@@ -1,0 +1,3 @@
+minimumReleaseAgeExclude:
+  - '@capacitor/preferences@9.0.3'
+  - '@capacitor/share@9.0.3'
