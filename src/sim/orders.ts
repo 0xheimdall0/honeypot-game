@@ -1,6 +1,7 @@
-import { AGENTS, BATTLE, TICKS_PER_SECOND } from '../content/balance';
+import { AGENTS, BATTLE, CHIP, SET3, TICKS_PER_SECOND } from '../content/balance';
 import { useAbility } from './abilities';
 import { graphOf } from './graph';
+import { hasChip, hasSet, loadoutOf } from './loadout';
 import type { BattleEvent, BattleState, Order, Refusal } from './types';
 
 /** Why an order can't be done now, or null. */
@@ -23,6 +24,7 @@ export function whyNot(state: BattleState, order: Order): Refusal | null {
   }
   if (agent.lockedBy) return 'locked';
   if (order.type === 'reroute') {
+    if (agent.id === 'lintel' && hasChip(state, 'lintel', 'a')) return 'fixed';
     if (agent.offlineWhy === 'down') return 'offline';
     if (agent.moveReadyAt > state.tick) return 'moving';
     return state.agents.some((a) => a.node === order.node) ? 'occupied' : null;
@@ -39,9 +41,10 @@ export function applyOrder(state: BattleState, order: Order): BattleEvent[] {
   const agent = state.agents.find((a) => a.id === order.agent);
   if (order.type === 'deploy') {
     const { x, y } = graphOf(state.def.network).nodes.get(order.node)!;
-    state.bandwidth -= AGENTS[order.agent].cost;
+    const own = loadoutOf(state, order.agent);
+    state.bandwidth -= AGENTS[order.agent].cost - own.refund;
     state.agents.push({
-      id: order.agent, node: order.node, x, y, hp: AGENTS[order.agent].hp, shield: 0, overclock: 0,
+      id: order.agent, node: order.node, x, y, hp: AGENTS[order.agent].hp * own.hp, shield: 0, overclock: 0,
       offlineUntil: 0, offlineWhy: null, moveReadyAt: 0, abilityReadyAt: 0, nextShot: 0, lockedBy: 0,
     });
     events.push({ type: 'deployed', agent: order.agent });
@@ -51,7 +54,10 @@ export function applyOrder(state: BattleState, order: Order): BattleEvent[] {
     events.push({ type: 'overclocked', agent: order.agent });
   } else if (order.type === 'reroute') {
     const { x, y } = graphOf(state.def.network).nodes.get(order.node)!;
-    const offline = BATTLE.rerouteOffline * TICKS_PER_SECOND;
+    const cold = hasSet(state, agent!.id, 'coldStart');
+    const offline = Math.floor(BATTLE.rerouteOffline * (cold ? SET3.coldStart.offline : 1) * TICKS_PER_SECOND);
+    if (cold) agent!.hotUntil = state.tick + offline + SET3.coldStart.seconds * TICKS_PER_SECOND;
+    if (agent!.id === 'murmur' && hasChip(state, 'murmur', 'b')) state.echo = { node: agent!.node, until: state.tick + CHIP.mirage.seconds * TICKS_PER_SECOND, fresh: true };
     Object.assign(agent!, {
       node: order.node, x, y, offlineWhy: 'moving', offlineUntil: state.tick + offline,
       moveReadyAt: state.tick + offline + BATTLE.rerouteWait * TICKS_PER_SECOND,

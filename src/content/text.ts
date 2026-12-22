@@ -24,6 +24,7 @@ export const REFUSAL_TEXT: Record<Refusal, string> = {
   moving: 'Moved a moment ago',
   cooldown: 'Still recharging',
   offline: 'Offline for a moment',
+  fixed: 'Keystone can’t be moved',
   invalid: 'Nothing to target there',
 };
 export const UI_TEXT = {

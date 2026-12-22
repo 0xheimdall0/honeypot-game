@@ -2,6 +2,7 @@ import { Application, Container, Graphics, GraphicsContext, Sprite, Texture } fr
 import { ABILITY, AGENTS, BATTLE, ENEMIES, TICKS_PER_SECOND, WORM } from '../content/balance';
 import { agentAt, cableAt, echoNodeAt } from '../sim/abilities';
 import { rangeOf } from '../sim/agents';
+import { fullHp } from '../sim/damage';
 import { isHidden } from '../sim/damage';
 import { distance, graphOf } from '../sim/graph';
 import type { AgentId, BattleEvent, BattleState, EnemyKind, EnemyState } from '../sim/types';
@@ -257,11 +258,11 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
         arc(under, a.x, a.y, 26, 1 - (a.offlineUntil - s.tick) / total, 2.5, color, 0.4);
       } else {
         arc(under, a.x, a.y, 26, 1, 2.5, color, 0.22);
-        arc(under, a.x, a.y, 26, a.hp / AGENTS[a.id].hp, 2.5, color);
+        arc(under, a.x, a.y, 26, a.hp / fullHp(s, a), 2.5, color);
         arc(under, a.x, a.y, 30.5, a.shield / ABILITY.unlockShield, 2, FAMILY.hasp);
       }
       for (let i = 0; i < a.overclock; i++) over.rect(a.x - a.overclock * 5 + i * 10 + 2, a.y + 32, 6, 6).fill(color);
-      if (a.id === selected) under.circle(a.x, a.y, rangeOf(a)).fill({ color, alpha: 0.05 }).stroke({ width: 1, color, alpha: 0.5 });
+      if (a.id === selected) under.circle(a.x, a.y, rangeOf(s, a)).fill({ color, alpha: 0.05 }).stroke({ width: 1, color, alpha: 0.5 });
     }
   };
 

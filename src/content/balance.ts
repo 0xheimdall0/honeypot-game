@@ -131,3 +131,43 @@ export const SET_BONUS = {
 } as const;
 /** How much each part counts in the power number. */
 export const POWER_WEIGHTS = { damage: 0.5, hp: 0.35, range: 0.3, recharge: 0.25, shield: 0.08, refund: 0.001, extra: 0.04 };
+
+export const CHIP = {
+  keystone: { hold: 2 },
+  threshold: { hold: 1, hurt: 3 },
+  longShot: { range: 1.5, damage: 1.7, every: 1.6 },
+  volley: { targets: 3, damage: 0.45 },
+  siren: { lure: 0.5, taken: 1.3 },
+  mirage: { seconds: 3 },
+  deepFreeze: { slow: 0.15 },
+  guardian: { shield: 2 },
+  spotlight: { bonus: 0.8 },
+  lantern: { bonus: 0.15 },
+};
+/** Better abilities at rank 3, new passives at rank 5. */
+export const RANK = {
+  ability: 3,
+  passive: 5,
+  sealHurt: 25,
+  lanceBack: 1,
+  lanceBackMax: 6,
+  burst: 60,
+  burstReach: 60,
+  unlockAround: 0.5,
+  unlockReach: 110,
+  sweepStays: 3,
+  standUp: 0.3,
+  firstShot: 2,
+  droneHp: 0.5,
+  lockSeconds: 4,
+  markReward: 1,
+};
+/** Three pieces of a set. */
+export const SET3 = {
+  overflow: { damage: 40, reach: 60 },
+  packetLoss: { chance: 0.2, back: 25 },
+  zeroTrust: { seconds: 4 },
+  fork: { every: 4 },
+  handshake: { seconds: 4 },
+  coldStart: { offline: 0.5, damage: 2, seconds: 5 },
+};

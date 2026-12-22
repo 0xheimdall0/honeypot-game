@@ -3,6 +3,7 @@ import { AGENT_TEXT, ENEMY_TEXT, UI_TEXT as T } from '../content/text';
 import type { Input } from '../app/input';
 import type { Loop } from '../app/loop';
 import { agentShape, FAMILY, svg } from '../render/shapes';
+import { rechargeOf } from '../sim/loadout';
 import type { AgentId, BattleState } from '../sim/types';
 import { el, setText } from './dom';
 
@@ -99,7 +100,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input): Hud {
           : a.offlineWhy ? T.moving
           : aimed ? T.aiming
           : wait ? T.seconds(seconds(a.abilityReadyAt)) : AGENT_TEXT[d.id].ability;
-        const charge = a ? 1 - wait / (AGENTS[d.id].recharge * TICKS_PER_SECOND) : 0;
+        const charge = a ? 1 - wait / rechargeOf(state, d.id) : 0;
         const key = `${status} ${label} ${aimed} ${input.selected === d.id} ${charge.toFixed(2)}`;
         if (key === d.shown) continue;
         d.shown = key;

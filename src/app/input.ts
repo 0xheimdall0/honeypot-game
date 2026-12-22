@@ -1,5 +1,6 @@
 import { AGENTS } from '../content/balance';
 import type { Pointing } from '../render/field';
+import { fullHp } from '../sim/damage';
 import { whyNot } from '../sim/orders';
 import { graphOf } from '../sim/graph';
 import type { AgentId, BattleState, Order } from '../sim/types';
@@ -147,7 +148,7 @@ export class Input {
   private suggest(id: AgentId): [number, number] {
     const me = this.state.agents.find((a) => a.id === id)!;
     if (id === 'hasp') {
-      const needy = this.state.agents.find((a) => a.lockedBy) ?? [...this.state.agents].sort((a, b) => a.hp / AGENTS[a.id].hp - b.hp / AGENTS[b.id].hp)[0]!;
+      const needy = this.state.agents.find((a) => a.lockedBy) ?? [...this.state.agents].sort((a, b) => a.hp / fullHp(this.state, a) - b.hp / fullHp(this.state, b))[0]!;
       return [needy.x, needy.y];
     }
     const lead = [...this.state.enemies].sort((a, b) => b.y - a.y)[0];
