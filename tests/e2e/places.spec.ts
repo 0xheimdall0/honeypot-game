@@ -4,6 +4,7 @@ import { afterOf, ENDING, LAST, nameOf, PLACES } from '../../src/content/story';
 import { startCircuit, startImage, swap } from '../../src/economy/puzzles';
 import { LEADS, MAP } from '../../src/content/map';
 import { newGame } from '../../src/economy/agents';
+import type { Save } from '../../src/economy/types';
 import { save, shot, spot, still, withSave } from './helpers';
 
 const SECRETS = MAP.filter((n) => n.hidden).map((n) => n.id);
@@ -12,8 +13,9 @@ const only = (...open: string[]) => {
   const cleared = MAP.map((n) => n.id).filter((id) => !open.includes(id) && !SECRETS.includes(id));
   return { map: { cleared, scanned: cleared, uncovered: open.filter((id) => SECRETS.includes(id)), choices: {} } };
 };
-const enter = async (page: Page, id: string, patch = {}) => {
-  await withSave(page, { ...only(id), ...patch });
+const enter = async (page: Page, id: string, patch: Partial<Save> = {}) => {
+  // The story is over in these saves. Its last page was read, or the map would lead there first.
+  await withSave(page, { ...only(id), ...patch, seen: [...(id === LAST ? [] : ['last.page']), ...(patch.seen ?? [])] });
   await still(page);
   await page.getByRole('button', { name: `Look into ${nameOf(id)}` }).click();
   await expect(page.getByRole('heading', { name: nameOf(id), level: 1 })).toBeVisible();
