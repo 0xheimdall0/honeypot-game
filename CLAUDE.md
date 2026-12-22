@@ -1,7 +1,7 @@
 # Honeypot
 
 Cybersecurity tower defense for iPhone, also runs in a PC browser. Offline, no server.
-Design: `docs/spec.md`. `docs/decisions.md` overrides it. Current milestone: **M2** (M1 approved as fun on the iPhone, 2026-12-22).
+Design: `docs/spec.md`. `docs/decisions.md` overrides it. Current milestone: **M3** (0.2.0 with M2 is published, no feedback on it yet).
 
 ## Commands
 - `pnpm dev`: play in the browser
