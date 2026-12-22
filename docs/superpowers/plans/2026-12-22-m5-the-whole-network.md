@@ -187,8 +187,31 @@ Same way of working as part 1. All numbers are starting points for the bots.
 - [ ] **Task 6:** Bots and balance, with the same limits as part 1. Short table.
 - [ ] **Close:** as part 1. The player's go-ahead before 0.6.0 is published.
 
-## Part 3, in outline
+## Part 3 in detail (0.7.0)
 
-Open from part 2: the estimate asks for 5 extra wins in a row once in region 5, near the highest level. With the real battles it has to be 4 at most.
+Same way of working as part 2. All numbers are starting points for the bots.
 
-**Part 3 (0.7.0):** Plumb and Wick with their variants. Region 5 with 8 battles and 4 places. The last boss, the end of the story and what stays open after it: everything can still be played, and Endless goes on. Then the whole story once more with the bots: 8 to 12 hours, and 40 hours or more for everything.
+| | Plumb | Wick |
+|---|---|---|
+| Family | Hunter | Ghost |
+| Does | Slow, very heavy shots at the strongest enemy, anywhere on the field | Finds everything hidden, far around it |
+| Good against | ransomware, controller, trojan, both bosses | rootkit, spoofer, trojan |
+| Weak | Wastes its shots on swarms | Its own shots are very light |
+| Works with | Wick | Plumb |
+| Ability | Deadline: one enemy is destroyed at once when little of it is left. Otherwise it takes a heavy hit. A boss only takes the hit | Lamp: a light that stays. Enemies in it are found, and take more damage |
+| Rank 3 | Ready again in half the time when it destroys someone | The light lasts longer |
+| Rank 5 | What a shot has left over hits the next enemy nearby | Whoever Wick finds is marked |
+| Chip a | Counterweight: shoots half as often, hits more than twice as hard | Long Wick: finds everything on the whole field, but never shoots |
+| Chip b | Short Line: reaches only a part of the field, shoots much faster | Trimmed: reaches half as far, hits several times as hard |
+| Variant 1 | Pendulum: hits the three strongest enemies | Flash: a large circle is found, and stands still for a moment |
+| Variant 2 | Level: a line across the whole field hits everything on it | Candle: a light at one agent. It reaches farther and hits harder |
+
+**Rules that must hold:** a masked or hidden enemy is never destroyed by Deadline; the last boss can always be beaten, also by a squad that can't reach every part of the field; a battle always ends; battles, runs and saves from 0.6.0 go on unchanged; everything can still be played after the end.
+
+- [ ] **Task 1:** Plumb and Wick. One failing test for each line of the table, then rules, words, outlines, aiming, practice.
+- [ ] **Task 2:** The last boss: rules, looks, help entry with a true sentence.
+- [ ] **Task 3:** Region 5: 3 networks, 8 battles, 4 places and a hidden one. Both agents before the battles that need them. Every open thread of the story is closed. The story file first, checked against "Clues that must stay true".
+- [ ] **Task 4:** The end: one decision, a quiet last page, and a map that says what can still be done. An older choice is remembered. It can be read again.
+- [ ] **Task 5:** Roster, Signals and Help with all 15 agents, 30 variants.
+- [ ] **Task 6:** The whole story with the bots: 8 to 12 hours, at most 4 extra wins in a row everywhere, 40 hours or more for everything (ranks, variants, stars, threat levels). Short table.
+- [ ] **Close:** as part 2. The player's go-ahead before 0.7.0 is published.
