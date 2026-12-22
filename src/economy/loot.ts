@@ -2,6 +2,7 @@ import { LOSS_SHARE, LUCK } from '../content/balance';
 import { ZONES, zoneOf, type Zone } from '../content/zones';
 import { random } from '../sim/rng';
 import { edit } from './agents';
+import { winNode } from './map';
 import { rollModule } from './modules';
 import type { BattleResult, Family, Loot, Rarity, Save, ZoneSave } from './types';
 
@@ -55,6 +56,7 @@ export function rewardFor(save: Save, result: BattleResult): { save: Save; loot:
 
     if (z.wins === 0) loot.opened = ZONES[ZONES.indexOf(zone) + 1]?.id ?? null;
     z.wins++;
+    s.map = winNode(s, zone.id).map;
     result.stars.forEach((star, i) => {
       if (!star || z.stars[i]) return;
       z.stars[i] = true;

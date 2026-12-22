@@ -79,6 +79,9 @@ export const REASON_TEXT: Record<Reason, string> = {
   inBuild: 'It’s part of a saved build.',
   waiting: 'Finish the open choice first.',
   missing: 'It’s no longer there.',
+  dark: 'You can’t see that yet.',
+  notCleared: 'Clear this place first.',
+  done: 'Nothing new here.',
   full: `${GROWTH.maxBuilds} builds are the most. Remove one first.`,
 };
 const s = (n: number, one: string, many = `${one}s`): string => `${number(n)} ${n === 1 ? one : many}`;

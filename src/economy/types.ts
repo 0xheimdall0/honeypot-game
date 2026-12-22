@@ -45,6 +45,15 @@ export interface ZoneSave {
   /** Wins since the last rare or better module. */
   dry: number;
 }
+export interface MapSave {
+  /** Battles won and other places finished. My server from the start. */
+  cleared: string[];
+  /** Places I looked around from. */
+  scanned: string[];
+  /** Hidden places that were found. */
+  uncovered: string[];
+  choices: Record<string, string>;
+}
 export interface Save {
   version: number;
   rng: number;
@@ -60,10 +69,15 @@ export interface Save {
   /** The unfinished battle, stored at the start of each wave. */
   battle: { zone: string; state: BattleState } | null;
   seen: string[];
+  map: MapSave;
+  /** Agents that were found, in that order. */
+  found: AgentId[];
+  /** Who goes to battle. */
+  squad: AgentId[];
 }
 
 export type Reason =
-  | 'cycles' | 'fragments' | 'scrap' | 'max' | 'level' | 'slot' | 'locked' | 'equipped' | 'inBuild' | 'waiting' | 'missing' | 'full';
+  | 'cycles' | 'fragments' | 'scrap' | 'max' | 'level' | 'slot' | 'locked' | 'equipped' | 'inBuild' | 'waiting' | 'missing' | 'full' | 'dark' | 'notCleared' | 'done';
 export type Result = { ok: true; save: Save } | { ok: false; reason: Reason };
 
 export interface Loot {

@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { openStore, type Store } from '../../src/app/store';
 import type { DeviceStorage } from '../../src/app/storage';
-import { levelUp, newGame } from '../../src/economy/agents';
+import { AGENT_IDS, levelUp, newGame, SAVE_VERSION } from '../../src/economy/agents';
+import { lead } from '../../src/economy/map';
 import { checkpoint, resumeBattle, startBattle } from '../../src/economy/battles';
 import { rewardFor } from '../../src/economy/loot';
 import { migrate, readSave } from '../../src/economy/migrations';
@@ -144,7 +145,52 @@ describe('store', () => {
   });
 });
 
+describe('a save from the published 0.2.0', () => {
+  const text = readFileSync(new URL('./fixtures/save-0.2.0.txt', import.meta.url), 'utf8');
+  const old = JSON.parse(text.slice(text.indexOf('{'))) as Save;
+  const now = async (): Promise<Save> => {
+    const store = await openStore(memory().storage, 1);
+    expect(await store.importText(text)).toBe('ok');
+    return store.save;
+  };
+  it('keeps everything that was earned', async () => {
+    const s = await now();
+    expect([old.version, s.version]).toEqual([1, SAVE_VERSION]);
+    for (const key of ['agents', 'modules', 'nextModule', 'zones', 'cycles', 'scrap', 'seen', 'rng'] as const) expect(s[key], key).toEqual(old[key]);
+    expect(s.found.length).toBe(5);
+    expect([s.squad.length, new Set(s.squad).size]).toEqual([3, 3]);
+  });
+  it('pays the fragments of the battle that can no longer be played', async () => {
+    expect([old.battle!.zone, old.battle!.state.wave]).toEqual(['relay5', 4]);
+    const s = await now();
+    expect(s.battle).toBe(null);
+    // Half of 6, times 4 of 8 waves, rounded down.
+    expect(s.fragments).toEqual({ ...old.fragments, decoy: old.fragments.decoy + 1 });
+  });
+  it('puts the zones won on the map, and leads to what was not seen yet', async () => {
+    const s = await now();
+    expect(s.map.cleared).toEqual(['home', 'relay1', 'relay2', 'relay3', 'relay4']);
+    expect(lead(s)).toEqual({ id: 'lamp', scan: false });
+    expect(readSave(JSON.parse(JSON.stringify(s)))).toEqual(s);
+  });
+  it('a game without any win starts on the map from the beginning', () => {
+    const s = readSave({ ...old, zones: {}, battle: null }) as Save;
+    expect([s.map, lead(s)]).toEqual([newGame(1).map, { id: 'home', scan: true }]);
+  });
+});
+
 describe('reading saves', () => {
+  it('repairs a squad or a map that makes no sense', () => {
+    const s = newGame(1);
+    const read = (more: object) => readSave({ ...s, ...more }) as Save;
+    expect(read({ squad: ['tine', 'tine', 'hasp', 'nobody'] }).squad).toEqual(['tine']);
+    expect(read({ squad: [] }).squad).toEqual(['tine', 'lintel']);
+    expect(read({ found: [...AGENT_IDS], squad: [...AGENT_IDS] }).squad).toHaveLength(3);
+    expect(read({ found: [] }).found).toEqual(['tine', 'lintel']);
+    expect(read({ map: { cleared: ['gone', 'relay1', 'relay1'], scanned: ['home', 3], uncovered: [], choices: {} } }).map).toEqual({ cleared: ['home', 'relay1'], scanned: ['home'], uncovered: [], choices: {} });
+    expect(readSave({ ...s, map: { cleared: 3 } })).toBe('damaged');
+    expect(readSave({ ...s, squad: 'tine' })).toBe('damaged');
+  });
   it('runs every migration in order', () => {
     const steps = { 1: (s: Record<string, unknown>) => ({ ...s, a: 1 }), 2: (s: Record<string, unknown>) => ({ ...s, b: s['a'] }) };
     expect(migrate({ version: 1 }, steps, 3)).toEqual({ version: 3, a: 1, b: 1 });
