@@ -1,6 +1,6 @@
 import { ABILITY, BOOST, CHILL, ENEMIES, MARK, RANK, SET3, TICKS_PER_SECOND, VARIANT } from '../content/balance';
 import { freeze } from './effects';
-import { free, fullHp, hitEnemy, isActive, isBoss, isHidden, mark, removeDead, reveal, scaleOf } from './damage';
+import { free, fullHp, hitEnemy, isActive, isBoss, isHidden, isShut, mark, removeDead, reveal, scaleOf } from './damage';
 import { makeRoom } from './enemies';
 import { routes, distance, graphOf } from './graph';
 import { hasRank, hasSet, loadoutOf, rechargeOf } from './loadout';
@@ -178,7 +178,7 @@ const abilities: Record<AgentId, Ability> = {
   },
   bollard: (state, agent) => anchor(state, agent.x, agent.y, ABILITY.anchorRadius),
   plumb(state, _agent, x, y, events) {
-    const e = near(state.enemies.filter((e) => !isHidden(e)), (e) => distance(x, y, e.x, e.y), ABILITY.deadlineReach);
+    const e = near(state.enemies.filter((e) => !isHidden(e) && !isShut(state, e)), (e) => distance(x, y, e.x, e.y), ABILITY.deadlineReach);
     if (!e) return false;
     const over = !isBoss(e) && e.hp <= ABILITY.deadlineShare * ENEMIES[e.kind].hp * scaleOf(state, e);
     hitEnemy(state, e, over ? e.hp : ABILITY.deadlineHurt * loadoutOf(state, 'plumb').damage, events, 'plumb');
@@ -218,7 +218,7 @@ const others: Record<VariantId, Ability> = {
     return true;
   },
   spire(state, agent, x, y, events) {
-    const target = inFront(state, agent, x, y, ABILITY.lanceLength).filter((e) => e.kind !== 'traffic').sort((a, b) => b.hp - a.hp)[0];
+    const target = inFront(state, agent, x, y, ABILITY.lanceLength).filter((e) => e.kind !== 'traffic' && !isShut(state, e)).sort((a, b) => b.hp - a.hp)[0];
     if (!target) return false;
     reveal(target, events);
     hitEnemy(state, target, lance(state) * VARIANT.spire.damage, events, 'tine');
@@ -238,7 +238,7 @@ const others: Record<VariantId, Ability> = {
     if (cable === undefined) return false;
     const { left } = routes({ ...state, echo: null, seals: [], agents: [] });
     for (const e of state.enemies) {
-      if (e.mode !== 'move' || e.cable !== cable || e.kind === 'traffic') continue;
+      if (e.mode !== 'move' || e.cable !== cable || e.kind === 'traffic' || isShut(state, e)) continue;
       // Back is away from the real Core, also for those an Echo has turned around.
       if ((left.get(e.from) ?? 0) < (left.get(e.to) ?? 0)) [e.from, e.to] = [e.to, e.from];
       e.pos = 0;
@@ -388,7 +388,7 @@ const others: Record<VariantId, Ability> = {
   },
   pendulum(state, _agent, _x, _y, events) {
     const most = hasRank(state, 'plumb', RANK.ability) ? VARIANT.pendulum.better : VARIANT.pendulum.targets;
-    const strongest = state.enemies.filter((e) => !isHidden(e)).sort((a, b) => b.hp - a.hp).slice(0, most);
+    const strongest = state.enemies.filter((e) => !isHidden(e) && !isShut(state, e)).sort((a, b) => b.hp - a.hp).slice(0, most);
     if (!strongest.length) return false;
     for (const e of strongest) hitEnemy(state, e, VARIANT.pendulum.damage * loadoutOf(state, 'plumb').damage, events, 'plumb');
     removeDead(state);

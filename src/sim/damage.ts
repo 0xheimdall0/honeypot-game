@@ -148,9 +148,23 @@ export function blast(state: BattleState, x: number, y: number, reach: number, a
   events.push({ type: 'burst', x, y, reach });
   for (const e of state.enemies) if (!isHidden(e) && distance(x, y, e.x, e.y) <= reach) hitEnemy(state, e, amount, events, by);
 }
+/** Remembers a weaker mark that lasts longer than the one on top of it. */
+function keep(state: BattleState, e: EnemyState, until: number, bonus: number): void {
+  if (e.under && e.under.until > state.tick && e.under.bonus > bonus) return;
+  e.under = { until: e.under?.bonus === bonus ? Math.max(e.under.until, until) : until, bonus };
+}
+/** The strong mark is over: the weaker one is back. */
+export function backToMark(state: BattleState, e: EnemyState): void {
+  if (!e.under || e.markedUntil > state.tick) return;
+  const { until, bonus } = e.under;
+  delete e.under;
+  if (until > state.tick) mark(state, e, until, bonus);
+}
 /** Marks an enemy. A stronger mark that is still there stays. */
 export function mark(state: BattleState, e: EnemyState, until: number, bonus = MARK.bonus): void {
-  if (e.markedUntil > state.tick && (e.mark ?? MARK.bonus) > bonus) return;
+  const now = e.mark ?? MARK.bonus;
+  if (e.markedUntil > state.tick && now > bonus) return until > e.markedUntil ? keep(state, e, until, bonus) : undefined;
+  if (now < bonus && e.markedUntil > until) keep(state, e, e.markedUntil, now);
   if (e.markedUntil <= state.tick || (e.mark ?? MARK.bonus) !== bonus) e.markedUntil = 0;
   e.markedUntil = Math.max(e.markedUntil, until);
   if (bonus === MARK.bonus) delete e.mark;

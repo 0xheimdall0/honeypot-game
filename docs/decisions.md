@@ -120,3 +120,6 @@
 - Region 5 needs better modules, not only levels: with levels and ranks alone, power ends at about 440, and the last battle recommends 576.
 - A test asked whether a chip is a trap in one place only. Plumb's Counterweight is weak against crowds and strong against tough enemies, so chips are now measured in two places, as variants already were.
 - Measured with automatic players, six runs through all 40 battles: 7.8 to 9.1 hours, 8.5 on average, and never more than 4 extra wins in a row. This counts 4.7 minutes for each battle with everything around it, which nobody has measured yet. The highest threat level of the last battle is won only by a completely finished squad, about half of the time.
+- Fixed after the review: Hasp no longer refills the shield of an agent that is locked. With high levels and a low rank it could refill faster than ransomware drains, and such a battle never ended. Hasp's Unlock and its rank 3 still end locks.
+- Fixed after the review: the last boss takes no aimed ability while it can't be hurt, a short strong mark no longer ends a longer weak one, and range counts for Plumb's power only with Short Line, because it reaches the whole field already.
+- Until the last page was read once, it is the main button on the map, so closing the app early doesn't hide it.

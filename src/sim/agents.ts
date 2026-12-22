@@ -115,7 +115,8 @@ export function stepAgents(state: BattleState, routes: Routes, events: BattleEve
     if (a.id === 'hasp' && state.tick % TICKS_PER_SECOND === 0 && !hasChip(state, 'hasp', 'a')) {
       const guard = hasChip(state, 'hasp', 'b');
       for (const ally of state.agents) {
-        if (ally.offlineWhy === null && distance(a.x, a.y, ally.x, ally.y) <= rangeOf(state, a) + 30) {
+        // Nobody who is locked, as with Splice: ransomware has to end some day.
+        if (ally.offlineWhy === null && !ally.lockedBy && distance(a.x, a.y, ally.x, ally.y) <= rangeOf(state, a) + 30) {
           const grown = loadoutOf(state, 'hasp').hp * loadoutOf(state, ally.id).shield;
           ally.shield = Math.max(ally.shield, Math.min(HASP_SHIELD.max * (guard ? CHIP.guardian.max : 1) * grown, ally.shield + HASP_SHIELD.perSecond * (guard ? CHIP.guardian.shield : 1) * grown));
         }
@@ -165,11 +166,13 @@ export function stepAgents(state: BattleState, routes: Routes, events: BattleEve
       events.push({ type: 'shot', agent: a.id, enemy: e.id, x: e.x, y: e.y });
       const first = a.id === 'tine' && !e.struck && !e.mask && hasRank(state, 'tine', RANK.passive);
       if (first) e.struck = true;
+      const before = e.hp;
       hitEnemy(state, e, first ? damage * RANK.firstShot : damage * worn(state, a, e), events, a.id);
       if (e.hp > 0) after(state, a, e, damage);
       else if (a.id === 'plumb' && e.hp < 0 && hasRank(state, 'plumb', RANK.passive)) {
-        const next = state.enemies.filter((o) => o.hp > 0 && !isHidden(o) && distance(o.x, o.y, e.x, e.y) <= RANK.overReach).sort((p, q) => distance(p.x, p.y, e.x, e.y) - distance(q.x, q.y, e.x, e.y))[0];
-        if (next) hitEnemy(state, next, -e.hp, events, 'plumb');
+        const next = state.enemies.filter((o) => o.hp > 0 && !isHidden(o) && !isShut(state, o) && distance(o.x, o.y, e.x, e.y) <= RANK.overReach).sort((p, q) => distance(p.x, p.y, e.x, e.y) - distance(q.x, q.y, e.x, e.y))[0];
+        // The part of the shot that was not needed, without the first enemy's mark. The next one may have its own.
+        if (next) hitEnemy(state, next, (damage * -e.hp) / (before - e.hp), events, 'plumb');
       }
       if (a.id === 'vesper') {
         const spotlight = hasChip(state, 'vesper', 'a');

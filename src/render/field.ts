@@ -1,5 +1,5 @@
 import { Application, Container, Graphics, GraphicsContext, Sprite, Texture } from 'pixi.js';
-import { ABILITY, BATTLE, BOMB, CHILL, CHIP, ENEMIES, HOST, RANK, TICKS_PER_SECOND, VARIANT, WORM } from '../content/balance';
+import { ABILITY, BATTLE, BOMB, CHILL, CHIP, ENEMIES, FIND, HOST, RANK, TICKS_PER_SECOND, VARIANT, WORM } from '../content/balance';
 import { agentAt, cableAt, echoNodeAt, friendAt } from '../sim/abilities';
 import { rangeOf } from '../sim/agents';
 import { fullHp, isBoss, isHidden, isShut } from '../sim/damage';
@@ -344,6 +344,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
         }
       }
       if (a.id === selected && a.id === 'moth' && hasChip(s, 'moth', 'b')) under.circle(a.x, a.y, rangeOf(s, a) * CHIP.glow.reach).stroke({ width: 1, color, alpha: 0.35 });
+      if (a.id === selected && a.id === 'wick' && !hasChip(s, 'wick', 'a')) under.circle(a.x, a.y, FIND.reach * loadoutOf(s, 'wick').range).stroke({ width: 1, color, alpha: 0.35 });
       if (a.id === selected) under.circle(a.x, a.y, rangeOf(s, a)).fill({ color, alpha: 0.05 }).stroke({ width: 1, color, alpha: 0.5 });
     }
   };
@@ -434,6 +435,8 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       for (const n of nodes.values()) if (n.kind === 'socket' && !s.agents.some((a) => a.node === n.id)) over.circle(n.x, n.y, 23).stroke({ width: 2, color, alpha: n.id === p.node ? 1 : 0.45 });
       const n = p.node ? nodes.get(p.node)! : p;
       over.circle(n.x, n.y, rangeOf(s, s.agents.find((a) => a.id === p.agent) ?? { id: p.agent, overclock: 0 })).fill({ color, alpha: 0.07 }).stroke({ width: 1.5, color, alpha: p.node ? 0.7 : 0.25 });
+      // How far it finds what is hidden, which is farther than it shoots.
+      if (p.agent === 'wick' && !hasChip(s, 'wick', 'a')) over.circle(n.x, n.y, FIND.reach * loadoutOf(s, 'wick').range).stroke({ width: 1.5, color, alpha: p.node ? 0.5 : 0.2 });
       over.circle(n.x, n.y, 8).fill(color);
       return;
     }
@@ -446,7 +449,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
     }
     if (variant === 'pendulum') {
       const most = hasRank(s, 'plumb', RANK.ability) ? VARIANT.pendulum.better : VARIANT.pendulum.targets;
-      for (const e of s.enemies.filter((e) => !isHidden(e)).sort((a, b) => b.hp - a.hp).slice(0, most)) over.circle(e.x, e.y, 15).stroke({ width: 2.5, color });
+      for (const e of s.enemies.filter((e) => !isHidden(e) && !isShut(s, e)).sort((a, b) => b.hp - a.hp).slice(0, most)) over.circle(e.x, e.y, 15).stroke({ width: 2.5, color });
       return;
     }
     if (variant === 'level') {
@@ -478,7 +481,7 @@ export async function createField(host: HTMLElement, reducedMotion: MediaQueryLi
       const reach = variant === 'needle' || variant === 'backwash' || variant === 'capstan' ? VARIANT[variant].reach : p.agent === 'plumb' ? ABILITY.deadlineReach : ABILITY.swarmReach;
       over.circle(p.x, p.y, reach).stroke({ width: 1, color, alpha: 0.5 });
       // Only those the player can tell apart. Anything else would give away a Trojan.
-      const e = s.enemies.filter((e) => !isHidden(e) && !(firm && isBoss(e))).sort((a, b) => distance(a.x, a.y, p.x, p.y) - distance(b.x, b.y, p.x, p.y))[0];
+      const e = s.enemies.filter((e) => !isHidden(e) && !(firm && isBoss(e)) && !(p.agent === 'plumb' && isShut(s, e))).sort((a, b) => distance(a.x, a.y, p.x, p.y) - distance(b.x, b.y, p.x, p.y))[0];
       if (e && distance(e.x, e.y, p.x, p.y) <= reach) over.circle(e.x, e.y, 15).stroke({ width: 2.5, color });
     } else if (variant === 'rake') {
       const d = distance(agent.x, agent.y, p.x, p.y) || 1;

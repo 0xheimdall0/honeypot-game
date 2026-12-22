@@ -1,6 +1,6 @@
 import { BATTLE, BOMB, BOTNET_CUT, CHILL, CHIP, ENEMIES, FOIL, HOST, MASKS, POWER, RANK, SET3, SPYWARE, TICKS_PER_SECOND, VARIANT, WORM } from '../content/balance';
 import { agentDamage, near, rangeOf } from './agents';
-import { explode, changeFace, hitAgent, hitEnemy, isActive, isBoss, isShut, mark, reveal, scaleOf, unmask } from './damage';
+import { backToMark, explode, changeFace, hitAgent, hitEnemy, isActive, isBoss, isShut, mark, reveal, scaleOf, unmask } from './damage';
 import { distance, graphOf, isSealed, otherEnd, routes, type Routes } from './graph';
 import { hasChip, hasRank, hasSet, loadoutOf } from './loadout';
 import { random } from './rng';
@@ -27,7 +27,7 @@ function letIn(state: BattleState, e: EnemyState): void {
 }
 
 /** What a copy doesn't take over. */
-const FRESH = { swarm: undefined, traces: undefined, ember: undefined, hits: 0 };
+const FRESH = { under: undefined, swarm: undefined, traces: undefined, ember: undefined, hits: 0 };
 const isCut = (state: BattleState, e: EnemyState): boolean => e.kind === 'drone' && state.cutWaves.includes(e.wave);
 const damageOf = (state: BattleState, e: EnemyState): number => ENEMIES[e.kind].damage * (isCut(state, e) ? BOTNET_CUT : 1) * (state.def.tough ?? 1);
 /** How much Hasp slows an enemy at a point. */
@@ -157,6 +157,7 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
   for (const e of state.enemies) {
     if (e.hp <= 0) continue; // destroyed earlier in this tick
     e.age++;
+    backToMark(state, e);
     if (e.kind === 'worm' && e.mode !== 'held' && !(noCopies && (e.burning ?? 0) > state.tick) && !(e.mode === 'move' && inSmoke(state, e.cable)) && e.age > WORM.copyAfter * TICKS_PER_SECOND) {
       e.age = 0;
       if (worms < BATTLE.maxWorms) {

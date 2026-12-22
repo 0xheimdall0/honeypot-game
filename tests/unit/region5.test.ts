@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AGENTS, ENEMIES, HOST, TICKS_PER_SECOND as T } from '../../src/content/balance';
 import { hitEnemy } from '../../src/sim/damage';
 import { spawn } from '../../src/sim/enemies';
+import { PLAIN } from '../../src/sim/loadout';
 import type { AgentId, BattleEvent, BattleState, EnemyState } from '../../src/sim/types';
 import { agent, applyOrder, battle, line, run, runUntil } from './helpers';
 
@@ -87,5 +88,28 @@ describe('the last boss', () => {
     run(t, 300);
     run(copy, 300);
     expect(JSON.parse(JSON.stringify(copy))).toEqual(JSON.parse(JSON.stringify(t)));
+  });
+  it('takes no ability while it is shut: Deadline, Swing and Pierce go to others, or are refused', () => {
+    for (const variant of [undefined, 'pendulum', 'spire'] as const) {
+      const id = variant === 'spire' ? 'tine' : 'plumb';
+      const s = quiet(field([id, 'b']));
+      s.def.loadouts = { [id]: { ...PLAIN, ...(variant ? { variant } : {}) } };
+      const e = boss(s, 1, 50);
+      hit(s, e, FULL);
+      const cast = () => applyOrder(s, { type: 'ability', agent: id, x: 0, y: 150 });
+      expect(cast()[0]!.type, variant).toBe('refused');
+      expect(agent(s, id).abilityReadyAt).toBeLessThanOrEqual(s.tick);
+      const other = Object.assign(spawn(s, 'trojan', 'in'), { from: 'a', to: 'b', cable: 1, pos: 60, mode: 'move', x: 0, y: 160, hp: 1e5, revealed: true });
+      cast();
+      expect(other.hp, variant).toBeLessThan(1e5);
+    }
+  });
+  it('Recoil leaves it where it is while it is shut', () => {
+    const s = quiet(field(['lintel', 'b']));
+    s.def.loadouts = { lintel: { ...PLAIN, variant: 'recoil' } };
+    const e = boss(s, 1, 50);
+    hit(s, e, FULL);
+    applyOrder(s, { type: 'ability', agent: 'lintel', x: 0, y: 150 });
+    expect(e.pos).toBe(50);
   });
 });

@@ -97,6 +97,8 @@ export interface EnemyState {
   spent: boolean;
   /** Extra damage while marked, when it isn't the usual one. */
   mark?: number;
+  /** A weaker mark that lasts longer. */
+  under?: { until: number; bonus: number };
   /** Bandwidth that spyware carries. */
   loot?: number;
   /** What the Collector has taken in. */

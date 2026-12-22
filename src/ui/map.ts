@@ -19,7 +19,7 @@ import { el, setText } from './dom';
 import { action, confirm, page, plain, topBar, type Menu, type Screen } from './menu';
 import { deepPage } from './endless';
 import { interceptPage } from './intercept';
-import { lastPage } from './ending';
+import { isRead, lastPage } from './ending';
 import { helpPage } from './help';
 import { moduleList } from './modules';
 import { canReturn, placePage } from './place';
@@ -79,8 +79,8 @@ function lookAround(menu: Menu, id: string): void {
   });
 }
 
-/** The map. `focus` selects a place, and `then` scans from it at once. */
-export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
+/** The map. `focus` selects a place, or none with null, and `then` scans from it at once. */
+export const homePage = (menu: Menu, focus?: string | null, then?: 'scan'): Screen => {
   let fresh = true;
   return () => {
     const { store, map } = menu;
@@ -89,7 +89,7 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
     if (fresh) {
       scanning = false;
       if (placed) returning = false;
-      if (focus) selected = focus;
+      if (focus !== undefined) selected = focus;
     }
     if (selected && !isVisible(save, selected)) selected = null;
     const next = lead(save);
@@ -126,6 +126,7 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
     const about = selected ?? next?.id ?? null;
     const stranger = selected ? null : toMeet(save);
     const over = leftOver(save);
+    const unread = !save.battle && !stranger && isCleared(save, LAST) && !isRead(save) && (!selected || selected === LAST);
     const last = save.map.cleared.at(-1)!;
     const words = stranger ? M.meet(AGENT_TEXT[stranger].name) : about ? lineOf(save, about) : M.left(over.stars, over.hidden);
     const latest = save.battle || stranger ? null : news(save);
@@ -141,6 +142,7 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
     const main = (): HTMLElement[] => {
       if (save.battle) return [action(T.resume(save.battle.state.wave + 1), menu.resume)];
       if (stranger) return [action(T.step.practice(AGENT_TEXT[stranger].name), () => menu.practice(stranger))];
+      if (unread) return [action(M.lastPage, () => menu.go(lastPage(menu)))];
       if (!about) return isOpen(save, 'endless') ? [action(ENDLESS_TEXT.title, toDeep)] : [];
       const n = nodeOf(about)!;
       const name = nameOf(about);
@@ -163,8 +165,8 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
       !save.battle && selected && isCleared(save, selected) && !isScanned(save, selected) && nodeOf(selected)!.kind === 'battle' && plain(T.fight(nameOf(selected)), () => menu.go(zonePage(menu, selected!))),
       selected && isCleared(save, selected) && canReturn(selected) && plain(M.enter(nameOf(selected)), () => menu.go(placePage(menu, selected!))),
       selected && isScanned(save, selected) && isCleared(save, selected) && nodeOf(selected)!.kind === 'battle' && plain(M.again, () => lookAround(menu, selected!)),
-      !save.battle && isCleared(save, LAST) && (selected === LAST || !about) && plain(M.lastPage, () => menu.go(lastPage(menu))),
-      isOpen(save, 'endless') && !selected && (save.battle || about || stranger) && plain(ENDLESS_TEXT.title, toDeep),
+      !save.battle && !unread && isCleared(save, LAST) && (selected === LAST || !about) && plain(M.lastPage, () => menu.go(lastPage(menu))),
+      isOpen(save, 'endless') && !selected && (save.battle || about || stranger || unread) && plain(ENDLESS_TEXT.title, toDeep),
       pin && plain(pin.text, () => menu.go(zonePage(menu, pin.at[0]!))),
       !pin && !save.battle && !stranger && !['place', 'fight', 'practice'].includes(growth.kind) && plain(stepText(growth), () => follow(menu, growth)),
     ];

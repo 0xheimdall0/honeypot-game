@@ -104,7 +104,13 @@ for (const [option, other] of [['close', 'leave'], ['leave', 'close']] as const)
   await shot(page, info, `last-${option}`);
   await page.getByRole('button', { name: PLACES[LAST]!.answers![option]! }).click();
   await expect(page.getByText(afterOf(LAST, option))).toBeVisible();
-  await page.getByRole('button', { name: 'Continue' }).click();
+  if (option === 'close') {
+    // Closed before Continue: the map leads straight to the last page.
+    await page.evaluate(() => window.honeypot.store.flush());
+    await page.reload();
+    await expect(page.locator('.home .main button')).toHaveText('Read the last page');
+    await page.locator('.home .main button').click();
+  } else await page.getByRole('button', { name: 'Continue' }).click();
   await page.locator('.ending').click({ position: { x: 100, y: 100 } });
   for (const text of [...ENDING[option]!.lines, ENDING[option]!.word]) await expect(page.getByText(text, { exact: true })).toBeInViewport({ ratio: 1 });
   await expect(page.getByText(ENDING[other]!.lines[0]!)).toHaveCount(0);
@@ -115,6 +121,7 @@ for (const [option, other] of [['close', 'leave'], ['leave', 'close']] as const)
   await page.getByRole('button', { name: 'Back to the map' }).click();
   await still(page);
   await expect(page.locator('.home')).toContainText('120 stars and 6 hidden places still to find');
+  await expect(page.locator('.home .main button')).toHaveText('Endless');
   await shot(page, info, `after-${option}`);
   // It can be read again, also after the app was closed, and the answer stays.
   await page.evaluate(() => window.honeypot.store.flush());
@@ -122,6 +129,11 @@ for (const [option, other] of [['close', 'leave'], ['leave', 'close']] as const)
   await page.getByRole('button', { name: 'Read the last page' }).click();
   await expect(page.getByText(ENDING[option]!.lines[0]!)).toBeVisible();
   expect((await save(page)).map.choices[LAST]).toBe(option);
+});
+test('the last page can be read even when the answer is missing in the save', async ({ page }) => {
+  await withSave(page, only());
+  await page.getByRole('button', { name: 'Read the last page' }).click();
+  await expect(page.getByText(ENDING['close']!.word, { exact: true })).toBeVisible();
 });
 test('a signal is caught by pulling and holding, and Vesper comes along', async ({ page }, info) => {
   const start = newGame(1);

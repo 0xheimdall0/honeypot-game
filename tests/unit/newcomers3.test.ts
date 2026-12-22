@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ABILITY, AGENTS, CHIP, ENEMIES, FIND, LAMP, MARK, RANK, TICKS_PER_SECOND as T, VARIANT } from '../../src/content/balance';
+import { mark } from '../../src/sim/damage';
 import { spawn } from '../../src/sim/enemies';
 import { PLAIN, type Loadout } from '../../src/sim/loadout';
 import type { AgentId, BattleState, EnemyKind, EnemyState, VariantId } from '../../src/sim/types';
@@ -167,4 +168,45 @@ it('a battle with both, saved in the middle, goes on the same', () => {
   runUntil(s, () => s.phase !== 'playing', 1200);
   runUntil(copy, () => copy.phase !== 'playing', 1200);
   expect(copy).toEqual(JSON.parse(JSON.stringify(s)));
+});
+
+describe('found in the review', () => {
+  it('what a shot has left over counts a mark once', () => {
+    const s = field(['plumb', 'b', { rank: 5 }]);
+    const [first, next] = [put(s, 'trojan', 'a', 50, 40), put(s, 'worm', 'a', 55, 30)];
+    first.revealed = true;
+    for (const e of [first, next]) Object.assign(e, { markedUntil: 1e6, mark: 0.5 });
+    next.hp = 39; // weaker than the first, so the first is shot
+    const big = AGENTS.plumb.damage;
+    next.hp = 39;
+    const before = next.hp;
+    s.def.loadouts!.plumb!.damage = 50 / big; // 75 with the mark: 40 for the first, 35 for the next
+    run(s, 2);
+    expect(first.hp).toBeLessThanOrEqual(0);
+    expect(before - next.hp).toBeCloseTo(35, 5);
+  });
+  it('a short strong mark does not end a longer weak one', () => {
+    const s = quiet(field(['wick', 'b']));
+    const e = put(s, 'trojan', 'in', 5);
+    mark(s, e, s.tick + 100, 0.3);
+    mark(s, e, s.tick + 10, 0.4);
+    expect(e.mark).toBe(0.4);
+    e.frozen = 1e6;
+    run(s, 20);
+    expect([e.markedUntil > s.tick, e.mark ?? MARK.bonus]).toEqual([true, 0.3]);
+    mark(s, e, s.tick + 10, 0.4);
+    mark(s, e, s.tick + 60, 0.3); // the weak one comes second
+    run(s, 20);
+    expect(e.markedUntil > s.tick).toBe(true);
+    run(s, 100);
+    expect(e.markedUntil > s.tick).toBe(false);
+  });
+  it('a locked agent gets no new shield from Hasp, so that a lock ends some day', () => {
+    const s = quiet(field(['hasp', 'b', { hp: 8 }], ['murmur', 'a']));
+    const e = put(s, 'ransomware', 'a', 0);
+    Object.assign(e, { mode: 'attached', from: 'a' });
+    agent(s, 'murmur').lockedBy = e.id;
+    runUntil(s, () => agent(s, 'murmur').offlineWhy !== null, 60 * T);
+    expect(agent(s, 'murmur').offlineWhy).toBe('down');
+  });
 });

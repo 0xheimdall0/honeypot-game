@@ -1,7 +1,7 @@
 # Honeypot
 
 Cybersecurity tower defense for iPhone, also runs in a PC browser. Offline, no server.
-Design: `docs/spec.md`. `docs/decisions.md` overrides it. Last published: **0.6.0** (M5 part 2 of 3). Next: part 3 (0.7.0), outlined in `docs/superpowers/plans/`.
+Design: `docs/spec.md`. `docs/decisions.md` overrides it. Last published: **0.6.0** (M5 part 2 of 3). Part 3 (0.7.0) is built on `m5-region-5` and waits for the player's go-ahead.
 
 ## Commands
 - `pnpm dev`: play in the browser
