@@ -264,6 +264,16 @@ describe('sets of three', () => {
     run(s, 1);
     expect([lost(e), lost(far)]).toEqual([SET3.overflow.damage, 0]);
   });
+  it('an enemy the blast destroys does nothing more', () => {
+    const s = field(['murmur', 'a', set('overflow')]);
+    quiet(s);
+    agent(s, 'murmur').shield = 3;
+    put(s, 'worm', 'in', 99.9);
+    put(s, 'ransomware', 'in', 99.9, 1);
+    put(s, 'worm', 'in', 60, 1).age = 1e6;
+    run(s, 1);
+    expect([agent(s, 'murmur').lockedBy, s.stats.wormCopies, s.enemies.length]).toEqual([0, 0, 1]);
+  });
   it('Packet Loss sometimes throws slowed enemies back', () => {
     const back = (withHasp: boolean) => {
       const s = field(['tine', 'b', set('packetLoss')], ...(withHasp ? [['hasp', 'a'] as [AgentId, 'a']] : []));

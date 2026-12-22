@@ -59,6 +59,29 @@ test('levels up by tapping and by holding, and stops when money runs out', async
   expect(agents.tine.spentCycles + cycles).toBe(400);
   expect(agents.tine.level).toBeGreaterThan(4);
 });
+test('holding stops when the finger lifts, the app is left or another page opens', async ({ page }) => {
+  await withSave(page, { ...RICH });
+  for (const how of ['touchend', 'touchcancel', 'hidden', 'page'] as const) {
+    await agent(page, 'Tine');
+    // The page is drawn again on every press, so the touched button is gone when the finger lifts.
+    const [during, after] = await page.evaluate(async (how) => {
+      const level = () => window.honeypot.store.save.agents.tine.level;
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const button = [...document.querySelectorAll('button')].find((b) => b.textContent!.startsWith('Level up for'))!;
+      button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+      await wait(500);
+      if (how === 'hidden') document.dispatchEvent(new Event('visibilitychange'));
+      else if (how === 'page') document.querySelector<HTMLElement>('.back')!.click();
+      else button.dispatchEvent(new Event(how));
+      const during = level();
+      await wait(900);
+      return [during, level()];
+    }, how);
+    expect(during).toBeGreaterThan(1);
+    expect(after, how).toBe(during);
+    if (how !== 'page') await page.getByRole('button', { name: 'Network' }).click();
+  }
+});
 test('the agent page: rank, chip and modules fit on screen and work', async ({ page }, info) => {
   const base = await (async () => { await openApp(page); return save(page); })();
   const lintel = { ...base.agents.lintel, level: 17, rank: 2, modules: [1, 2, null] as [number, number, null], spentCycles: 3000, spentFragments: 10 };
@@ -112,6 +135,17 @@ test('modules: compare, put on, upgrade, change a stat and keep the old one', as
   const s = await save(page);
   expect([s.agents.tine.modules[0], s.modules[0]!.plus, s.modules[0]!.extras[0], s.reroll]).toEqual([1, 8, { stat: 'hp', value: 4 }, null]);
 });
+test('an open stat choice in another module is shown instead of a dead end', async ({ page }) => {
+  await withSave(page, { ...RICH, seen: ['system.levels', 'system.modules'], modules: MANY, reroll: { module: 2, index: 0, offer: { stat: 'range', value: 3 } } });
+  await page.getByRole('button', { name: 'Modules' }).click();
+  await page.locator('.module', { hasText: 'Overflow' }).click();
+  await page.getByRole('button', { name: /^Change one extra stat/ }).click();
+  await page.locator('.card .pick').first().click();
+  await expect(page.getByText('Keep which one?')).toBeVisible();
+  await expect(page.getByRole('status')).toBeVisible();
+  await page.getByRole('button', { name: 'Keep the old' }).click();
+  expect((await save(page)).reroll).toBe(null);
+});
 test('mass recycling shows what goes, and leaves what is worn', async ({ page }, info) => {
   await openApp(page);
   const base = await save(page);
@@ -121,7 +155,7 @@ test('mass recycling shows what goes, and leaves what is worn', async ({ page },
   await page.getByRole('button', { name: 'Common', exact: true }).click();
   await expect(page.getByText('15 modules')).toBeVisible();
   await page.getByRole('button', { name: 'Recycle 14 for 70 Scrap' }).click();
-  await expect(page.getByText(/1 stay/)).toBeVisible();
+  await expect(page.getByText(/14 common.*1 stay/)).toBeVisible();
   await page.getByRole('button', { name: 'Recycle 14 for 70 Scrap' }).click();
   const s = await save(page);
   expect([s.modules.length, s.scrap, s.modules.some((m) => m.id === 5)]).toEqual([5, 970, true]);
@@ -166,7 +200,7 @@ test('a closed battle resumes at its wave, and can be ended', async ({ page }, i
   await page.getByRole('button', { name: 'End this battle' }).click();
   await expect(page.getByRole('button', { name: 'Fight at Old Mail Relay' })).toBeVisible();
   const s = await save(page);
-  expect([s.battle, s.fragments.hunter]).toEqual([null, 1]);
+  expect([s.battle, s.fragments.hunter]).toEqual([null, 0]);
 });
 test('export, start over, import gives the game back', async ({ page }, info) => {
   await withSave(page, { ...WON, cycles: 4321 });
@@ -192,6 +226,24 @@ test('export, start over, import gives the game back', async ({ page }, info) =>
   await load(good);
   await expect(page.getByRole('status')).toHaveText('Save imported.');
   expect((await save(page)).cycles).toBe(4321);
+});
+test('full storage is explained when importing, starting over or exporting fails', async ({ page }) => {
+  await withSave(page, { ...WON, cycles: 4321 });
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('full'); }; });
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await expect(page.getByRole('status')).toHaveText(/could not be saved/);
+  expect((await save(page)).cycles).toBe(4321);
+});
+test('Leave is gone once the battle has ended', async ({ page }) => {
+  await startBattle(page);
+  await win(page);
+  await page.waitForFunction(() => window.honeypot.state.phase === 'won');
+  await page.evaluate(() => window.honeypot.loop.setPaused(true));
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
+  expect(await page.evaluate(() => document.querySelector<HTMLElement>('.leave')!.hidden)).toBe(true);
+  await expect(page.getByRole('heading', { name: 'Network held' })).toBeVisible();
 });
 test('a damaged save is explained, not erased', async ({ page }, info) => {
   await withSave(page, { cycles: 5 });

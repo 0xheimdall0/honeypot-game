@@ -101,6 +101,39 @@ describe('store', () => {
     expect((await openStore(m.storage, 1)).save.cycles).toBe(77);
     expect(m.data['save.replaced']).toBeTruthy();
   });
+  it('leaving two newer copies by importing or starting over lasts after closing', async () => {
+    const good = (await openStore(memory().storage, 7));
+    good.act(give(777));
+    const text = good.exportText();
+    for (const leave of [(s: Store) => s.importText(text), (s: Store) => s.startOver(1)]) {
+      const m = memory();
+      const store = await openStore(m.storage, 7);
+      for (let i = 0; i < 2; i++) {
+        store.act((s) => ({ ok: true, save: { ...s, version: 999 } }));
+        await store.flush();
+      }
+      const old = await openStore(m.storage, 1);
+      expect(old.problem).toBe('newer');
+      await leave(old);
+      const again = await openStore(m.storage, 1);
+      expect([again.problem, again.save]).toEqual([null, old.save]);
+    }
+  });
+  it('a full device refuses to import or start over, and keeps the game', async () => {
+    for (const failsAt of [1, 2]) {
+      const m = memory();
+      let sets = -1;
+      const store = await openStore({ get: m.storage.get, set: async (k, v) => { if (sets >= 0 && ++sets >= failsAt) throw new Error('full'); await m.storage.set(k, v); } }, 7);
+      store.act(give(5));
+      await store.flush();
+      const text = store.exportText();
+      sets = 0;
+      expect(await store.importText(text)).toBe('failed');
+      sets = 0;
+      expect(await store.startOver(1)).toBe(false);
+      expect([store.save.cycles, (await openStore(m.storage, 1)).save.cycles]).toEqual([5, 5]);
+    }
+  });
   it('an import that is damaged changes nothing', async () => {
     const m = memory();
     const store = await openStore(m.storage, 7);
@@ -120,6 +153,14 @@ describe('reading saves', () => {
     const s = JSON.parse(JSON.stringify(newGame(1))) as Save;
     delete (s.agents as Partial<Save['agents']>).vesper;
     expect(readSave(s)).toEqual(newGame(1));
+  });
+  it('drops an unfinished battle or stat choice that makes no sense', () => {
+    const s = startBattle(newGame(1), 'relay1');
+    if (!s.ok) throw new Error(s.reason);
+    const kept = readSave(s.save) as Save;
+    expect(kept.battle).toEqual(s.save.battle);
+    const odd = readSave({ ...s.save, battle: { zone: 'relay1', state: { def: {} } }, reroll: { module: 9, index: 0, offer: { stat: 'hp', value: 1 } }, seen: ['a', 3, null] }) as Save;
+    expect([odd.battle, odd.reroll, odd.seen]).toEqual([null, null, ['a']]);
   });
   it('refuses nonsense', () => {
     const s = newGame(1);

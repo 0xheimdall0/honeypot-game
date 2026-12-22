@@ -82,7 +82,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input, onLeave:
 
       setText(bandwidth, String(Math.floor(state.bandwidth)));
       pause.classList.toggle('on', loop.paused);
-      leave.hidden = !loop.paused;
+      leave.hidden = !loop.paused || state.phase !== 'playing';
       pause.ariaLabel = loop.paused ? T.resume : T.pause;
       setText(speed, `${loop.speed}x`);
 

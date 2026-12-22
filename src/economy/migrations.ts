@@ -2,6 +2,7 @@ import { GROWTH, MODULE, SET_BONUS } from '../content/balance';
 import { ZONES } from '../content/zones';
 import { AGENT_IDS, FAMILIES, newAgent, SAVE_VERSION } from './agents';
 import { STATS } from './modules';
+import type { BattleState } from '../sim/types';
 import type { AgentSave, Module, Save } from './types';
 
 type Data = Record<string, unknown>;
@@ -29,6 +30,11 @@ function goodModule(m: Module): boolean {
     && count(m.spent) && Array.isArray(m.extras) && m.extras.every(goodExtra);
 }
 
+function goodBattle(b: BattleState): boolean {
+  return object(b) && object(b.def) && object(b.def.network) && Array.isArray(b.def.waves) && object(b.stats) && [b.agents, b.enemies, b.spawned].every(Array.isArray)
+    && count(b.tick) && count(b.wave, b.def.waves.length - 1) && [b.core, b.bandwidth].every(Number.isFinite) && b.phase === 'playing';
+}
+
 /** Turns stored data into a save, or says why not. Fills in what later versions of the game added. */
 export function readSave(data: unknown): Save | 'damaged' | 'newer' {
   if (!object(data) || !count(data['version'])) return 'damaged';
@@ -42,6 +48,7 @@ export function readSave(data: unknown): Save | 'damaged' | 'newer' {
   for (const z of Object.values(s.zones)) if (!object(z) || !count(z.wins) || !count(z.dry) || !Array.isArray(z.stars)) return 'damaged';
   if (s.reroll && !(count(s.reroll.module) && count(s.reroll.index) && goodExtra(s.reroll.offer))) return 'damaged';
   // A battle in a zone that no longer exists can't be finished.
-  const battle = s.battle && ZONES.some((z) => z.id === s.battle!.zone) && object(s.battle.state) && object(s.battle.state.def) ? s.battle : null;
-  return { ...s, agents, battle };
+  const battle = object(s.battle) && ZONES.some((z) => z.id === s.battle!.zone) && goodBattle(s.battle.state) ? s.battle : null;
+  const reroll = s.reroll && s.modules.find((m) => m.id === s.reroll!.module)?.extras[s.reroll.index] ? s.reroll : null;
+  return { ...s, agents, battle, reroll, seen: s.seen.filter((x) => typeof x === 'string') };
 }

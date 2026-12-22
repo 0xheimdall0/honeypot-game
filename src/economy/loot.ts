@@ -32,7 +32,7 @@ export function rewardFor(save: Save, result: BattleResult): { save: Save; loot:
     s.battle = null;
     const share = result.won ? 1 : (LOSS_SHARE * result.wavesCleared) / zone.battle.waves.length;
     for (const [family, amount] of Object.entries(zone.drops.fragments) as [Family, number][]) {
-      const got = Math.ceil(amount * share);
+      const got = Math.floor(amount * share);
       if (!got) continue;
       loot.fragments[family] = got;
       s.fragments[family] += got;

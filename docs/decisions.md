@@ -49,7 +49,7 @@
 ## Growth, saves and loot, added while building M2
 
 - Six short zones in a row stand in for the map until M3. Their names and enemies may change.
-- A lost battle still gives part of the fragments: half of a win's, times the share of waves cleared. Ending a battle early counts as a loss.
+- A lost battle still gives part of the fragments: half of a win's, times the share of waves cleared, rounded down. (The plan rounded up, but then giving up after one wave earned fragments faster than winning.) Ending a battle early counts as a loss.
 - A battle left halfway resumes from the start of its wave. Rewards are paid once.
 - The hint about what is new appears one system at a time: levels, then modules, then ranks.
 - Shields grow with the integrity of the agent that gives them. Lintel with Keystone can't be moved.

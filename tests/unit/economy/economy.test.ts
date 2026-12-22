@@ -146,9 +146,9 @@ describe('loot', () => {
     expect(rewardFor(save, WIN)).toBe(null);
   });
   it('the same save gives the same loot', () => expect(fight(newGame(3))).toEqual(fight(newGame(3))));
-  it('a loss keeps half of the fragments earned, rounded up, and nothing for no waves', () => {
+  it('a loss keeps half of the fragments earned, rounded down, so giving up early earns nothing', () => {
     const lose = (wavesCleared: number) => fight(newGame(1), { won: false, stars: [false, false, false], wavesCleared }).save;
-    expect([0, 1, 4, 7].map((n) => lose(n).fragments.hunter)).toEqual([0, 1, 2, 3]);
+    expect([0, 1, 4, 7].map((n) => lose(n).fragments.hunter)).toEqual([0, 0, 1, 2]);
     expect([lose(7).cycles, lose(7).modules.length, isOpen(lose(7), 'relay2')]).toEqual([0, 0, false]);
   });
   it('a win opens the next zone, and stars are kept', () => {

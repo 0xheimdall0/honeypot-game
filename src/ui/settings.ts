@@ -9,9 +9,9 @@ export const VERSION = `Honeypot ${__APP_VERSION__}, build ${__BUILD_NUMBER__}`;
 
 const importSave = (menu: Menu): void => takeFile((text) => void menu.store.importText(text).then((result) => {
   if (result === 'ok') menu.go(homePage(menu));
-  menu.say(result === 'ok' ? T.imported : result === 'newer' ? T.importNewer : T.importBad);
+  menu.say({ ok: T.imported, newer: T.importNewer, damaged: T.importBad, failed: T.notSaved }[result]);
 }));
-const startOver = (menu: Menu, back: Screen): Screen => confirm(menu, T.startOverTitle, T.startOverText, T.startOver, back, () => void menu.store.startOver(newSeed()).then(() => menu.go(homePage(menu))));
+const startOver = (menu: Menu, back: Screen): Screen => confirm(menu, T.startOverTitle, T.startOverText, T.startOver, back, () => void menu.store.startOver(newSeed()).then((done) => (done ? menu.go(homePage(menu)) : menu.say(T.notSaved))));
 
 export const settingsPage = (menu: Menu): Screen => {
   const self: Screen = () => {
@@ -19,7 +19,7 @@ export const settingsPage = (menu: Menu): Screen => {
     return page('settings', topBar(menu, [T.network, homePage(menu)]),
       el('h1', { textContent: T.settings }),
       el('ul', { class: 'scroll' },
-        row(T.export, T.exportText, () => void giveFile(menu.store.exportText()).then((done) => done && menu.say(T.exported))),
+        row(T.export, T.exportText, () => void giveFile(menu.store.exportText()).then((done) => done && menu.say(T.exported), () => menu.say(T.notSaved))),
         row(T.import, T.importText, () => importSave(menu)),
         row(T.startOver, T.startOverText, () => menu.go(startOver(menu, self)))),
       el('p', { id: 'version', class: 'quiet', textContent: VERSION }));

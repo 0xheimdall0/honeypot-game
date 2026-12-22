@@ -1,5 +1,5 @@
 import { AGENT_TEXT } from '../content/text';
-import { MENU as T, RARITY_TEXT, SET_TEXT, setTwo, SLOT_TEXT, STAT_TEXT, statValue } from '../content/growth-text';
+import { MENU as T, RARITY_TEXT, REASON_TEXT, SET_TEXT, setTwo, SLOT_TEXT, STAT_TEXT, statValue } from '../content/growth-text';
 import { AGENT_IDS } from '../economy/agents';
 import { equip, keepStat, mainValue, moduleOf, recycle, recycleValue, rerollCost, rerollStat, setLocked, upgradeCost, upgradeModule, wearer, whyKeep } from '../economy/modules';
 import { agentPower, loadout, powerOf } from '../economy/power';
@@ -40,6 +40,7 @@ export function moduleList(menu: Menu, from?: { agent: AgentId; slot: Slot; back
     shown.sort((a, b) => worth.get(b.id)! - worth.get(a.id)! || b.id - a.id);
     const free = shown.filter((m) => whyKeep(save, m.id) === null);
     const scrap = free.reduce((sum, m) => sum + recycleValue(m), 0);
+    const what = RARITY_TEXT.map((t, i) => [free.filter((m) => m.rarity === i).length, t.toLowerCase()] as const).filter(([n]) => n).map(([n, t]) => `${n} ${t}`).join(', ');
     const row = (m: Module): HTMLElement => {
       const by = wearer(save, m.id);
       return el('li', {}, el('button', { type: 'button', class: 'module', onclick: () => menu.go(modulePage(menu, m.id, self, from?.agent ?? null)) },
@@ -54,7 +55,7 @@ export function moduleList(menu: Menu, from?: { agent: AgentId; slot: Slot; back
       choice('Set', [[T.anySet, null], ...(Object.keys(SET_TEXT) as SetId[]).map((id): [string, SetId | null] => [SET_TEXT[id].name, id])], filter.set, (value) => set({ set: value })),
       shown.length ? el('ul', { class: 'scroll' }, ...shown.map(row)) : el('p', { class: 'quiet empty', textContent: T.noModules }),
       from || !shown.length ? null : el('div', { class: 'foot' }, free.length
-        ? action(T.recycleAll(free.length, scrap), () => menu.go(confirm(menu, T.recycleTitle(free.length), T.recycleText(scrap, shown.length - free.length), T.recycleAll(free.length, scrap), self, () => {
+        ? action(T.recycleAll(free.length, scrap), () => menu.go(confirm(menu, T.recycleTitle(free.length), T.recycleText(scrap, shown.length - free.length, what), T.recycleAll(free.length, scrap), self, () => {
           menu.act((s) => recycle(s, free.map((m) => m.id)));
           menu.go(self);
         })), true)
@@ -84,7 +85,11 @@ export function modulePage(menu: Menu, id: number, back: Screen, agent: AgentId 
       el('b', { class: 'set', textContent: x ? moduleName(x) : T.nothing }),
       x ? el('ul', {}, line(x.main, mainValue(x), 'main'), ...x.extras.map((e, i) => line(e.stat, e.value, mine && choosing ? 'pick' : '', mine && choosing ? () => {
         choosing = false;
-        if (!menu.act((s) => rerollStat(s, id, i))) menu.refresh();
+        const open = save.reroll?.module;
+        if (menu.act((s) => rerollStat(s, id, i))) return;
+        if (open === undefined) return menu.refresh();
+        menu.go(modulePage(menu, open, self, null));
+        menu.say(REASON_TEXT.waiting);
       } : undefined))) : null);
     const cost = upgradeCost(m);
 

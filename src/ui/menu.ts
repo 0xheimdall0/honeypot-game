@@ -27,23 +27,35 @@ export const action = (label: string, onclick: () => void, quiet = false): HTMLB
   el('button', { class: quiet ? 'action second' : 'action', type: 'button', onclick }, el('span', { textContent: label }));
 export const plain = (label: string, onclick: () => void): HTMLButtonElement => el('button', { class: 'plain', type: 'button', textContent: label, onclick });
 
+let stopHold = (): void => undefined;
+/** Ends a hold, for when another page opens or the app is left. */
+export const endHold = (): void => stopHold();
 /** A button that repeats while held, faster and faster. `press` returns false to stop. */
 export function holdButton(label: string, press: () => boolean): HTMLButtonElement {
   const button = action(label, () => undefined);
   button.onpointerdown = (down) => {
     if (down.button) return;
+    stopHold();
     let timer = 0;
     let wait = 420;
+    let ended = false;
     const stop = (): void => {
       clearTimeout(timer);
+      ended = true;
       for (const type of ['pointerup', 'pointercancel', 'blur']) removeEventListener(type, stop);
+      document.removeEventListener('visibilitychange', stop);
     };
+    stopHold = stop;
     const again = (): void => {
       if (!press()) return stop();
+      if (ended) return;
       wait = Math.max(60, wait * 0.8);
       timer = window.setTimeout(again, wait);
     };
     for (const type of ['pointerup', 'pointercancel', 'blur']) addEventListener(type, stop);
+    document.addEventListener('visibilitychange', stop);
+    // Each press draws the page again and removes this button. Touch events still reach it, pointer events may not.
+    button.ontouchend = button.ontouchcancel = stop;
     again();
   };
   // Keyboards and screen readers send a click without a pointer.

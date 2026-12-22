@@ -86,6 +86,7 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
   const copies: EnemyState[] = [];
 
   for (const e of state.enemies) {
+    if (e.hp <= 0) continue; // destroyed earlier in this tick
     e.age++;
     if (e.kind === 'worm' && e.mode !== 'held' && e.age > WORM.copyAfter * TICKS_PER_SECOND) {
       e.age = 0;

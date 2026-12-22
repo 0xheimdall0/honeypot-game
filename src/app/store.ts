@@ -35,8 +35,9 @@ export interface Store {
   /** Waits until everything is stored. */
   flush(): Promise<void>;
   exportText(): string;
-  importText(text: string): Promise<'ok' | 'damaged' | 'newer'>;
-  startOver(seed: number): Promise<void>;
+  /** 'failed' or false: it couldn't be stored, and the game is as it was. */
+  importText(text: string): Promise<'ok' | 'damaged' | 'newer' | 'failed'>;
+  startOver(seed: number): Promise<boolean>;
 }
 
 /** Keeps two copies and always writes over the older one, so one of them is whole at any moment. */
@@ -64,7 +65,8 @@ export async function openStore(storage: DeviceStorage, seed: number): Promise<S
       waiting = false;
       try {
         // A damaged copy is kept aside before it is written over.
-        if (broken.length) await storage.set('save.broken', broken.splice(0).join('\n'));
+        if (broken.length) await storage.set('save.broken', broken.join('\n'));
+        broken.length = 0;
         await storage.set(SLOTS[next]!, pack(++n, save));
         next = 1 - next;
         writeFailed = false;
@@ -74,12 +76,21 @@ export async function openStore(storage: DeviceStorage, seed: number): Promise<S
     });
     return writing;
   };
-  const replace = async (by: Save): Promise<void> => {
+  const replace = async (by: Save): Promise<boolean> => {
     await writing;
-    await storage.set('save.replaced', problem ? raw.filter(Boolean).join('\n') : pack(n, save));
+    const before = { problem, save };
+    try {
+      await storage.set('save.replaced', problem ? raw.filter(Boolean).join('\n') : pack(n, save));
+    } catch {
+      return false;
+    }
     problem = null;
     save = by;
     await write();
+    // Both copies were unusable. One left behind could win again at the next start.
+    if (before.problem && !writeFailed) await write();
+    if (writeFailed) ({ problem, save } = before);
+    return !writeFailed;
   };
 
   return {
@@ -101,8 +112,7 @@ export async function openStore(storage: DeviceStorage, seed: number): Promise<S
       if (!clean.startsWith(`${EXPORT_MARK}.`)) return 'damaged';
       const read = unpack(clean.slice(EXPORT_MARK.length + 1)).save;
       if (typeof read === 'string') return read;
-      await replace(read);
-      return 'ok';
+      return (await replace(read)) ? 'ok' : 'failed';
     },
     startOver: (newSeed) => replace(newGame(newSeed)),
   };

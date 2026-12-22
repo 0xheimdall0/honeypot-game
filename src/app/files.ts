@@ -4,7 +4,7 @@ import { Share } from '@capacitor/share';
 
 const NAME = 'honeypot-save.txt';
 
-/** Hands a file to the player: the share sheet on the iPhone, a download in a browser. False when they cancel. */
+/** Hands a file to the player: the share sheet on the iPhone, a download in a browser. False when they cancel. Throws when it can't be written. */
 export async function giveFile(text: string): Promise<boolean> {
   if (Capacitor.isNativePlatform()) {
     const { uri } = await Filesystem.writeFile({ path: NAME, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
@@ -26,6 +26,7 @@ export async function giveFile(text: string): Promise<boolean> {
 export function takeFile(onText: (text: string) => void): void {
   const input = document.createElement('input');
   input.type = 'file';
+  input.accept = '.txt,text/plain'; // without it, iPhones also offer the camera
   input.onchange = () => void input.files?.[0]?.text().then(onText);
   input.click();
 }

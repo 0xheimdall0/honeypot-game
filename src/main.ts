@@ -14,7 +14,7 @@ import { el } from './ui/dom';
 import { createHud, type Hud } from './ui/hud';
 import { hint, learn, recall } from './ui/hints';
 import { follow, homePage } from './ui/home';
-import { refusal, type Menu, type Screen } from './ui/menu';
+import { endHold, refusal, type Menu, type Screen } from './ui/menu';
 import { result } from './ui/panels';
 import { problemPage } from './ui/settings';
 
@@ -42,6 +42,7 @@ function createMenu(field: Field, store: Menu['store'], play: () => void): Menu 
   const menu: Menu = {
     store,
     go(screen) {
+      endHold();
       running = null;
       notice.textContent = '';
       field.app.ticker.stop();
