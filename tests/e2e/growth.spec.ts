@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { ZONES } from '../../src/content/zones';
 import type { Module, Save } from '../../src/economy/types';
-import { deploy, module, openApp, save, shot, startBattle, withSave, WON } from './helpers';
+import { deploy, module, openApp, save, shot, startBattle, withSave, WON, noGame } from './helpers';
 
 const win = (page: Page) => page.evaluate(() => {
   const s = window.honeypot.state;
@@ -258,7 +258,7 @@ test('Leave is gone once the battle has ended', async ({ page }) => {
 test('a damaged save is explained, not erased', async ({ page }, info) => {
   await withSave(page, { cycles: 5 });
   // From a page without the game, because the game saves once more when it closes.
-  await page.goto('/missing.txt');
+  await noGame(page);
   await page.evaluate(() => {
     for (const k of Object.keys(localStorage)) if (k.includes('save.')) localStorage.setItem(k, 'junk');
   });

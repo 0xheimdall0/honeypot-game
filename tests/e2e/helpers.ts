@@ -30,12 +30,18 @@ export async function openApp(page: Page, met = true): Promise<void> {
   await expect(page.getByRole('button', { name: /^Fight at|^Resume|^Scan from/ })).toBeVisible();
 }
 const VETERAN: Partial<Save> = { found: ['tine', 'lintel', 'vesper', 'hasp', 'murmur'], map: { cleared: ['home'], scanned: ['home'], uncovered: [], choices: {} } };
+/** A page of the same address where no game runs. The preview server answers every unknown address with the game, which saves as it opens and closes. */
+export async function noGame(page: Page): Promise<void> {
+  await page.route('**/no-game', (route) => route.fulfill({ contentType: 'text/html', body: '<title>no game</title>' }));
+  await page.goto('/no-game');
+  expect(await page.title()).toBe('no game');
+}
 /** Opens the app with this in storage: a game with all five agents, and these changes. Later in a test, it changes the game that is there. */
 export async function withSave(page: Page, patch: Partial<Save>): Promise<void> {
   if (page.url() === 'about:blank') {
     const start = newGame(1);
     const text = pack(1, { ...start, ...VETERAN, ...patch, seen: [...new Set([...MET, ...(patch.seen ?? [])])] });
-    await page.goto('/missing.txt');
+    await noGame(page);
     await page.evaluate((text) => localStorage.setItem('CapacitorStorage.save.a', text), text);
     await page.goto('/?test');
   } else {
