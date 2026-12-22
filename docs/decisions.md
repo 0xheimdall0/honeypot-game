@@ -1,0 +1,29 @@
+# Decisions
+
+`docs/spec.md` is the approved design. Where this file differs, this file wins.
+
+## Approved by the player, 2026-12-22
+
+1. **One of each agent per battle.** No duplicate deployments. Early networks are small, and overclocking is the main Bandwidth cost.
+2. **Agents can be damaged.** At zero integrity an agent goes offline for about 10 seconds, then reboots on its socket. Never lost; nothing carries over after the battle.
+3. **A longer game with room to grow.** The game must last multiple days and be easy to expand, even if it is harder and takes longer to farm. (This replaces the suggested 5 to 7 hour story.)
+4. **Offline loot is capped.** A full 24 hours gives about 6 wins' worth of Cycles and Scrap. No fragments or Signals. (Replaces "about 25% of active play".)
+5. **Echo replays count as wins** in "first agent at rank 5 in 20 to 25 wins".
+
+## How decision 3 is applied (my numbers, to be proved by the economy bot)
+
+| Target | Value |
+|---|---|
+| Main story | 8 to 12 hours, as in the spec |
+| Extra wins needed in a row, regions 1 and 2 | at most 2, as in the spec |
+| Extra wins needed in a row, regions 3 to 5 | at most 4 (the spec said 2) |
+| Everything: stars, threat levels, all agents, strong builds | 40 hours or more |
+
+- Later zones are harder. Good timing and good builds reduce the extra wins needed.
+- Unchanged: a meaningful upgrade every 2 to 3 battles, and no energy, lives, timers or streaks.
+- Regions, zones, agents, enemies, sets and endless networks are data. Adding one must not need engine changes or break an old save.
+
+## Small choices
+
+- Git commits use the GitHub no-reply address, because the repo may be public.
+- App identifier: `dev.heimdall.honeypot`. It must never change, or updates would lose the save.
