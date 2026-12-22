@@ -58,7 +58,7 @@ test('all sides look different, also small', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Agents' }).click();
   await shot(page, info, 'intercept-worn');
 });
-for (const squad of [['lintel', 'tine', 'murmur', 'hasp', 'vesper'], ['cinder', 'sleet', 'rime', 'moth'], ['foil', 'eddy', 'splice', 'bollard', 'tine']] as AgentId[][]) test(`every variant of ${squad.join(', ')} can be aimed and used in a battle`, async ({ page }, info) => {
+for (const squad of [['lintel', 'tine', 'murmur', 'hasp', 'vesper'], ['cinder', 'sleet', 'rime', 'moth'], ['foil', 'eddy', 'splice', 'bollard', 'tine'], ['plumb', 'wick', 'tine']] as AgentId[][]) test(`every variant of ${squad.join(', ')} can be aimed and used in a battle`, async ({ page }, info) => {
   test.setTimeout(60_000);
   await startBattle(page, squad);
   for (const v of VARIANT_IDS.filter((v) => squad.includes(VARIANTS[v].agent))) {
@@ -82,14 +82,14 @@ for (const squad of [['lintel', 'tine', 'murmur', 'hasp', 'vesper'], ['cinder', 
       return agents.length === 1 && !!first;
     });
     if (v === 'skeleton') await page.evaluate(() => Object.assign(window.honeypot.state.agents[0]!, { lockedBy: 0 }));
+    const friend = v === 'dummy' || v === 'jumper' || v === 'candle';
     // These help someone else, so someone else has to be there.
-    if (v === 'dummy' || v === 'jumper') await page.evaluate(() => { const { state: s } = window.honeypot; s.agents.push({ ...structuredClone(s.agents[0]!), id: 'tine', node: 'a', x: 60, y: 200, abilityReadyAt: 9999 }); });
-    const friend = v === 'dummy' || v === 'jumper';
+    if (friend) await page.evaluate(() => { const { state: s } = window.honeypot; s.agents.push({ ...structuredClone(s.agents[0]!), id: 'tine', node: 'a', x: 60, y: 200, abilityReadyAt: 9999 }); });
     const still = agent === 'murmur' || friend;
     const e = friend ? [60, 200] : agent === 'murmur' ? c : await page.evaluate(() => { const e = window.honeypot.state.enemies[0]!; return [e.x, e.y]; });
     await drag(page, await dial(page, agent), await at(e[0]!, e[1]!), false);
     await page.waitForTimeout(60);
-    if (['rake', 'needle', 'static', 'smoke', 'icicle', 'siphon', 'dummy', 'gyre', 'capstan', 'mooring', 'troupe'].includes(v)) await shot(page, info, `aim-${v}`);
+    if (['rake', 'needle', 'static', 'smoke', 'icicle', 'siphon', 'dummy', 'gyre', 'capstan', 'mooring', 'troupe', 'pendulum', 'level', 'flash', 'candle'].includes(v)) await shot(page, info, `aim-${v}`);
     // The enemy walked on while the picture was taken, and the finger goes along.
     if (!still) await page.mouse.move(...await page.evaluate(() => { const { state, field } = window.honeypot; const e = state.enemies[0]!; return field.toScreen(e.x, e.y); }));
     await page.mouse.up();

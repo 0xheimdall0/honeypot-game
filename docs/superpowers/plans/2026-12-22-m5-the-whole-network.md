@@ -201,14 +201,14 @@ Same way of working as part 2. All numbers are starting points for the bots.
 | Ability | Deadline: one enemy is destroyed at once when little of it is left. Otherwise it takes a heavy hit. A boss only takes the hit | Lamp: a light that stays. Enemies in it are found, and take more damage |
 | Rank 3 | Ready again in half the time when it destroys someone | The light lasts longer |
 | Rank 5 | What a shot has left over hits the next enemy nearby | Whoever Wick finds is marked |
-| Chip a | Counterweight: shoots half as often, hits more than twice as hard | Long Wick: finds everything on the whole field, but never shoots |
+| Chip a | Counterweight: shoots a third less often, hits more than twice as hard | Long Wick: finds everything on the whole field, all of it takes a little more damage, but never shoots |
 | Chip b | Short Line: reaches only a part of the field, shoots much faster | Trimmed: reaches half as far, hits several times as hard |
 | Variant 1 | Pendulum: hits the three strongest enemies | Flash: a large circle is found, and stands still for a moment |
 | Variant 2 | Level: a line across the whole field hits everything on it | Candle: a light at one agent. It reaches farther and hits harder |
 
 **Rules that must hold:** a masked or hidden enemy is never destroyed by Deadline; the last boss can always be beaten, also by a squad that can't reach every part of the field; a battle always ends; battles, runs and saves from 0.6.0 go on unchanged; everything can still be played after the end.
 
-- [ ] **Task 1:** Plumb and Wick. One failing test for each line of the table, then rules, words, outlines, aiming, practice.
+- [x] **Task 1:** Plumb and Wick. One failing test for each line of the table, then rules, words, outlines, aiming, practice.
 - [ ] **Task 2:** The last boss: rules, looks, help entry with a true sentence.
 - [ ] **Task 3:** Region 5: 3 networks, 8 battles, 4 places and a hidden one. Both agents before the battles that need them. Every open thread of the story is closed. The story file first, checked against "Clues that must stay true".
 - [ ] **Task 4:** The end: one decision, a quiet last page, and a map that says what can still be done. An older choice is remembered. It can be read again.

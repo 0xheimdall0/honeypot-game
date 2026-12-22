@@ -4,7 +4,7 @@ export const VOID = '#03070b';
 export const MINE = '#d3e9f7';
 export const QUIET = '#8ba3b3';
 export const THREAT = '#ff4f5e';
-export const FAMILY: Record<AgentId, string> = { lintel: '#ffb454', tine: '#dbe96a', murmur: '#b9a2ff', hasp: '#58d6bd', vesper: '#6fa8ff', cinder: '#ffb454', sleet: '#dbe96a', rime: '#58d6bd', moth: '#6fa8ff', foil: '#b9a2ff', eddy: '#b9a2ff', splice: '#58d6bd', bollard: '#ffb454' };
+export const FAMILY: Record<AgentId, string> = { lintel: '#ffb454', tine: '#dbe96a', murmur: '#b9a2ff', hasp: '#58d6bd', vesper: '#6fa8ff', cinder: '#ffb454', sleet: '#dbe96a', rime: '#58d6bd', moth: '#6fa8ff', foil: '#b9a2ff', eddy: '#b9a2ff', splice: '#58d6bd', bollard: '#ffb454', plumb: '#dbe96a', wick: '#6fa8ff' };
 
 /** What each rank adds to an agent. The first entry is rank 2. */
 const GROWN: Record<AgentId, (fill: string, line: (w: number) => string) => [string, string, string, string]> = {
@@ -92,6 +92,20 @@ const GROWN: Record<AgentId, (fill: string, line: (w: number) => string) => [str
     `<circle cx="-22" cy="-9" r="2.6" ${fill}/><circle cx="22" cy="9" r="2.6" ${fill}/><circle cx="-22" cy="9" r="2.6" ${fill}/><circle cx="22" cy="-9" r="2.6" ${fill}/>`,
     `<path d="M-14 -23H14M-14 23H14" ${line(2.2)}/>`,
   ],
+  // A second weight, marks on the string, a scale behind it.
+  plumb: (fill, line) => [
+    `<path d="M-6 -1H6" stroke="${VOID}" stroke-width="2.2"/>`,
+    `<path d="M-14 -22V-17M14 -22V-17" ${line(2.4)}/>`,
+    `<circle cx="-15" cy="-12" r="2.6" ${fill}/><circle cx="15" cy="-12" r="2.6" ${fill}/>`,
+    `<path d="M-19 2V20M19 2V20M-19 11H-15M19 11H15M-19 20H-15M19 20H15" ${line(2)}/>`,
+  ],
+  // More light around the lantern.
+  wick: (_, line) => [
+    `<path d="M-16 4H-20M16 4H20" ${line(2.4)}/>`,
+    `<path d="M-15 -6L-19 -9M15 -6L19 -9" ${line(2.4)}/>`,
+    `<path d="M-15 13L-19 16M15 13L19 16" ${line(2.4)}/>`,
+    `<path d="M-13 -17L-16 -21M13 -17L16 -21M0 -22V-26" ${line(2.4)}/>`,
+  ],
   // More rope around the post, then a ring on either side.
   bollard: (_, line) => [
     `<path d="M-13 -5H13" ${line(2.4)}/>`,
@@ -126,6 +140,10 @@ const SIDES: Record<VariantId, (fill: string, line: (w: number) => string) => st
   backwash: (fill, line) => `<path d="M-18 17H4A13 13 0 1 0 -7 -7" ${line(4.5)}/><path d="M-17 -8L-3 -16L-3 1Z" ${fill}/>`,
   patch: (fill, line) => `<path d="M-12 -12H12V12H-12Z" ${fill}/><path d="M-6 0H6M0 -6V6" stroke="${VOID}" stroke-width="3.5"/><path d="M-19 -8H-15M-19 0H-15M-19 8H-15M19 -8H15M19 0H15M19 8H15M-8 -19V-15M0 -19V-15M8 -19V-15M-8 19V15M0 19V15M8 19V15" ${line(2.6)}/>`,
   jumper: (fill, line) => `<path d="M-13 -6V4A13 13 0 0 0 13 4V-6" ${line(4)}/><path d="M-19 -5H-7V-13H-9V-20H-12V-13H-14V-20H-17V-13H-19ZM19 -5H7V-13H9V-20H12V-13H14V-20H17V-13H19Z" ${fill}/>`,
+  pendulum: (fill, line) => `<path d="M-9 -20H9M0 -20L10 7" ${line(3.2)}/><circle cx="13" cy="13" r="7.5" ${fill}/><path d="M-18 6A24 24 0 0 0 0 17" ${line(2.6)}/>`,
+  level: (fill, line) => `<path d="M-21 -8H21V8H-21Z" ${line(3.4)}/><circle cx="0" cy="0" r="4.6" ${fill}/><path d="M-10 -8V8M10 -8V8M-21 16H21" ${line(2.4)}/>`,
+  flash: (fill) => `<path d="M0 -22L4 -8L15 -15L9 -4L22 0L9 4L15 15L4 8L0 22L-4 8L-15 15L-9 4L-22 0L-9 -4L-15 -15L-4 -8Z" ${fill}/>`,
+  candle: (fill, line) => `<path d="M-6 -4H6V17H-6Z" ${fill}/><path d="M0 -22C5 -15 5 -10 0 -8C-5 -10 -5 -15 0 -22Z" ${fill}/><path d="M-14 19H14" ${line(3.4)}/>`,
   capstan: (fill, line) => `<circle cx="0" cy="0" r="13" ${line(4)}/><circle cx="0" cy="0" r="5" ${fill}/><path d="M0 -21V21M-18.2 -10.5L18.2 10.5M-18.2 10.5L18.2 -10.5" ${line(3)}/>`,
   mooring: (fill, line) => `<circle cx="0" cy="-14" r="5" ${line(3)}/><path d="M0 -9V17M-9 -4H9" ${line(4)}/><path d="M-16 5A16 15 0 0 0 16 5" ${line(4)}/><path d="M-21 8L-16 -2L-10 7ZM21 8L16 -2L10 7Z" ${fill}/>`,
   bulwark: (fill, line) => `<path d="M0 -19L17 -12V4L0 19L-17 4V-12Z" ${line(4)}/><path d="M-5 -6H5V3L0 8L-5 3Z" ${fill}/>`,
@@ -152,6 +170,8 @@ export function agentShape(id: AgentId, rank = 1, variant?: VariantId): string {
     foil: `<path d="M-4 -20L9 -4L-4 19L-17 -4Z" ${fill}/><path d="M5 -20L18 -4L5 19" ${line(3)}/>`,
     eddy: `<path d="M1 1A4 4 0 0 1 -6 3A9 9 0 0 1 6 -7A12 12 0 0 1 9 11A16 16 0 0 1 -17 1A17 17 0 0 1 -4 -18" ${line(4.2)}/>`,
     splice: `<path d="M-20 -9H-9L9 9H20M-20 9H-9L9 -9H20" ${line(4.6)}/><path d="M-4 -11H4V11H-4Z" ${fill}/>`,
+    plumb: `<path d="M-11 -21H11M0 -21V-9" ${line(3.2)}/><path d="M-9 -10H9L7 5L0 22L-7 5Z" ${fill}/>`,
+    wick: `<path d="M-9 -9H9V14H-9Z" ${line(3.2)}/><path d="M0 -6C5 1 5 8 0 10C-5 8 -5 1 0 -6Z" ${fill}/><path d="M-12 18H12M-6 -13A6 6 0 0 1 6 -13" ${line(3)}/>`,
     bollard: `<path d="M-14 -19H14V-9H9V11H18V19H-18V11H-9V-9H-14Z" ${fill}/>`,
   }[id];
   return base + GROWN[id](fill, line).slice(0, rank - 1).join('');

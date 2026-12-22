@@ -26,6 +26,10 @@ export const AGENT_TEXT: Record<AgentId, { name: string; family: string; job: st
     goodAgainst: ['worm', 'drone', 'trojan'], weak: 'Stops nobody for good.', worksWith: 'sleet', together: 'Sleet hits the same enemies twice when Eddy sends them back.' },
   splice: { name: 'Splice', family: 'Crypto', job: 'Repairs agents nearby.', ability: 'Restart', aim: 'Bring one agent back, whole and stronger.', overclock: 'Repairs faster',
     goodAgainst: ['bomb', 'controller'], weak: 'Hardly does any damage, and can’t repair a locked agent.', worksWith: 'lintel', together: 'Splice repairs what Lintel takes.' },
+  plumb: { name: 'Plumb', family: 'Hunter', job: 'Rare, very heavy shots across the whole field.', ability: 'Deadline', aim: 'Destroy one enemy that has less than half left.', overclock: 'Hits harder',
+    goodAgainst: ['ransomware', 'controller', 'likeness', 'collector', 'trojan'], weak: 'Wastes its shots on a swarm.', worksWith: 'wick', together: 'Plumb reaches everything that Wick finds.' },
+  wick: { name: 'Wick', family: 'Ghost', job: 'Finds hidden enemies from very far away.', ability: 'Lamp', aim: 'A light that finds enemies. Hits in it hurt more.', overclock: 'Hits harder',
+    goodAgainst: ['rootkit', 'spoofer', 'trojan'], weak: 'Hardly does any damage alone.', worksWith: 'plumb', together: 'Wick’s Lamp makes every heavy shot of Plumb heavier.' },
   bollard: { name: 'Bollard', family: 'Firewall', job: 'Holds the strongest enemy that comes.', ability: 'Anchor', aim: 'Nothing near Bollard moves for 3 seconds.', overclock: 'Hits harder',
     goodAgainst: ['ransomware', 'trojan', 'rootkit', 'controller'], weak: 'Holds only one. Swarms walk past.', worksWith: 'cinder', together: 'Cinder burns those that Bollard lets pass.' },
 };

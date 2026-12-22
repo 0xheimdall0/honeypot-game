@@ -1,6 +1,6 @@
-import { AGENTS, BATTLE, TICKS_PER_SECOND } from '../../src/content/balance';
+import { ABILITY, AGENTS, BATTLE, ENEMIES, TICKS_PER_SECOND, VARIANT } from '../../src/content/balance';
 import { createBattle, step } from '../../src/sim/battle';
-import { fullHp, isBoss, isHidden } from '../../src/sim/damage';
+import { fullHp, isBoss, isHidden, scaleOf } from '../../src/sim/damage';
 import { distance } from '../../src/sim/graph';
 import { loadoutOf } from '../../src/sim/loadout';
 import { whyNot } from '../../src/sim/orders';
@@ -182,6 +182,14 @@ export const active = (layout: Layout = LAYOUT): Player => {
     const heavy = as('bollard') === 'capstan' ? best(threats.filter((e) => e.mode === 'move' && !isBoss(e)), (e) => e.hp) : as('bollard') === 'mooring' && pushed && around(pushed, 80).length >= 3 ? pushed : undefined;
     if (heavy) cast('bollard', heavy.x, heavy.y);
     else if (bollard && !as('bollard') && around({ ...bollard } as unknown as EnemyState, 90).filter((e) => e.mode === 'move').length >= 3) cast('bollard', bollard.x, bollard.y);
+    // The two from region 5. Deadline for the most it can finish, Lamp for a crowd or whoever is toughest.
+    const over = best(threats.filter((e) => !isBoss(e) && !e.mask && e.hp <= ABILITY.deadlineShare * ENEMIES[e.kind].hp * scaleOf(state, e)), (e) => e.hp);
+    const chalked = best(threats, (e) => threats.filter((o) => Math.abs(o.y - e.y) <= VARIANT.level.half).length);
+    const due = as('plumb') === 'level' ? chalked : as('plumb') === 'pendulum' ? tough : over && over.hp > 150 ? over : tough && (isBoss(tough) || tough.hp > 600) ? tough : undefined;
+    if (due) cast('plumb', due.x, due.y);
+    const dim = throng && around(throng, 65).length >= 3 ? throng : tough && isBoss(tough) ? tough : undefined;
+    const candle = as('wick') === 'candle' ? on('plumb') ?? hitter : dim;
+    if (candle && threats.length) cast('wick', candle.x, candle.y);
     const close = threats.filter((e) => e.y > 300);
     if (close.length >= 2) {
       const murmur = state.def.network.id === 'oldMailRelay' ? { x: 110, y: 220 } : state.agents.find((a) => a.id === 'murmur');

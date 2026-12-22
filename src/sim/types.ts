@@ -1,6 +1,6 @@
 import type { Loadout } from './loadout';
 
-export type AgentId = 'lintel' | 'tine' | 'murmur' | 'hasp' | 'vesper' | 'cinder' | 'sleet' | 'rime' | 'moth' | 'foil' | 'eddy' | 'splice' | 'bollard';
+export type AgentId = 'lintel' | 'tine' | 'murmur' | 'hasp' | 'vesper' | 'cinder' | 'sleet' | 'rime' | 'moth' | 'foil' | 'eddy' | 'splice' | 'bollard' | 'plumb' | 'wick';
 export type EnemyKind = 'worm' | 'drone' | 'controller' | 'trojan' | 'ransomware' | 'traffic' | 'spyware' | 'bomb' | 'collector' | 'rootkit' | 'spoofer' | 'likeness';
 
 export interface NodeDef {
@@ -23,7 +23,7 @@ export interface WaveGroup {
   entry: string;
 }
 export type VariantId = 'rake' | 'spire' | 'sluice' | 'recoil' | 'vigil' | 'needle' | 'chorus' | 'static' | 'skeleton' | 'bulwark'
-  | 'troupe' | 'dummy' | 'gyre' | 'backwash' | 'patch' | 'jumper' | 'capstan' | 'mooring'
+  | 'troupe' | 'dummy' | 'gyre' | 'backwash' | 'patch' | 'jumper' | 'capstan' | 'mooring' | 'pendulum' | 'level' | 'flash' | 'candle'
   | 'kiln' | 'smoke' | 'squall' | 'icicle' | 'glaze' | 'shatter' | 'beacon' | 'siphon';
 export interface BattleDef {
   network: NetworkDef;
@@ -65,6 +65,8 @@ export interface AgentState {
   safe?: number;
   /** Restarted by Splice, and hitting harder. */
   boost?: number;
+  /** Wick's Candle stands beside it, until this tick. */
+  lit?: number;
 }
 
 /** Clings to an enemy and jumps on when it falls. `gain`: Bandwidth per second instead of damage. */
@@ -154,7 +156,8 @@ export interface BattleState {
   ice?: { cable: number; until: number }[];
   /** Circles in which nothing moves. `hurt` is per second. */
   anchors?: { x: number; y: number; until: number; reach: number; hurt: number; by: AgentId }[];
-  lights?: { x: number; y: number; until: number; hurt: number }[];
+  /** From Moth, or with `lamp` from Wick. */
+  lights?: { x: number; y: number; until: number; hurt: number; lamp?: true }[];
   /** Waves whose botnet controller is dead. */
   cutWaves: number[];
   stats: { wormCopies: number; kills: number; coreDamage: Partial<Record<EnemyKind, number>>; locks?: number; downs?: number; blasts?: number };

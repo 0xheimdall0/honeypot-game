@@ -1,10 +1,10 @@
 import { distance } from '../sim/graph';
-import { ABILITY } from './balance';
+import { ABILITY, LAMP } from './balance';
 import type { PracticeDef } from '../sim/practice';
 import type { AgentId, BattleDef, BattleState } from '../sim/types';
 
 /** The order in which the agents are met. */
-export const MEETING_ORDER: readonly AgentId[] = ['tine', 'lintel', 'vesper', 'murmur', 'hasp', 'sleet', 'cinder', 'moth', 'rime', 'foil', 'eddy', 'splice', 'bollard'];
+export const MEETING_ORDER: readonly AgentId[] = ['tine', 'lintel', 'vesper', 'murmur', 'hasp', 'sleet', 'cinder', 'moth', 'rime', 'foil', 'eddy', 'splice', 'bollard', 'plumb', 'wick'];
 
 /** One cable from the entry to the Core, with a socket on the way and one on each side. */
 const field = (agents: AgentId[]): BattleDef => ({
@@ -194,6 +194,34 @@ export const PRACTICE: Record<AgentId, PracticeDef> = {
         ask: { order: 'ability', agent: 'splice', at: [180, 285], good: (s) => s.agents.some((a) => a.id === 'tine' && a.boost), again: 'Aim at Tine.' },
       },
       { say: 'Back at once, and it hits harder for 5 seconds.', send: [['worm', IN, [70, 88, 106]]], until: clear },
+    ],
+  },
+  plumb: {
+    battle: field(['plumb']),
+    placed: [],
+    steps: [
+      { say: 'This is Plumb, a hunter with patience. Drag it to the pulsing socket.', ask: place('plumb', 'right', [280, 215], 'Plumb') },
+      { say: 'Plumb shoots rarely, but very hard, and reaches the whole field.', send: [['ransomware', IN, [5]]], until: clear },
+      { say: 'Another one. The first shot takes most of it.', send: [['ransomware', IN, [60]]], until: (s) => s.enemies.some((e) => e.hp < 60), most: 6 },
+      {
+        say: 'Less than half is left. Drag Plumb’s button onto it for the Deadline.',
+        ask: { order: 'ability', agent: 'plumb', at: [180, 130], good: (_, events) => events.some((e) => e.type === 'killed'), again: 'Drop it closer to the enemy.' },
+      },
+      { say: 'Gone at once. Against a stronger enemy it’s only a heavy hit.', until: (_, seconds) => seconds > 3 },
+    ],
+  },
+  wick: {
+    battle: field(['wick', 'tine']),
+    placed: [['tine', 'm']],
+    steps: [
+      { say: 'Something is there, and Tine can’t see it. Bring Wick, a ghost.', send: [['rootkit', IN, [20]]], ask: place('wick', 'left', [80, 215], 'Wick') },
+      { say: 'Wick finds hidden enemies from farther away than anyone else.', until: clear },
+      { say: 'Here come two tough ones.', send: [['ransomware', IN, [80, 100]]], most: 0.5 },
+      {
+        say: 'Drag Wick’s button onto them to light the Lamp.',
+        ask: { order: 'ability', agent: 'wick', at: [180, 125], good: (s) => within(s, s.lights?.[0], ABILITY.lampRadius) >= 2, again: 'Both have to be inside.' },
+      },
+      { say: `Every hit in the light does ${LAMP.bonus * 100}% more damage.`, until: clear, most: 12 },
     ],
   },
   bollard: {
