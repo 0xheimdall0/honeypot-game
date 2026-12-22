@@ -189,4 +189,6 @@ Same way of working as part 1. All numbers are starting points for the bots.
 
 ## Part 3, in outline
 
+Open from part 2: the estimate asks for 5 extra wins in a row once in region 5, near the highest level. With the real battles it has to be 4 at most.
+
 **Part 3 (0.7.0):** Plumb and Wick with their variants. Region 5 with 8 battles and 4 places. The last boss, the end of the story and what stays open after it: everything can still be played, and Endless goes on. Then the whole story once more with the bots: 8 to 12 hours, and 40 hours or more for everything.

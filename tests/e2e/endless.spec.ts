@@ -24,7 +24,7 @@ test('a run: down, five waves, a choice, on, and the end', async ({ page }, info
     expect(x >= 0 && x + width <= page.viewportSize()!.width - 8, (await box.textContent())!).toBe(true);
   }
   await page.getByRole('button', { name: 'Endless' }).click();
-  await expect(page.getByRole('heading', { name: 'Undertow' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Downdraft' })).toBeVisible();
   await shot(page, info, 'endless-down');
   await page.getByRole('button', { name: 'Go down' }).click();
   await page.waitForFunction(() => window.honeypot.state?.phase === 'playing');
@@ -60,7 +60,7 @@ test('a story battle and a run wait side by side, and a run can be ended', async
   await withSave(page, { ...DONE, seen: [...DONE.seen, 'open.endless'], records: { undertow: { wave: 12, squad: ['tine', 'lintel', 'vesper'] } } });
   await page.getByRole('button', { name: 'Endless' }).click();
   await expect(page.getByRole('heading', { name: 'Crossfire' })).toBeVisible();
-  await page.getByRole('button', { name: 'Undertow' }).click();
+  await page.getByRole('button', { name: 'Downdraft' }).click();
   await expect(page.getByText('Your best: 12 waves')).toBeVisible();
   await shot(page, info, 'endless-record');
   await page.getByRole('button', { name: 'Go down' }).click();

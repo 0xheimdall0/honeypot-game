@@ -97,3 +97,14 @@
 - What was decided about one place in region 1 is remembered in region 3. Nobody misses anything, whatever they chose.
 - Endless brings Rootkits only to players who have met them. That is fixed when a run starts.
 - Measured with automatic players: about 49 battles through all three regions, about 3 losses, never more than 4 extra wins in a row. At the recommended power a relaxed player wins 80 to 100% of the battles in region 3. The whole story is still estimated at 8 to 9 hours; regions 4 and 5 in it are a sketch.
+
+## The whole network, part 2, added while building M5
+
+- Part 2 (0.6.0) brings region 4, Foil, Eddy, Splice and Bollard with two variants each, the Spoofer and a second boss.
+- **Foil** keeps locks and theft from agents in range. **Eddy** sends every enemy back once, and a worm's timer for copies starts again. **Splice** repairs agents in range, but never itself or anyone who is locked. **Bollard** holds one enemy, and lets it go when a stronger kind comes, however worn down either is. Ransomware can't lock it. Its Anchor needs no aiming.
+- Both bosses resist: they can't be held, pulled or sent back by a socket, and Freeze, Turn and Anchor work for a shorter time.
+- **Spoofer:** looks like another enemy, with one thin cut through its shape. The first hit only takes off its mask, however heavy it is. A Ghost or passing an agent does it without wasting a hit. It never behaves like the one it looks like.
+- Changed after measuring: all four newcomers hit harder than planned, and Bollard most, because it holds only one. Splice's Bridge also makes that agent stronger for 5 seconds. In the same battles all eight new variants are within 13% of the agent itself.
+- Endless brings Spoofers only to players who have met them, fixed when a run starts. One of its networks is now shown as Downdraft, because its old name is needed elsewhere. Records stay.
+- The frequency from region 1 has a second use. What was decided about one place in region 2 is remembered in region 4. Nobody misses anything.
+- Measured with automatic players: about 75 battles through all four regions, about 10 losses, never more than 4 extra wins in a row. The automatic player keeps one squad while it catches up, as a person would. The whole story is still estimated at about 8 hours.

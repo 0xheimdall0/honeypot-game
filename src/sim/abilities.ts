@@ -1,6 +1,6 @@
 import { ABILITY, BOOST, CHILL, MARK, RANK, SET3, TICKS_PER_SECOND, VARIANT } from '../content/balance';
 import { freeze } from './effects';
-import { free, fullHp, hitEnemy, isActive, isBoss, mark, removeDead, reveal } from './damage';
+import { free, fullHp, hitEnemy, isActive, isBoss, isHidden, mark, removeDead, reveal } from './damage';
 import { makeRoom } from './enemies';
 import { routes, distance, graphOf } from './graph';
 import { hasRank, hasSet, loadoutOf, rechargeOf } from './loadout';
@@ -340,10 +340,10 @@ const others: Record<VariantId, Ability> = {
     return true;
   },
   backwash(state, _agent, x, y, events) {
-    const e = near(loose(state).filter((e) => e.mode !== 'attached'), (e) => distance(x, y, e.x, e.y), VARIANT.backwash.reach);
+    const e = near(loose(state).filter((e) => e.mode !== 'attached' && !isHidden(e)), (e) => distance(x, y, e.x, e.y), VARIANT.backwash.reach);
     const entry = e && near(state.def.network.nodes.filter((n) => n.kind === 'entry'), (n) => distance(n.x, n.y, e.x, e.y), Infinity);
     if (!e || !entry) return false;
-    reveal(e, events);
+    if (e.kind === 'worm') e.age = 0; // or it would copy itself on the way
     Object.assign(e, { mode: 'node', from: entry.id, to: entry.id, pos: 0, x: entry.x, y: entry.y });
     if (hasRank(state, 'eddy', RANK.ability)) hitEnemy(state, e, VARIANT.backwash.hurt * loadoutOf(state, 'eddy').damage, events, 'eddy');
     removeDead(state);
@@ -358,17 +358,17 @@ const others: Record<VariantId, Ability> = {
     const friend = friendAt(state, 'splice', x, y);
     if (!friend || friend.abilityReadyAt <= state.tick) return false;
     friend.abilityReadyAt = state.tick;
+    friend.boost = state.tick + secs(BOOST.seconds);
     if (hasRank(state, 'splice', RANK.ability) && friend.offlineWhy === null) friend.hp = fullHp(state, friend);
     return true;
   },
   capstan(state, agent, x, y, events) {
-    const e = near(loose(state), (e) => distance(x, y, e.x, e.y), VARIANT.capstan.reach);
+    const e = near(loose(state).filter((e) => !isHidden(e)), (e) => distance(x, y, e.x, e.y), VARIANT.capstan.reach);
     if (!e) return false;
     const locked = state.agents.find((a) => a.lockedBy === e.id);
     if (locked) free(state, locked, events);
-    reveal(e, events);
     // Whoever is pulled over counts as the strongest.
-    makeRoom(state, agent, { ...e, hp: Infinity });
+    makeRoom(state, agent, e, true);
     Object.assign(e, { mode: 'held', from: agent.node, to: agent.node, pos: 0, x: agent.x, y: agent.y });
     if (hasRank(state, 'bollard', RANK.ability)) hitEnemy(state, e, VARIANT.capstan.hurt * loadoutOf(state, 'bollard').damage, events, 'bollard');
     removeDead(state);

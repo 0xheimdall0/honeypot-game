@@ -186,7 +186,7 @@ describe('Eddy', () => {
     run(s, VARIANT.gyre.hold * T + 10);
     expect(es[0]!.y).toBeGreaterThan(155);
     const t = quiet(field(['eddy', 'b', as('backwash')]));
-    const [near, other] = [put(t, 'trojan', 'b', 60), put(t, 'worm', 'a', 60)];
+    const [near, other] = [put(t, 'spyware', 'b', 60), put(t, 'worm', 'a', 60)];
     cast(t, 'eddy', 0, 250);
     run(t, 1);
     expect([near.y < 3, other.y > 150]).toEqual([true, true]);
@@ -262,6 +262,7 @@ describe('Splice', () => {
     agent(t, 'tine').abilityReadyAt = 1000;
     cast(t, 'splice', 0, 100);
     expect(agent(t, 'tine').abilityReadyAt).toBeLessThanOrEqual(t.tick);
+    expect(agent(t, 'tine').boost).toBeGreaterThan(t.tick);
   });
 });
 
@@ -331,6 +332,83 @@ describe('Bollard', () => {
     cast(t, 'bollard', 0, 50);
     run(t, 30);
     expect(o.y).toBe(50);
+  });
+});
+
+describe('what the review found', () => {
+  it('Splice never repairs itself, and Solder is not spent on it', () => {
+    const s = quiet(field(['splice', 'b', { chip: 'a' }], ['tine', 'a']));
+    [agent(s, 'splice').hp, agent(s, 'tine').hp] = [20, 60];
+    run(s, 61);
+    expect(agent(s, 'splice').hp).toBe(20);
+    expect(agent(s, 'tine').hp).toBeGreaterThan(60);
+  });
+  it('Bollard compares how strong they are when whole, and keeps the one it has among equals', () => {
+    const s = quiet(field(['bollard', 'b']));
+    const worn = put(s, 'ransomware', 'a', 99, 5);
+    run(s, 5);
+    const [fresh, equal] = [put(s, 'worm', 'a', 99), put(s, 'ransomware', 'a', 99)];
+    run(s, 5);
+    expect([worn.mode, fresh.mode, equal.mode]).toEqual(['held', 'move', 'move']);
+  });
+  it('ransomware can never lock Bollard, not even while it holds someone stronger', () => {
+    const s = quiet(field(['bollard', 'b']));
+    put(s, 'spoofer', 'a', 99);
+    run(s, 5);
+    put(s, 'ransomware', 'a', 99);
+    run(s, 10);
+    expect([agent(s, 'bollard').lockedBy, s.stats.locks ?? 0]).toEqual([0, 0]);
+  });
+  it('a logic bomb that is pushed out keeps ticking', () => {
+    const s = quiet(field(['bollard', 'b']));
+    const bomb = put(s, 'bomb', 'a', 99);
+    run(s, 60);
+    expect(bomb.mode).toBe('held');
+    put(s, 'ransomware', 'a', 99);
+    run(s, 5);
+    expect(bomb.mode).toBe('move');
+    expect(bomb.age).toBeGreaterThan(60);
+  });
+  it('a held worm that Backwash returns gets its full time again', () => {
+    const s = quiet(field(['eddy', 'a', as('backwash')], ['lintel', 'b']));
+    const e = put(s, 'worm', 'a', 99);
+    run(s, 300);
+    expect(e.mode).toBe('held');
+    cast(s, 'eddy', 0, 200);
+    run(s, 30);
+    expect(s.enemies).toHaveLength(1);
+  });
+  it('Backwash and Capstan take only whom the player can see', () => {
+    for (const [id, variant] of [['eddy', 'backwash'], ['bollard', 'capstan']] as const) {
+      const s = quiet(field([id, 'b', as(variant)]));
+      const hidden = put(s, 'rootkit', 'in', 50);
+      expect(refused(cast(s, id, 0, 50)), variant).toBe(true);
+      const seen = put(s, 'worm', 'in', 65);
+      cast(s, id, 0, 52);
+      expect([hidden.mode, hidden.pos, hidden.y, seen.y !== 65], variant).toEqual(['move', 50, 50, true]);
+    }
+  });
+  it('Eddy sends nobody nearer to the Core', () => {
+    const s = quiet(field(['eddy', 'a']));
+    const e = Object.assign(put(s, 'worm', 'a', 1), { from: 'b', to: 'a', pos: 99.5 });
+    s.echo = { node: 'in', until: 1e9 } as typeof s.echo;
+    run(s, 4);
+    expect([e.sent ?? 0, e.to]).toEqual([0, 'in']);
+  });
+  it('whoever was turned walks on after a Seal as well', () => {
+    const s = quiet(field(['eddy', 'b']));
+    const e = put(s, 'worm', 'a', 50);
+    cast(s, 'eddy', 0, 150);
+    expect(e.to).toBe('a');
+    s.seals.push({ cable: 1, until: s.tick + (ABILITY.turnSeconds + 1) * T });
+    run(s, (ABILITY.turnSeconds + 1) * T + 5);
+    expect(e.to).toBe('b');
+  });
+  it('a mask doesn’t use up the first shot at an enemy', () => {
+    const s = field(['tine', 'b', { rank: 5 }]);
+    const e = put(s, 'spoofer', 'a', 40);
+    runUntil(s, () => e.hp < 1e6);
+    expect(lost(e)).toBe(AGENTS.tine.damage * RANK.firstShot);
   });
 });
 

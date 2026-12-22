@@ -1,7 +1,7 @@
 import { BATTLE, BOMB, BOTNET_CUT, CHILL, CHIP, ENEMIES, FOIL, MASKS, POWER, RANK, SET3, SPYWARE, TICKS_PER_SECOND, VARIANT, WORM } from '../content/balance';
 import { agentDamage, near, rangeOf } from './agents';
 import { explode, changeFace, hitAgent, hitEnemy, isActive, isBoss, mark, reveal, scaleOf, unmask } from './damage';
-import { distance, graphOf, isSealed, otherEnd, type Routes } from './graph';
+import { distance, graphOf, isSealed, otherEnd, routes, type Routes } from './graph';
 import { hasChip, hasRank, hasSet, loadoutOf } from './loadout';
 import { random } from './rng';
 import type { AgentState, BattleEvent, BattleState, EnemyKind, EnemyState } from './types';
@@ -59,20 +59,23 @@ function chooseCable(state: BattleState, e: EnemyState, routes: Routes): number 
   return ways.at(-1)?.cable;
 }
 
-/** Bollard keeps the strongest: a weaker one has to make room. */
-export function makeRoom(state: BattleState, a: AgentState, e: EnemyState): boolean {
+/** Bollard keeps the strongest, by what they have when whole: a weaker one has to make room. */
+export function makeRoom(state: BattleState, a: AgentState, e: EnemyState, always = false): boolean {
   const held = state.enemies.filter((o) => o.mode === 'held' && o.from === a.node && o.hp > 0 && o.id !== e.id);
   if (held.length < holdOf(state, a)) return true;
-  const weakest = held.reduce((p, q) => (q.hp < p.hp ? q : p));
-  if (weakest.hp >= e.hp) return false;
+  const weakest = held.reduce((p, q) => (ENEMIES[q.kind].hp < ENEMIES[p.kind].hp ? q : p));
+  if (!always && ENEMIES[weakest.kind].hp >= ENEMIES[e.kind].hp) return false;
   weakest.mode = 'node';
-  weakest.age = 0; // it gets its full time again
+  if (weakest.kind === 'worm') weakest.age = 0; // it gets its full time again
   return true;
 }
 
 /** Eddy sends whoever comes by back to where it came from. */
 function sendBack(state: BattleState, a: AgentState, e: EnemyState, came: string, events: BattleEvent[]): boolean {
   if (a.id !== 'eddy' || !isActive(a) || isBoss(e) || (e.sent ?? 0) >= (hasChip(state, 'eddy', 'a') ? CHIP.whirlpool.times : 1)) return false;
+  // Only away from the real Core, also for those an Echo has turned around.
+  const { left } = routes({ ...state, echo: null, seals: [], agents: [] });
+  if ((left.get(came) ?? Infinity) <= (left.get(a.node) ?? Infinity)) return false;
   e.sent = (e.sent ?? 0) + 1;
   e.mode = 'move';
   e.to = came;
@@ -118,7 +121,7 @@ function arrive(state: BattleState, e: EnemyState, events: BattleEvent[]): void 
   }
   const safe = (a.safe ?? 0) > state.tick;
   if (a.id === 'bollard' && isActive(a) && !isBoss(e) && makeRoom(state, a, e)) e.mode = 'held';
-  else if (e.kind === 'ransomware' && !e.spent && a.lockedBy === 0 && !safe && !inSmoke(state, e.cable)) {
+  else if (e.kind === 'ransomware' && !e.spent && a.id !== 'bollard' && a.lockedBy === 0 && !safe && !inSmoke(state, e.cable)) {
     if (fooled(state, a, e, events)) return;
     a.lockedBy = e.id;
     e.mode = 'attached';
@@ -182,7 +185,6 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
     }
     const back = (e.back ?? 0) > state.tick;
     const turning = turned || (e.back !== undefined && !back);
-    if (!back) delete e.back;
     if (e.mode === 'node') {
       if (back) continue;
       const cable = chooseCable(state, e, routes);
@@ -195,6 +197,7 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
     const seal = state.seals.length ? state.seals.find((s) => s.cable === e.cable && s.until > state.tick) : undefined;
     if (seal?.hurt && state.tick % TICKS_PER_SECOND === 0) hitEnemy(state, e, seal.hurt, events, 'lintel');
     if (e.hp <= 0 || isSealed(state, e.cable)) continue;
+    if (!back) delete e.back;
 
     const { length } = graph.cables[e.cable]!;
     const ahead = length - e.pos + (routes.left.get(e.to) ?? Infinity);

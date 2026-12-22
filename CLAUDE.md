@@ -1,7 +1,7 @@
 # Honeypot
 
 Cybersecurity tower defense for iPhone, also runs in a PC browser. Offline, no server.
-Design: `docs/spec.md`. `docs/decisions.md` overrides it. Last published: **0.5.0** (M5 part 1 of 3). Next: part 2 (0.6.0). Parts 2 and 3 are outlined in `docs/superpowers/plans/`.
+Design: `docs/spec.md`. `docs/decisions.md` overrides it. Last published: **0.5.0** (M5 part 1 of 3). Part 2 (0.6.0) is built, not published. Next: part 3 (0.7.0), outlined in `docs/superpowers/plans/`.
 
 ## Commands
 - `pnpm dev`: play in the browser
@@ -16,7 +16,7 @@ Design: `docs/spec.md`. `docs/decisions.md` overrides it. Last published: **0.5.
 - `src/app/`: time loop, touch, `store.ts` (saves: two copies with a checksum). Orders go through `loop.queue`
 - `src/content/`: game data, all numbers (`balance.ts`, `zones.ts`, `networks.ts`, `map.ts`, `puzzles.ts`, `variants.ts`, `endless.ts`) and words (`text.ts`, `growth-text.ts`, `story.ts`, `help.ts`)
 - `src/economy/`: levels, ranks, modules, loot, saved battles, map, squad, puzzles, replay, tracking, Intercept, offline loot, endless runs. `news.ts` decides what opens when. Pure: takes a save, returns a new one. New save fields need a step in `migrations.ts`
-- `tests/bots`: automatic players. `tests/unit` Vitest, `tests/e2e` Playwright at iPhone sizes
+- `tests/bots`: automatic players. `tests/unit` Vitest (the `balance-*` files take 1 to 2 minutes each), `tests/e2e` Playwright at iPhone sizes
 - `design/`: still screens, never shipped
 
 ## Conventions

@@ -36,7 +36,7 @@ export const VARIANTS: Record<VariantId, VariantDef> = {
   gyre: { agent: 'eddy', name: 'Gyre', ability: 'Whirl', aim: 'Pull everything in a circle together.', better: `Whirl holds ${VARIANT.gyre.more} seconds longer.` },
   backwash: { agent: 'eddy', name: 'Backwash', ability: 'Return', aim: 'Send one enemy back to an entrance.', better: 'Return also hurts it.' },
   patch: { agent: 'splice', name: 'Patch', ability: 'Mend', aim: `Repair every agent by ${VARIANT.patch.share * 100}%.`, better: `Mend repairs ${VARIANT.patch.better * 100}%.` },
-  jumper: { agent: 'splice', name: 'Jumper', ability: 'Bridge', aim: 'Make one agent’s ability ready at once.', better: 'Bridge also repairs that agent.' },
+  jumper: { agent: 'splice', name: 'Jumper', ability: 'Bridge', aim: 'Make one ability ready at once, and its agent stronger.', better: 'Bridge also repairs that agent.' },
   capstan: { agent: 'bollard', name: 'Capstan', ability: 'Haul', aim: 'Pull one enemy to Bollard, who holds it.', better: 'Haul also hurts it.' },
   mooring: { agent: 'bollard', name: 'Mooring', ability: 'Moor', aim: `Drop a smaller Anchor anywhere, for ${ABILITY.anchorSeconds} seconds.`, better: 'Moor hurts whoever it stops.' },
 };

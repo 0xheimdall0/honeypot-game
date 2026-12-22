@@ -74,7 +74,7 @@ const ownShare = (state: BattleState, id: AgentState['id']): number =>
 const sleetTargets = (state: BattleState): number => (hasChip(state, 'sleet', 'a') ? CHIP.downpour.targets : hasChip(state, 'sleet', 'b') ? 1 : SLEET_TARGETS);
 /** Sleet wears the same enemy down, hit by hit. */
 function worn(state: BattleState, a: AgentState, e: EnemyState): number {
-  if (a.id !== 'sleet' || !hasRank(state, 'sleet', RANK.passive)) return 1;
+  if (a.id !== 'sleet' || e.mask || !hasRank(state, 'sleet', RANK.passive)) return 1;
   e.hits = (e.hits ?? 0) + 1;
   return 1 + RANK.hitMore * Math.min(RANK.hitMost, e.hits - 1);
 }
@@ -90,9 +90,9 @@ function after(state: BattleState, a: AgentState, e: EnemyState, damage: number)
   } else if (a.id === 'moth') leaveTrace(state, e, (1 + BATTLE.overclockDamage * a.overclock) * (hasChip(state, 'moth', 'b') ? CHIP.glow.trace : 1), tracesOf(state));
 }
 
-/** Splice repairs everyone around it. Nobody who is locked: ransomware has to end some day. */
+/** Splice repairs everyone around it, but not itself. Nobody who is locked: ransomware has to end some day. */
 function repair(state: BattleState, a: AgentState): void {
-  const all = state.agents.filter((o) => o.offlineWhy === null && !o.lockedBy && o.hp < fullHp(state, o) && distance(a.x, a.y, o.x, o.y) <= rangeOf(state, a) + 30);
+  const all = state.agents.filter((o) => o !== a && o.offlineWhy === null && !o.lockedBy && o.hp < fullHp(state, o) && distance(a.x, a.y, o.x, o.y) <= rangeOf(state, a) + 30);
   const one = hasChip(state, 'splice', 'a');
   const worst = one ? all.sort((p, q) => p.hp / fullHp(state, p) - q.hp / fullHp(state, q)).slice(0, 1) : all;
   for (const o of worst) o.hp = Math.min(fullHp(state, o), o.hp + POWER.spliceRepair[a.overclock]! * (one ? CHIP.solder.times : 1) * loadoutOf(state, 'splice').hp);
@@ -150,7 +150,7 @@ export function stepAgents(state: BattleState, routes: Routes, events: BattleEve
     const hasp = state.agents.find((h) => h.id === 'hasp' && isActive(h));
     for (const e of targets) {
       events.push({ type: 'shot', agent: a.id, enemy: e.id, x: e.x, y: e.y });
-      const first = a.id === 'tine' && !e.struck && hasRank(state, 'tine', RANK.passive);
+      const first = a.id === 'tine' && !e.struck && !e.mask && hasRank(state, 'tine', RANK.passive);
       if (first) e.struck = true;
       hitEnemy(state, e, first ? damage * RANK.firstShot : damage * worn(state, a, e), events, a.id);
       if (e.hp > 0) after(state, a, e, damage);
