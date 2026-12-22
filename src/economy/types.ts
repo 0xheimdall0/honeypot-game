@@ -65,6 +65,8 @@ export interface EndlessRun {
   seed: number;
   state: BattleState;
   modifiers: ModifierId[];
+  /** Whether Rootkits come. It stays as it was at the start. */
+  rootkits?: true;
   /** The record when the run began. */
   before: number;
   /** Three to choose from. Until then the run waits, and its last waves are paid. */

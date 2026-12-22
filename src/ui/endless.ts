@@ -3,6 +3,8 @@ import { DEEP, MODIFIERS } from '../content/endless';
 import { ENDLESS_TEXT as E, INTERCEPT_TEXT, MENU as T } from '../content/growth-text';
 import { AGENT_TEXT } from '../content/text';
 import { bestWave, choose, deepOf, endRun, isDeepOpen, startRun } from '../economy/endless';
+import { FAMILY_OF } from '../economy/agents';
+import { metEnemies } from '../economy/met';
 import { slots } from '../economy/map';
 import { isOpen } from '../economy/news';
 import type { Loot, Save } from '../economy/types';
@@ -59,6 +61,7 @@ export const deepPage = (menu: Menu): Screen => () => {
     el('div', { class: 'foot' },
       !run && locked ? el('p', { class: 'quiet', textContent: E.locked(locked.name, ENDLESS.next, open.at(-1)!.name) }) : null,
       !run && el('p', { class: 'quiet', textContent: T.squad(save.squad.length, slots(save)) }),
+      !run && metEnemies(save).includes('rootkit') && !save.squad.some((a) => FAMILY_OF[a] === 'ghost') ? el('p', { class: 'mine', textContent: E.noGhost }) : null,
       !run && team(menu, deepPage(menu)),
       run ? action(run.offer ? E.pick : T.resume(run.state.wave + 1), menu.resumeRun) : action(E.start, () => {
         heard(menu);

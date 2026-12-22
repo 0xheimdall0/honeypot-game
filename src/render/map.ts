@@ -154,7 +154,7 @@ export function createMapView(app: Application, reducedMotion: MediaQueryList) {
     for (const n of echoes(save)) put(n.id, places, oddEcho(n));
 
     const all = [...seen, ...echoes(save)];
-    camera.setBounds({ left: Math.min(...all.map((n) => n.x)) - 30, right: Math.max(...all.map((n) => n.x)) + 30, top: Math.min(...all.map((n) => n.y)) - 30, bottom: Math.max(...all.map((n) => n.y)) + 30 });
+    camera.setBounds({ left: Math.min(...all.map((n) => n.x)) - 46, right: Math.max(...all.map((n) => n.x)) + 46, top: Math.min(...all.map((n) => n.y)) - 30, bottom: Math.max(...all.map((n) => n.y)) + 30 });
   };
 
   const draw = (now: number): void => {

@@ -93,7 +93,7 @@ export const FIGURES: Record<string, string> = {
   six: rings(150, 130) + [0, 1, 2, 3, 4, 5].map((i) => line(`M${36 + i * 33} ${130 - [26, 40, 32, 46, 30, 38][i]!}V${130 + [26, 40, 32, 46, 30, 38][i]!}`, 7)).join('')
     + `<path d="M246 104V156" stroke="${MINE}" stroke-width="3" stroke-dasharray="6 7" stroke-linecap="round"/>` + line('M20 226H280', 2, 0.5) + [0, 1, 2, 3, 4, 5].map((i) => line(`M${36 + i * 33} 220v12`, 2, 0.8)).join(''),
   // A door of glass with ice in its corners, and two words on it.
-  frost: rings(150, 130) + line('M52 252V14H248V252', 5) + line('M66 252V28H234V252', 2, 0.7) + line('M222 132v22', 5)
+  frost: rings(150, 130) + line('M52 252V14H248V252', 5) + line('M66 252V28H234V252', 2, 0.7) + line('M221 186v22', 5)
     + [[66, 28, 1, 1], [234, 28, -1, 1], [66, 248, 1, -1], [234, 248, -1, -1]].map(([x, y, a, b]) => line([[46, 8], [40, 26], [26, 38], [9, 44]].map(([dx, dy]) => `M${x} ${y}l${dx! * a!} ${dy! * b!}`).join('') + `M${x! + 26 * a!} ${y! + 5 * b!}l${4 * a!} ${12 * b!}M${x! + 23 * a!} ${y! + 15 * b!}l${12 * a!} ${-2 * b!}M${x! + 15 * a!} ${y! + 22 * b!}l${-2 * a!} ${12 * b!}`, 2, 0.75)).join('')
     + line('M108 114V88L124 114V88M134 88H150V114H134ZM160 88H178M169 88V114', 4)
     + line('M90 160V134H104V147H90L104 160M128 134H114V160H128M114 147H126M138 160L146 134L154 160M141 151H151M164 134V160Q180 160 180 147Q180 134 164 134M190 134L198 146L206 134M198 146V160', 4)

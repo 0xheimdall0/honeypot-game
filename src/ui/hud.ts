@@ -118,7 +118,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input, onLeave:
         const aimed = input.pointing?.agent === d.id;
         const wait = a ? Math.max(0, a.abilityReadyAt - state.tick) : 0;
         const status = !a ? (state.bandwidth >= AGENTS[d.id].cost ? 'offer' : 'poor') : a.lockedBy ? 'locked' : a.offlineWhy ? 'off' : wait ? 'wait' : 'ready';
-        const label = !a ? T.deploy(AGENTS[d.id].cost)
+        const label = !a ? (dials.length > 5 ? String(AGENTS[d.id].cost) : T.deploy(AGENTS[d.id].cost)) // the word doesn't fit six times
           : a.lockedBy ? T.locked
           : a.offlineWhy === 'down' ? T.down(seconds(a.offlineUntil))
           : a.offlineWhy ? T.moving

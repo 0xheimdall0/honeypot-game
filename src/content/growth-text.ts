@@ -153,6 +153,7 @@ export const ENDLESS_TEXT = {
   standing: (wave: number) => `Your network is holding, at wave ${wave}.`,
   best: (n: number) => `Your best: ${s(n, 'wave')}`,
   noBest: 'Nobody has held it yet.',
+  noGhost: 'Rootkits come here too, and only a Ghost can find them.',
   heldBy: (who: string) => `Held by ${who}`,
   locked: (name: string, waves: number, here: string) => `${name} opens when you hold ${waves} waves in ${here}.`,
   opened: (name: string) => `${name} is open now.`,

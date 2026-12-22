@@ -74,7 +74,7 @@ export const interceptPage = (menu: Menu): Screen => () => {
     el('div', { class: 'title' }, el('h1', { textContent: X.title }), el('span', { class: 'quiet', textContent: T.signals(save.signals) })),
     el('div', { class: 'scroll' },
       el('p', { textContent: left.length ? X.what : X.empty }),
-      el('ul', { class: 'sides' }, ...VARIANT_IDS.filter((v) => save.found.includes(VARIANTS[v].agent)).map((v) => {
+      el('ul', { class: `sides ${save.found.length > 5 ? 'many' : ''}` }, ...VARIANT_IDS.filter((v) => save.found.includes(VARIANTS[v].agent)).map((v) => {
         const has = save.variants.owned.includes(v);
         const { agent } = VARIANTS[v];
         const b = el('button', { type: 'button', class: has ? 'has' : '', onclick: () => (has ? menu.go(agentPage(menu, agent)) : menu.say(X.unknown(AGENT_TEXT[agent].name))) });

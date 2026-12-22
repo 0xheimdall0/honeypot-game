@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { AGENT_IDS } from '../../src/economy/agents';
+import { LEADS } from '../../src/content/map';
 import { FAR, module, save, shot, withSave } from './helpers';
 
 const NINE = { ...FAR, found: [...AGENT_IDS], seen: ['system.levels', 'system.ranks', 'system.modules', 'open.replay', 'open.track', 'open.threat', 'open.away', 'open.intercept', ...AGENT_IDS.map((a) => `practice.${a}`)], cycles: 900, scrap: 40, modules: [module(1, 0), module(2, 1)] };
@@ -52,6 +53,20 @@ test('from an agent to any other, and back', async ({ page }, info) => {
   await page.getByRole('button', { name: 'All agents' }).click();
   await page.getByRole('button', { name: 'Cinder', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Cinder' })).toBeVisible();
+});
+test('Signals, Help and Endless stay calm with nine agents', async ({ page }, info) => {
+  await withSave(page, { ...NINE, signals: 12, squad: ['lintel', 'tine', 'sleet'], seen: [...NINE.seen, 'open.endless', 'met.rootkit'], map: { cleared: [...LEADS], scanned: [...LEADS], uncovered: [], choices: {} }, variants: { owned: ['kiln', 'beacon', 'rake'], worn: { cinder: 'kiln' }, dry: 2 } });
+  await page.getByRole('button', { name: 'Signals' }).click();
+  await expect(page.locator('ul.sides button')).toHaveCount(18);
+  await fits(page, 'ul.sides button');
+  await shot(page, info, 'many-signals');
+  await page.locator('.back').click();
+  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  await shot(page, info, 'many-help');
+  await page.locator('.back').click();
+  await page.getByRole('button', { name: 'Endless' }).click();
+  await expect(page.getByText(/only a Ghost can find them/)).toBeVisible();
+  await shot(page, info, 'many-endless');
 });
 test('a module can be tried on by anyone', async ({ page }) => {
   await withSave(page, NINE);

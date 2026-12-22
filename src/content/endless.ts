@@ -19,13 +19,15 @@ export const DEEP: readonly Deep[] = [
 
 /** What one enemy takes from a wave's budget, how close they follow each other, and from which wave on they come. */
 const PRICE: [EnemyKind, number, number, number][] = [['worm', 2, 1.6, 0], ['drone', 0.8, 0.45, 0], ['trojan', 4, 3, 1], ['ransomware', 5, 4, 3], ['spyware', 3.5, 2.2, 5], ['bomb', 4, 3.2, 7]];
+/** Only for those who have met them. */
+const ROOTKIT: (typeof PRICE)[number] = ['rootkit', 4.5, 3, 6];
 
 /** Wave number `n`, from 0. Only the seed decides, so it is the same every time. */
-export function waveOf(deep: Deep, seed: number, n: number): WaveGroup[] {
+export function waveOf(deep: Deep, seed: number, n: number, rootkits = false): WaveGroup[] {
   const rng = { rng: (seed + n * 7919) | 0 };
   const entries = deep.network.nodes.filter((x) => x.kind === 'entry').map((x) => x.id);
   const entry = (): string => entries[Math.floor(random(rng) * entries.length)]!;
-  const ready = PRICE.filter(([, , , from]) => n >= from);
+  const ready = (rootkits ? [...PRICE, ROOTKIT] : PRICE).filter(([, , , from]) => n >= from);
   const kinds = Math.min(ready.length, 1 + (n >= 1 ? 1 : 0) + (n >= 6 ? 1 : 0) + (n >= 14 ? 1 : 0));
   const budget = ENDLESS.budget + ENDLESS.more * n;
   const wave: WaveGroup[] = [];

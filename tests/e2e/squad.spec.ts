@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { ZONES } from '../../src/content/zones';
+import { LEADS } from '../../src/content/map';
 import { nameOf } from '../../src/content/story';
+import { AGENT_IDS } from '../../src/economy/agents';
+import type { AgentId } from '../../src/sim/types';
 import { FAR, node, save, shot, withSave } from './helpers';
 
 test('chooses who goes, never more than there is room for', async ({ page }, info) => {
@@ -39,6 +42,39 @@ test('every network fits between the top line and the buttons', async ({ page },
     await shot(page, info, `net-${zone.network.id}`);
     await page.evaluate(() => window.honeypot.store.act((s) => ({ ok: true, save: { ...s, battle: null } })));
   }
+});
+test('six agents, and Rootkits that only a Ghost can find', async ({ page }, info) => {
+  const squad: AgentId[] = ['tine', 'lintel', 'hasp', 'sleet', 'cinder', 'vesper'];
+  const cleared = LEADS.slice(0, LEADS.indexOf('glass8'));
+  await withSave(page, { found: [...AGENT_IDS], squad, seen: AGENT_IDS.map((a) => `practice.${a}`), map: { cleared, scanned: cleared, uncovered: [], choices: {} } });
+  await page.evaluate(() => window.honeypot.menu.fight('glass8'));
+  await page.waitForFunction(() => window.honeypot.state?.def.agents.length === 6);
+  const boxes = await page.locator('.dial').evaluateAll((all) => all.map((b) => b.getBoundingClientRect()).map((r) => [r.left, r.right, r.width, r.height] as const));
+  expect(boxes).toHaveLength(6);
+  for (const [i, [left, right, w, h]] of boxes.entries()) {
+    expect(w >= 44 && h >= 44 && left >= 0 && right <= page.viewportSize()!.width, `${i}: ${[left, right, w, h]}`).toBe(true);
+    if (i) expect(left).toBeGreaterThanOrEqual(boxes[i - 1]![1] - 0.5);
+  }
+  await shot(page, info, 'six-start');
+  const words = () => page.locator('.dial .label').evaluateAll((all) => all.filter((b) => b.textContent).map((b) => b.getBoundingClientRect()).map((r) => [r.left, r.right] as const));
+  const apart = async () => {
+    const at = await words();
+    expect(at.length).toBeGreaterThanOrEqual(6);
+    for (const [i, [left]] of at.entries()) if (i) expect(left).toBeGreaterThan(at[i - 1]![1] + 3);
+  };
+  await apart();
+  await page.evaluate(() => {
+    const { state: s, loop } = window.honeypot;
+    s.bandwidth = 900;
+    s.wave = 6;
+    s.waveStart = s.tick;
+    s.spawned = s.def.waves[6]!.map(() => 0);
+    for (const [agent, node] of [['tine', 'g'], ['lintel', 'j'], ['hasp', 'i'], ['sleet', 'f'], ['cinder', 'e'], ['vesper', 'c']] as const) loop.queue({ type: 'deploy', agent, node });
+    for (let i = 0; i < 90; i++) loop.advance(100);
+  });
+  await page.waitForTimeout(200);
+  await shot(page, info, 'six-battle');
+  await apart();
 });
 test('the last battle of the region, with everything on the field', async ({ page }, info) => {
   await withSave(page, FAR);
