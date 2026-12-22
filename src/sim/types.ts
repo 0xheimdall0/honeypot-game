@@ -1,0 +1,107 @@
+export type AgentId = 'lintel' | 'tine' | 'murmur' | 'hasp' | 'vesper';
+export type EnemyKind = 'worm' | 'drone' | 'controller' | 'trojan' | 'ransomware' | 'traffic';
+
+export interface NodeDef {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'entry' | 'relay' | 'socket' | 'core';
+}
+export interface NetworkDef {
+  id: string;
+  nodes: NodeDef[];
+  cables: [string, string][];
+}
+/** `count` enemies from `entry`, the first `at` seconds into the wave, then one every `gap` seconds. */
+export interface WaveGroup {
+  at: number;
+  kind: EnemyKind;
+  count: number;
+  gap: number;
+  entry: string;
+}
+export interface BattleDef {
+  network: NetworkDef;
+  waves: WaveGroup[][];
+  agents: AgentId[];
+}
+
+export interface AgentState {
+  id: AgentId;
+  node: string;
+  x: number;
+  y: number;
+  hp: number;
+  shield: number;
+  overclock: number;
+  /** Ticks. The agent does nothing before `offlineUntil`. */
+  offlineUntil: number;
+  offlineWhy: 'moving' | 'down' | null;
+  moveReadyAt: number;
+  abilityReadyAt: number;
+  nextShot: number;
+  /** Id of the ransomware holding this agent, or 0. */
+  lockedBy: number;
+}
+
+export interface EnemyState {
+  id: number;
+  kind: EnemyKind;
+  wave: number;
+  hp: number;
+  mode: 'move' | 'node' | 'held' | 'attached';
+  from: string;
+  to: string;
+  cable: number;
+  pos: number;
+  x: number;
+  y: number;
+  /** -1 to 1: where it travels across the cable. Drawing only. */
+  lane: number;
+  age: number;
+  revealed: boolean;
+  markedUntil: number;
+  /** Ransomware that was pulled off an agent can't lock again. */
+  spent: boolean;
+}
+
+export interface BattleState {
+  def: BattleDef;
+  tick: number;
+  rng: number;
+  phase: 'playing' | 'won' | 'lost';
+  core: number;
+  bandwidth: number;
+  wave: number;
+  waveStart: number;
+  /** First tick at which the field was clear after the current wave, or -1. */
+  clearAt: number;
+  spawned: number[];
+  nextId: number;
+  agents: AgentState[];
+  enemies: EnemyState[];
+  seals: { cable: number; until: number }[];
+  echo: { node: string; until: number } | null;
+  /** Waves whose botnet controller is dead. */
+  cutWaves: number[];
+  stats: { wormCopies: number; kills: number; coreDamage: Partial<Record<EnemyKind, number>> };
+}
+
+export type Order =
+  | { type: 'deploy'; agent: AgentId; node: string }
+  | { type: 'overclock'; agent: AgentId }
+  | { type: 'reroute'; agent: AgentId; node: string }
+  | { type: 'ability'; agent: AgentId; x: number; y: number };
+
+export type Refusal = 'bandwidth' | 'occupied' | 'locked' | 'moving' | 'cooldown' | 'offline' | 'invalid';
+
+export type BattleEvent =
+  | { type: 'refused'; order: Order; reason: Refusal }
+  | { type: 'deployed' | 'overclocked' | 'rerouted' | 'locked' | 'freed' | 'down' | 'online'; agent: AgentId }
+  | { type: 'ability'; agent: AgentId; x: number; y: number; fromX: number; fromY: number }
+  | { type: 'shot'; agent: AgentId; enemy: number; x: number; y: number }
+  | { type: 'agentHit'; agent: AgentId; amount: number }
+  | { type: 'killed' | 'revealed' | 'copied'; enemy: number; kind: EnemyKind; x: number; y: number }
+  | { type: 'coreHit'; kind: EnemyKind; amount: number }
+  | { type: 'wave'; wave: number }
+  | { type: 'won' | 'lost' };

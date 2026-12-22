@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { OLD_MAIL_RELAY } from '../../src/content/networks';
+import { agent, applyOrder, battle, enemy, line, one, run, runUntil } from './helpers';
+
+describe('enemies', () => {
+  it('a worm copies itself after 8 seconds', () => {
+    const s = battle(line(one('worm')));
+    run(s, 240);
+    expect(s.enemies).toHaveLength(1);
+    run(s, 2);
+    expect(s.enemies).toHaveLength(2);
+    expect(s.stats.wormCopies).toBe(1);
+  });
+  it('there are never more than 60 worms', () => {
+    const s = battle(line(one('worm', 50, 0.03)));
+    applyOrder(s, { type: 'deploy', agent: 'lintel', node: 'a' });
+    s.core = 100000;
+    for (let i = 0; i < 900; i++) {
+      run(s, 1);
+      s.seals = [{ cable: 0, until: s.tick + 10 }];
+      expect(s.enemies.length).toBeLessThanOrEqual(60);
+    }
+    expect(s.enemies.length).toBe(60);
+  });
+  it('drones lose half their speed and damage without the controller', () => {
+    const s = battle(line([[...one('controller')[0]!, ...one('drone')[0]!]]));
+    run(s, 30);
+    const drone = s.enemies.find((e) => e.kind === 'drone')!;
+    const speed = () => { const y = drone.y; run(s, 10); return drone.y - y; };
+    const before = speed();
+    s.enemies.find((e) => e.kind === 'controller')!.hp = 0.1;
+    drone.hp = 0.05; // Tine shoots the toughest first
+    applyOrder(s, { type: 'deploy', agent: 'tine', node: 'a' });
+    runUntil(s, () => s.cutWaves.length === 1);
+    drone.hp = 9999;
+    expect(speed()).toBeCloseTo(before / 2);
+  });
+  it('agents ignore a hidden Trojan and attack a revealed one', () => {
+    const s = battle(line(one('trojan')));
+    applyOrder(s, { type: 'deploy', agent: 'tine', node: 'b' });
+    runUntil(s, () => enemy(s).y > 150);
+    expect(enemy(s).hp).toBe(120);
+    enemy(s).revealed = true;
+    run(s, 30);
+    expect(enemy(s).hp).toBeLessThan(120);
+  });
+  it('a Trojan is revealed when held', () => {
+    const s = battle(line(one('trojan')));
+    applyOrder(s, { type: 'deploy', agent: 'lintel', node: 'a' });
+    runUntil(s, () => enemy(s).mode === 'held');
+    expect(enemy(s).revealed).toBe(true);
+  });
+  it('ransomware locks an agent until it dies', () => {
+    const s = battle(line(one('ransomware')));
+    applyOrder(s, { type: 'deploy', agent: 'murmur', node: 'a' });
+    agent(s, 'murmur').nextShot = 99999;
+    runUntil(s, () => agent(s, 'murmur').lockedBy > 0);
+    run(s, 100);
+    expect(enemy(s).mode).toBe('attached');
+    enemy(s).hp = 1;
+    applyOrder(s, { type: 'deploy', agent: 'tine', node: 'b' });
+    runUntil(s, () => s.enemies.length === 0);
+    expect(agent(s, 'murmur').lockedBy).toBe(0);
+  });
+  it('a lock ends when its agent goes down, and the ransomware moves on', () => {
+    const s = battle(line([[...one('ransomware')[0]!, { at: 2, kind: 'worm', count: 1, gap: 1, entry: 'in' }]]));
+    applyOrder(s, { type: 'deploy', agent: 'murmur', node: 'a' });
+    runUntil(s, () => agent(s, 'murmur').lockedBy > 0);
+    agent(s, 'murmur').hp = 0.1;
+    runUntil(s, () => agent(s, 'murmur').offlineWhy === 'down');
+    expect(agent(s, 'murmur').lockedBy).toBe(0);
+    run(s, 30);
+    expect(enemy(s)).toMatchObject({ mode: 'move', spent: true });
+  });
+  it('prefers routes through Murmur', () => {
+    const through = (lure: boolean) => {
+      const s = battle({ ...OLD_MAIL_RELAY, waves: [[{ at: 0, kind: 'traffic', count: 60, gap: 0.1, entry: 'west' }]] });
+      if (lure) applyOrder(s, { type: 'deploy', agent: 'murmur', node: 'h' });
+      const seen = new Set<number>();
+      for (let i = 0; i < 900; i++) {
+        run(s, 1);
+        for (const e of s.enemies) if (e.to === 'h') seen.add(e.id);
+      }
+      return seen.size;
+    };
+    expect(through(true)).toBeGreaterThan(through(false) + 12);
+  });
+});

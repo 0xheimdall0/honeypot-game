@@ -1,0 +1,28 @@
+import type { AgentId, EnemyKind, Refusal } from '../sim/types';
+
+/** All visible words. One place, so another language can be added later. */
+export const AGENT_TEXT: Record<AgentId, { name: string; family: string; job: string; ability: string; aim: string; overclock: string }> = {
+  lintel: { name: 'Lintel', family: 'Firewall', job: 'Holds enemies at its socket.', ability: 'Seal', aim: 'Seal a cable for 4 seconds.', overclock: 'Holds one more enemy' },
+  tine: { name: 'Tine', family: 'Hunter', job: 'Strong shots at one target.', ability: 'Lance', aim: 'Hit everything on the line.', overclock: 'Hits harder' },
+  murmur: { name: 'Murmur', family: 'Decoy', job: 'Draws enemies its way.', ability: 'Echo', aim: 'Place a false Core on a node.', overclock: 'Draws more enemies' },
+  hasp: { name: 'Hasp', family: 'Crypto', job: 'Slows enemies, shields agents nearby.', ability: 'Unlock', aim: 'Free and shield one agent.', overclock: 'Slows more' },
+  vesper: { name: 'Vesper', family: 'Ghost', job: 'Reveals Trojans, marks targets.', ability: 'Sweep', aim: 'Reveal and mark all inside.', overclock: 'Reaches farther' },
+};
+export const ENEMY_TEXT: Record<EnemyKind, { name: string; what: string; tip: string }> = {
+  worm: { name: 'Worm', what: 'Copies itself if it lives for 8 seconds.', tip: 'Worms did the most damage. Put Tine near the entrance, and hit a group with Lance before they copy.' },
+  drone: { name: 'Botnet', what: 'A weak swarm. Destroy its controller to slow it.', tip: 'The swarm got through. Hold it with Lintel, or destroy the controller first with Lance.' },
+  controller: { name: 'Controller', what: 'Runs the swarm.', tip: 'A controller got through. Mark it with Vesper’s Sweep, then let Tine finish it.' },
+  trojan: { name: 'Trojan', what: 'Looks like harmless traffic until revealed.', tip: 'Trojans slipped through. Use Vesper’s Sweep on the traffic, so your agents can see them.' },
+  ransomware: { name: 'Ransomware', what: 'Locks the first agent it meets.', tip: 'Ransomware got through. Free the locked agent with Hasp’s Unlock, so it can fight again.' },
+  traffic: { name: 'Traffic', what: 'Harmless. Let it pass.', tip: '' },
+};
+export const NETWORK_TEXT: Record<string, string> = { oldMailRelay: 'Old Mail Relay' };
+export const REFUSAL_TEXT: Record<Refusal, string> = {
+  bandwidth: 'Not enough Bandwidth',
+  occupied: 'That socket is taken',
+  locked: 'Locked by ransomware',
+  moving: 'Moved a moment ago',
+  cooldown: 'Still recharging',
+  offline: 'Offline for a moment',
+  invalid: 'Nothing to target there',
+};
