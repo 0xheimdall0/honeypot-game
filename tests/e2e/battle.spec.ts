@@ -137,3 +137,17 @@ test('a busy moment', async ({ page }, info) => {
   await page.waitForTimeout(150);
   await shot(page, info, 'busy');
 });
+test('the target is under the finger, and a short flick keeps the suggestion', async ({ page }) => {
+  await deploy(page, 'tine', 'g');
+  const from = await dial(page, 'tine');
+  const to = await page.evaluate(() => window.honeypot.field.toScreen(120, 150));
+  await drag(page, from, to, false);
+  const aim = () => page.evaluate(() => [window.honeypot.input.pointing!.x, window.honeypot.input.pointing!.y]);
+  const [x, y] = await aim();
+  // The browser gives the finger in whole pixels.
+  expect(Math.hypot(x! - 120, y! - 150)).toBeLessThan(1.5);
+  await page.mouse.move(from[0], from[1] - 30); // still below the Core
+  expect((await aim())[1]).toBeLessThan(436);
+  await page.mouse.move(...from);
+  await page.mouse.up();
+});

@@ -19,6 +19,8 @@ function gain(save: Save, agent: AgentId, m: Module): number {
   const with_ = save.agents[agent].modules.map((id, slot) => (slot === m.slot ? m : moduleOf(save, id)));
   return powerOf(loadout(save, agent, with_)) - agentPower(save, agent);
 }
+/** With fewer modules than this, there is nothing to look for. */
+const FILTER_FROM = 7;
 const choice = <V>(name: string, options: [string, V][], value: V, pick: (v: V) => void): HTMLElement => {
   const row = el('div', { class: 'choice' }, ...options.map(([label, v]) => {
     const b = el('button', { type: 'button', class: v === value ? 'on' : '', textContent: label, onclick: () => pick(v) });
@@ -27,15 +29,26 @@ const choice = <V>(name: string, options: [string, V][], value: V, pick: (v: V) 
   }));
   row.setAttribute('role', 'group');
   row.ariaLabel = name;
-  return row;
+  return el('div', { class: 'group' }, el('h2', { textContent: name }), row);
 };
 
 export function moduleList(menu: Menu, from?: { agent: AgentId; slot: Slot; back: Screen }): Screen {
   const filter: Filter = { slot: from?.slot ?? null, rarity: null, set: null };
+  const found = (save: Save): Module[] => save.modules.filter((m) => (filter.slot === null || m.slot === filter.slot) && (filter.rarity === null || m.rarity === filter.rarity) && (filter.set === null || m.set === filter.set));
+  const set = (change: Partial<Filter>): void => (Object.assign(filter, change), menu.refresh());
+  const clear = (): void => set({ slot: from?.slot ?? null, rarity: null, set: null });
+  /** What is chosen now, in words. */
+  const chosen = (): string => [from || filter.slot === null ? '' : SLOT_TEXT[filter.slot], filter.rarity === null ? '' : RARITY_TEXT[filter.rarity], filter.set === null ? '' : SET_TEXT[filter.set].name].filter(Boolean).join(', ');
+  const filterPage: Screen = () => page('filter', topBar(menu, [T.back, self]), el('h1', { textContent: T.filter }),
+    el('div', { class: 'scroll' },
+      from ? null : choice(T.filterBy[0]!, [[T.all, null], ...SLOT_TEXT.map((t, i): [string, Slot | null] => [t, i as Slot])], filter.slot, (slot) => set({ slot })),
+      choice(T.filterBy[1]!, [[T.all, null], ...RARITY_TEXT.map((t, i): [string, Rarity | null] => [t, i as Rarity])], filter.rarity, (rarity) => set({ rarity })),
+      choice(T.filterBy[2]!, [[T.all, null], ...(Object.keys(SET_TEXT) as SetId[]).map((id): [string, SetId | null] => [SET_TEXT[id].name, id])], filter.set, (value) => set({ set: value }))),
+    el('div', { class: 'foot' }, action(T.filterShow(found(menu.store.save).length), () => menu.go(self)), chosen() ? action(T.filterClear, clear, true) : null));
   const self: Screen = () => {
     const { save } = menu.store;
-    const set = (change: Partial<Filter>): void => (Object.assign(filter, change), menu.refresh());
-    const shown = save.modules.filter((m) => (filter.slot === null || m.slot === filter.slot) && (filter.rarity === null || m.rarity === filter.rarity) && (filter.set === null || m.set === filter.set));
+    const shown = found(save);
+    const all = from ? save.modules.filter((m) => m.slot === from.slot) : save.modules;
     const worth = new Map(shown.map((m) => [m.id, from ? gain(save, from.agent, m) : m.rarity * 100 + m.plus * 10 + mainValue(m)]));
     shown.sort((a, b) => worth.get(b.id)! - worth.get(a.id)! || b.id - a.id);
     const free = shown.filter((m) => whyKeep(save, m.id) === null);
@@ -50,9 +63,7 @@ export function moduleList(menu: Menu, from?: { agent: AgentId; slot: Slot; back
     };
     return page('modules', topBar(menu, from ? [AGENT_TEXT[from.agent].name, from.back] : [T.network, homePage(menu)]),
       el('div', { class: 'title' }, el('h1', { textContent: from ? SLOT_TEXT[from.slot] : T.modules }), el('span', { class: 'quiet', textContent: T.count(shown.length) })),
-      from ? null : choice('Slot', [[T.all, null], ...SLOT_TEXT.map((t, i): [string, Slot | null] => [t, i as Slot])], filter.slot, (slot) => set({ slot })),
-      choice('Rarity', [[T.all, null], ...RARITY_TEXT.map((t, i): [string, Rarity | null] => [t, i as Rarity])], filter.rarity, (rarity) => set({ rarity })),
-      choice('Set', [[T.anySet, null], ...(Object.keys(SET_TEXT) as SetId[]).map((id): [string, SetId | null] => [SET_TEXT[id].name, id])], filter.set, (value) => set({ set: value })),
+      chosen() || all.length >= FILTER_FROM ? el('div', { class: 'sift' }, plain(chosen() ? `${T.filter}: ${chosen()}` : T.filter, () => menu.go(filterPage)), chosen() ? plain(T.filterClear, clear) : null) : null,
       shown.length ? el('ul', { class: 'scroll' }, ...shown.map(row)) : el('p', { class: 'quiet empty', textContent: T.noModules }),
       from || !shown.length ? null : el('div', { class: 'foot' }, free.length
         ? action(T.recycleAll(free.length, scrap), () => menu.go(confirm(menu, T.recycleTitle(free.length), T.recycleText(scrap, shown.length - free.length, what), T.recycleAll(free.length, scrap), self, () => {

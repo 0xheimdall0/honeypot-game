@@ -198,8 +198,12 @@ h2 { font: 500 21px/1.1 Gemunu, sans-serif; }
 .modules .title { display: flex; justify-content: space-between; align-items: baseline; }
 .modules .title .quiet { font: 15px/1 Atkinson, sans-serif; }
 .modules .scroll { flex: 1; }
-.choice { flex: none; display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
-.choice button { flex: none; min-height: 44px; min-width: 44px; padding: 0 11px; color: var(--quiet); border-bottom: 2px solid transparent; touch-action: pan-x; white-space: nowrap; }
+.sift { flex: none; display: flex; justify-content: space-between; gap: 16px; }
+.sift .plain { text-align: left; }
+.page.filter .scroll { flex: 1; display: grid; gap: 24px; align-content: start; }
+.group h2 { font-size: 21px; margin-bottom: 8px; }
+.choice { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice button { min-height: 44px; padding: 0 14px; color: var(--quiet); border: 1.5px solid transparent; white-space: nowrap; }
 .choice button.on { color: var(--mine); border-color: var(--mine); }
 .module { width: 100%; min-height: 66px; display: flex; align-items: center; gap: 14px; text-align: left; }
 .module .plug { width: 60px; height: 42px; }

@@ -32,6 +32,7 @@
 
 - Ice white is my network, red is threats. Family accents: firewall amber, hunter lime, decoy lilac, crypto teal, ghost blue.
 - Gemunu Libre for titles and numbers, Atkinson Hyperlegible Next for text. Both SIL Open Font License, in `design/fonts/`.
+- An ability's target is exactly under the finger, since 0.3.1. Before, it started on a suggestion and moved 1.6 times as far, so dragging onto a target missed it. A short drag that stays below the Core uses the suggestion.
 - The Core sits low, near the thumb. Its range rings run off the screen, and the controls sit on one of them.
 - First agents, working names: Lintel (firewall), Tine (hunter), Murmur (decoy), Hasp (crypto), Vesper (ghost).
 - Each rank adds a doorway to Lintel. The other agents will grow in their own way.
