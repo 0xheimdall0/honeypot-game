@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { handlers } from '../../../src/content/text';
 import { zoneOf, ZONES } from '../../../src/content/zones';
 import { AGENT_IDS, FAMILY_OF, newGame } from '../../../src/economy/agents';
 import { battleFor, resumeBattle, startBattle, starsOf } from '../../../src/economy/battles';
@@ -16,7 +17,8 @@ it('the suggestion is always a squad that can be chosen', () => {
 });
 it('suggests who handles what comes', () => {
   expect(suggestSquad(all, zoneOf('relay3'))).toContain('vesper'); // Trojans
-  expect(suggestSquad(all, zoneOf('relay4'))).toContain('hasp'); // ransomware
+  expect(suggestSquad({ ...all, found: ['tine', 'lintel', 'vesper', 'hasp', 'murmur'] }, zoneOf('relay4'))).toContain('hasp'); // ransomware
+  expect(handlers('ransomware', suggestSquad(all, zoneOf('relay4'))).some((a) => a !== 'tine')).toBe(true);
 });
 it('brings a Ghost when there are Rootkits, and somebody new for what is still open', () => {
   const zone = { ...zoneOf('relay1'), waves: [[{ at: 0, kind: 'rootkit' as const, count: 3, gap: 1, entry: 'in' }, { at: 0, kind: 'worm' as const, count: 9, gap: 1, entry: 'in' }]] };

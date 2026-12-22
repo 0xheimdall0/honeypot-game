@@ -16,6 +16,10 @@ export const QUOTE: Record<AgentId, string> = {
   sleet: 'One is boring. Send all of them.',
   rime: 'Slowly, please. We have all winter.',
   moth: 'There is a light on somewhere. I’ll find it.',
+  foil: 'Take me instead. I insist.',
+  eddy: 'Wait. Didn’t you forget something back there?',
+  splice: 'It isn’t broken. It’s just in two pieces.',
+  bollard: 'One at a time. I have the whole evening.',
 };
 export const CHIP_TEXT: Record<AgentId, Record<Chip, { name: string; what: string; overclock: string }>> = {
   lintel: {
@@ -54,6 +58,22 @@ export const CHIP_TEXT: Record<AgentId, Record<Chip, { name: string; what: strin
     a: { name: 'Gnaw', what: `Leaves up to ${CHIP.gnaw.most} traces on the same enemy.`, overclock: 'Hits harder' },
     b: { name: 'Glow', what: 'Finds hidden enemies much farther away, but its traces are half as strong.', overclock: 'Hits harder' },
   },
+  foil: {
+    a: { name: 'Scapegoat', what: 'Takes half of all damage that agents nearby would take.', overclock: 'Hits harder' },
+    b: { name: 'Understudy', what: `Double is ready ${Math.round((1 - CHIP.understudy.recharge) * 100)}% sooner, but Foil keeps locks only off itself.`, overclock: 'Hits harder' },
+  },
+  eddy: {
+    a: { name: 'Whirlpool', what: 'Sends each enemy back twice, but its shots do half damage.', overclock: 'Hits harder' },
+    b: { name: 'Riptide', what: 'Hurts every enemy it sends back, but never shoots.', overclock: 'Hurts more' },
+  },
+  splice: {
+    a: { name: 'Solder', what: `Repairs only the most damaged agent, ${CHIP.solder.times} times as fast.`, overclock: 'Repairs faster' },
+    b: { name: 'Live Wire', what: `Repairs nobody. Agents nearby do ${CHIP.liveWire.more * 100}% more damage instead.`, overclock: 'Hits harder' },
+  },
+  bollard: {
+    a: { name: 'Chain', what: 'Holds two enemies, but does half damage.', overclock: 'Hits harder' },
+    b: { name: 'Ballast', what: 'Hits what it holds twice as hard, and shoots at nobody else.', overclock: 'Hits harder' },
+  },
 };
 export const RANK_TEXT: Record<AgentId, { better: string; passive: string }> = {
   lintel: { better: 'Seal hurts enemies on the cable.', passive: 'Once per battle, Lintel stands up again instead of going down.' },
@@ -65,6 +85,10 @@ export const RANK_TEXT: Record<AgentId, { better: string; passive: string }> = {
   sleet: { better: `Hail lasts ${RANK.hailMore} seconds longer.`, passive: `Each hit on the same enemy is ${RANK.hitMore * 100}% stronger, up to ${RANK.hitMore * RANK.hitMost * 100}%.` },
   rime: { better: `Enemies that stand still take ${RANK.frozenMore * 100}% more damage.`, passive: 'An enemy that is as cold as it gets stops for 1 second, once.' },
   moth: { better: 'When an enemy falls, Swarm jumps on to two others.', passive: 'A trace also shows what is hidden next to it.' },
+  foil: { better: `Double lasts ${RANK.doubleMore} seconds longer.`, passive: 'Ransomware that Foil fools loses half of its integrity.' },
+  eddy: { better: `Turn lasts ${RANK.turnMore} seconds longer.`, passive: `Whoever Eddy sends back is marked for ${RANK.sentMark} seconds.` },
+  splice: { better: `The restarted agent’s ability is ready ${RANK.restartReady} seconds sooner.`, passive: 'Agents near Splice come back online in half the time.' },
+  bollard: { better: 'Anchor hurts whoever it stops.', passive: 'Whoever Bollard holds does half damage to it.' },
 };
 export const SET_TEXT: Record<SetId, { name: string; three: string }> = {
   overflow: { name: 'Overflow', three: 'When its shield breaks, it blasts enemies nearby.' },

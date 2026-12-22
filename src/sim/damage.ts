@@ -1,4 +1,5 @@
 import { ABILITY, AGENTS, BATTLE, BOMB, CHIP, COLLECTOR, ENEMIES, MARK, RANK, SET3, TICKS_PER_SECOND } from '../content/balance';
+import { near } from './agents';
 import { distance } from './graph';
 import { hasChip, hasRank, hasSet, loadoutOf } from './loadout';
 import type { AgentState, BattleEvent, BattleState, EnemyState, Swarm } from './types';
@@ -73,7 +74,12 @@ export function free(state: BattleState, a: AgentState, events: BattleEvent[]): 
 }
 
 export function hitAgent(state: BattleState, a: AgentState, amount: number, events: BattleEvent[]): void {
-  if (a.offlineWhy !== null || amount <= 0) return;
+  if (a.offlineWhy !== null || amount <= 0 || (a.safe ?? 0) > state.tick) return;
+  const foil = a.id === 'foil' ? undefined : near(state, 'foil', a);
+  if (foil && hasChip(state, 'foil', 'a')) {
+    hitAgent(state, foil, amount * CHIP.scapegoat.share, events);
+    amount *= 1 - CHIP.scapegoat.share;
+  }
   const hit = a.id === 'murmur' && hasChip(state, 'murmur', 'a') ? amount * CHIP.siren.taken : amount;
   const absorbed = Math.min(a.shield, hit);
   a.shield -= absorbed;
@@ -89,7 +95,8 @@ export function hitAgent(state: BattleState, a: AgentState, amount: number, even
   state.stats.downs = (state.stats.downs ?? 0) + 1;
   a.hp = 0;
   a.offlineWhy = 'down';
-  a.offlineUntil = state.tick + BATTLE.rebootSeconds * TICKS_PER_SECOND;
+  const quick = a.id !== 'splice' && hasRank(state, 'splice', RANK.passive) && near(state, 'splice', a);
+  a.offlineUntil = state.tick + BATTLE.rebootSeconds * (quick ? RANK.rebootShare : 1) * TICKS_PER_SECOND;
   if (a.lockedBy) free(state, a, events);
   events.push({ type: 'down', agent: a.id });
 }

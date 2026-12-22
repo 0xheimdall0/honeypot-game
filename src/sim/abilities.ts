@@ -1,6 +1,7 @@
-import { ABILITY, CHILL, MARK, RANK, SET3, TICKS_PER_SECOND, VARIANT } from '../content/balance';
+import { ABILITY, BOOST, CHILL, MARK, RANK, SET3, TICKS_PER_SECOND, VARIANT } from '../content/balance';
 import { freeze } from './effects';
 import { free, fullHp, hitEnemy, isActive, mark, removeDead, reveal } from './damage';
+import { makeRoom } from './enemies';
 import { routes, distance, graphOf } from './graph';
 import { hasRank, hasSet, loadoutOf, rechargeOf } from './loadout';
 import type { AgentId, AgentState, BattleEvent, BattleState, EnemyState, VariantId } from './types';
@@ -39,6 +40,10 @@ export const echoNodeAt = (state: BattleState, x: number, y: number): string | u
 export const agentAt = (state: BattleState, x: number, y: number): AgentState | undefined =>
   near(state.agents, (a) => distance(x, y, a.x, a.y), ABILITY.unlockReach);
 
+/** Whom an ability can help: Foil and Splice never help themselves. Splice can't help anyone who is locked. */
+export const friendAt = (state: BattleState, of: AgentId, x: number, y: number): AgentState | undefined =>
+  near(state.agents.filter((a) => a.id !== of && (of === 'splice' ? !a.lockedBy : a.offlineWhy === null)), (a) => distance(x, y, a.x, a.y), ABILITY.unlockReach);
+
 export function sweep(state: BattleState, x: number, y: number, events: BattleEvent[]): void {
   for (const e of state.enemies) {
     if (e.kind === 'traffic' || distance(x, y, e.x, e.y) > ABILITY.sweepRadius) continue;
@@ -73,6 +78,14 @@ function cling(state: BattleState, x: number, y: number, events: BattleEvent[], 
   target.swarm = { until: state.tick + secs(ABILITY.swarmSeconds), hurt: gain ? 0 : ABILITY.swarmHurt * loadoutOf(state, 'moth').damage, jumps: hasRank(state, 'moth', RANK.ability) ? RANK.swarmJumps : 1, ...(gain ? { gain } : {}) };
   return true;
 }
+
+const more = (state: BattleState, id: AgentId, n: number): number => (hasRank(state, id, RANK.ability) ? n : 0);
+const anchor = (state: BattleState, x: number, y: number, reach: number): boolean => {
+  (state.anchors ??= []).push({ x, y, reach, until: state.tick + secs(ABILITY.anchorSeconds), hurt: more(state, 'bollard', RANK.anchorHurt) * loadoutOf(state, 'bollard').damage, by: 'bollard' });
+  return true;
+};
+/** Everything on a cable that can be moved about. A boss stands too firm. */
+const loose = (state: BattleState): EnemyState[] => state.enemies.filter((e) => e.kind !== 'traffic' && e.kind !== 'collector');
 
 type Ability = (state: BattleState, agent: AgentState, x: number, y: number, events: BattleEvent[]) => boolean;
 
@@ -133,6 +146,37 @@ const abilities: Record<AgentId, Ability> = {
     return true;
   },
   moth: (state, _agent, x, y, events) => cling(state, x, y, events),
+  foil(state, _agent, x, y) {
+    const friend = friendAt(state, 'foil', x, y);
+    if (!friend) return false;
+    friend.doubled = { until: state.tick + secs(ABILITY.doubleSeconds + more(state, 'foil', RANK.doubleMore)), rate: 2 };
+    friend.nextShot = Math.min(friend.nextShot, state.tick + 1);
+    return true;
+  },
+  eddy(state, _agent, x, y) {
+    const { left } = routes({ ...state, echo: null, seals: [], agents: [] });
+    const { cables } = graphOf(state.def.network);
+    for (const e of state.enemies) {
+      if (e.kind === 'traffic' || (e.mode !== 'move' && e.mode !== 'node') || distance(x, y, e.x, e.y) > ABILITY.turnRadius) continue;
+      e.back = state.tick + secs((ABILITY.turnSeconds + more(state, 'eddy', RANK.turnMore)) * (e.kind === 'collector' ? CHILL.boss : 1));
+      // Away from the real Core, also for those an Echo has turned around.
+      if (e.mode !== 'move' || (left.get(e.to) ?? Infinity) > (left.get(e.from) ?? Infinity)) continue;
+      [e.from, e.to] = [e.to, e.from];
+      e.pos = cables[e.cable]!.length - e.pos;
+    }
+    return true;
+  },
+  splice(state, _agent, x, y, events) {
+    const friend = friendAt(state, 'splice', x, y);
+    if (!friend) return false;
+    if (friend.offlineWhy !== null) events.push({ type: 'online', agent: friend.id });
+    friend.offlineWhy = null;
+    friend.hp = fullHp(state, friend);
+    friend.boost = state.tick + secs(BOOST.seconds);
+    friend.abilityReadyAt -= secs(more(state, 'splice', RANK.restartReady));
+    return true;
+  },
+  bollard: (state, agent) => anchor(state, agent.x, agent.y, ABILITY.anchorRadius),
 };
 
 const burstOf = (state: BattleState) => (hasRank(state, 'murmur', RANK.ability) ? { burst: RANK.burst * loadoutOf(state, 'murmur').damage } : {});
@@ -272,6 +316,65 @@ const others: Record<VariantId, Ability> = {
     (state.lights ??= []).push({ x, y, until: state.tick + secs(VARIANT.beacon.seconds + (hasRank(state, 'moth', RANK.ability) ? VARIANT.beacon.more : 0)), hurt: 0 });
     return true;
   },
+  troupe(state) {
+    const until = state.tick + secs(VARIANT.troupe.seconds + more(state, 'foil', VARIANT.troupe.more));
+    for (const a of state.agents) a.doubled = { until, rate: VARIANT.troupe.rate };
+    return true;
+  },
+  dummy(state, _agent, x, y) {
+    const friend = friendAt(state, 'foil', x, y);
+    if (!friend) return false;
+    friend.safe = state.tick + secs(VARIANT.dummy.seconds + more(state, 'foil', VARIANT.dummy.more));
+    return true;
+  },
+  gyre(state, _agent, x, y) {
+    const { nodes, cables } = graphOf(state.def.network);
+    for (const e of loose(state)) {
+      if (e.mode !== 'move' || distance(x, y, e.x, e.y) > VARIANT.gyre.reach) continue;
+      const [p, q] = [nodes.get(e.from)!, nodes.get(e.to)!];
+      const { length } = cables[e.cable]!;
+      const t = Math.max(0, Math.min(1, ((x - p.x) * (q.x - p.x) + (y - p.y) * (q.y - p.y)) / (length * length)));
+      Object.assign(e, { pos: t * length, x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+    }
+    (state.anchors ??= []).push({ x, y, reach: VARIANT.gyre.reach, until: state.tick + secs(VARIANT.gyre.hold + more(state, 'eddy', VARIANT.gyre.more)), hurt: 0, by: 'eddy' });
+    return true;
+  },
+  backwash(state, _agent, x, y, events) {
+    const e = near(loose(state).filter((e) => e.mode !== 'attached'), (e) => distance(x, y, e.x, e.y), VARIANT.backwash.reach);
+    const entry = e && near(state.def.network.nodes.filter((n) => n.kind === 'entry'), (n) => distance(n.x, n.y, e.x, e.y), Infinity);
+    if (!e || !entry) return false;
+    reveal(e, events);
+    Object.assign(e, { mode: 'node', from: entry.id, to: entry.id, pos: 0, x: entry.x, y: entry.y });
+    if (hasRank(state, 'eddy', RANK.ability)) hitEnemy(state, e, VARIANT.backwash.hurt * loadoutOf(state, 'eddy').damage, events);
+    removeDead(state);
+    return true;
+  },
+  patch(state) {
+    const share = hasRank(state, 'splice', RANK.ability) ? VARIANT.patch.better : VARIANT.patch.share;
+    for (const a of state.agents) if (a.offlineWhy === null && !a.lockedBy) a.hp = Math.min(fullHp(state, a), a.hp + fullHp(state, a) * share);
+    return true;
+  },
+  jumper(state, _agent, x, y) {
+    const friend = friendAt(state, 'splice', x, y);
+    if (!friend || friend.abilityReadyAt <= state.tick) return false;
+    friend.abilityReadyAt = state.tick;
+    if (hasRank(state, 'splice', RANK.ability) && friend.offlineWhy === null) friend.hp = fullHp(state, friend);
+    return true;
+  },
+  capstan(state, agent, x, y, events) {
+    const e = near(loose(state), (e) => distance(x, y, e.x, e.y), VARIANT.capstan.reach);
+    if (!e) return false;
+    const locked = state.agents.find((a) => a.lockedBy === e.id);
+    if (locked) free(state, locked, events);
+    reveal(e, events);
+    // Whoever is pulled over counts as the strongest.
+    makeRoom(state, agent, { ...e, hp: Infinity });
+    Object.assign(e, { mode: 'held', from: agent.node, to: agent.node, pos: 0, x: agent.x, y: agent.y });
+    if (hasRank(state, 'bollard', RANK.ability)) hitEnemy(state, e, VARIANT.capstan.hurt * loadoutOf(state, 'bollard').damage, events);
+    removeDead(state);
+    return true;
+  },
+  mooring: (state, _agent, x, y) => anchor(state, x, y, VARIANT.mooring.reach),
   siphon: (state, _agent, x, y, events) => cling(state, x, y, events, VARIANT.siphon.perSecond),
   bulwark(state) {
     const share = hasRank(state, 'hasp', RANK.ability) ? VARIANT.bulwark.better : VARIANT.bulwark.share;

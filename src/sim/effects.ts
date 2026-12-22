@@ -31,6 +31,7 @@ export function stepEffects(state: BattleState, events: BattleEvent[]): void {
   if (state.burns) state.burns = state.burns.filter((b) => b.until >= tick);
   if (state.ice) state.ice = state.ice.filter((i) => i.until > tick);
   if (state.lights) state.lights = state.lights.filter((l) => l.until > tick);
+  if (state.anchors) state.anchors = state.anchors.filter((a) => a.until > tick);
   const half = tick % (TICKS_PER_SECOND / 2) === 0;
   const real = (e: EnemyState): boolean => e.kind !== 'traffic' && e.hp > 0;
 
@@ -66,6 +67,7 @@ export function stepEffects(state: BattleState, events: BattleEvent[]): void {
       leaveTrace(state, e, 1, 1);
     }
   }
+  for (const a of state.anchors ?? []) if (a.hurt) for (const e of state.enemies) if (real(e) && distance(a.x, a.y, e.x, e.y) <= a.reach) hitEnemy(state, e, a.hurt / 2, events);
   const shows = hasRank(state, 'moth', RANK.passive);
   for (const e of state.enemies) {
     if (!real(e)) continue;

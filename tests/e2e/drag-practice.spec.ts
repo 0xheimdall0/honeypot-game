@@ -7,7 +7,7 @@ const ask = (page: Page) => page.evaluate(() => {
   const { agent, at } = lesson!.step.ask!;
   return { agent, to: field.toScreen(...at) };
 });
-const NEW = ['cinder', 'sleet', 'rime', 'moth'];
+const NEW = ['foil', 'eddy', 'splice', 'bollard'];
 /** The way the lesson says it: the finger goes from the button to the target itself. */
 for (const id of MEETING_ORDER) {
   test(`${id}: dragging the button right onto the target does what the lesson asks`, async ({ page }, info) => {

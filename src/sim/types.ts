@@ -1,6 +1,6 @@
 import type { Loadout } from './loadout';
 
-export type AgentId = 'lintel' | 'tine' | 'murmur' | 'hasp' | 'vesper' | 'cinder' | 'sleet' | 'rime' | 'moth';
+export type AgentId = 'lintel' | 'tine' | 'murmur' | 'hasp' | 'vesper' | 'cinder' | 'sleet' | 'rime' | 'moth' | 'foil' | 'eddy' | 'splice' | 'bollard';
 export type EnemyKind = 'worm' | 'drone' | 'controller' | 'trojan' | 'ransomware' | 'traffic' | 'spyware' | 'bomb' | 'collector' | 'rootkit';
 
 export interface NodeDef {
@@ -23,6 +23,7 @@ export interface WaveGroup {
   entry: string;
 }
 export type VariantId = 'rake' | 'spire' | 'sluice' | 'recoil' | 'vigil' | 'needle' | 'chorus' | 'static' | 'skeleton' | 'bulwark'
+  | 'troupe' | 'dummy' | 'gyre' | 'backwash' | 'patch' | 'jumper' | 'capstan' | 'mooring'
   | 'kiln' | 'smoke' | 'squall' | 'icicle' | 'glaze' | 'shatter' | 'beacon' | 'siphon';
 export interface BattleDef {
   network: NetworkDef;
@@ -58,6 +59,12 @@ export interface AgentState {
   hotUntil?: number;
   shots?: number;
   stoodUp?: true;
+  /** A double from Foil attacks along: this many times as often. */
+  doubled?: { until: number; rate: number };
+  /** Nothing can hurt or lock it. */
+  safe?: number;
+  /** Restarted by Splice, and hitting harder. */
+  boost?: number;
 }
 
 /** Clings to an enemy and jumps on when it falls. `gain`: Bandwidth per second instead of damage. */
@@ -108,6 +115,9 @@ export interface EnemyState {
   /** From Moth. `hurt` is per second. */
   traces?: { until: number; hurt: number }[];
   swarm?: Swarm;
+  /** How often Eddy has sent it back, and until when it walks away from the Core. */
+  sent?: number;
+  back?: number;
 }
 
 export interface BattleState {
@@ -136,6 +146,8 @@ export interface BattleState {
   /** Hail: `hurt` per second, or all of it at tick `at`. It can wander. */
   storms?: { x: number; y: number; until: number; hurt: number; reach: number; dx?: number; dy?: number; at?: number }[];
   ice?: { cable: number; until: number }[];
+  /** Circles in which nothing moves. `hurt` is per second. */
+  anchors?: { x: number; y: number; until: number; reach: number; hurt: number; by: AgentId }[];
   lights?: { x: number; y: number; until: number; hurt: number }[];
   /** Waves whose botnet controller is dead. */
   cutWaves: number[];
@@ -161,6 +173,8 @@ export type BattleEvent =
   | { type: 'blast'; x: number; y: number; reach: number }
   | { type: 'collected'; x: number; y: number; toX: number; toY: number }
   | { type: 'burst'; x: number; y: number; reach: number; agent?: AgentId }
+  /** Foil fooled a ransomware, Eddy sent someone back. */
+  | { type: 'foiled' | 'sent'; agent: AgentId; x: number; y: number }
   /** Moth's swarm goes on to the next enemy. */
   | { type: 'jumped'; x: number; y: number; toX: number; toY: number }
   | { type: 'coreHit'; kind: EnemyKind; amount: number }

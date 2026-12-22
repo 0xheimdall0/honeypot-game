@@ -20,6 +20,14 @@ export const AGENT_TEXT: Record<AgentId, { name: string; family: string; job: st
     goodAgainst: ['bomb', 'ransomware', 'collector'], weak: 'Does little damage alone.', worksWith: 'sleet', together: 'Sleet hits what Rime slows down.' },
   moth: { name: 'Moth', family: 'Ghost', job: 'Finds hidden enemies. Its hits keep hurting.', ability: 'Swarm', aim: 'Cling to one enemy, then the next.', overclock: 'Hits harder',
     goodAgainst: ['rootkit', 'trojan', 'controller', 'worm'], weak: 'Slow to destroy a large swarm.', worksWith: 'tine', together: 'Tine can shoot what Moth finds.' },
+  foil: { name: 'Foil', family: 'Decoy', job: 'Keeps locks and theft away from agents nearby.', ability: 'Double', aim: 'Let one agent attack twice as often.', overclock: 'Hits harder',
+    goodAgainst: ['ransomware', 'spyware'], weak: 'Each lock it takes costs integrity.', worksWith: 'tine', together: 'Foil’s Double makes two of Tine.' },
+  eddy: { name: 'Eddy', family: 'Decoy', job: 'Sends each enemy at its socket back, once.', ability: 'Turn', aim: 'Everything in a circle walks back.', overclock: 'Hits harder',
+    goodAgainst: ['worm', 'drone', 'trojan'], weak: 'Stops nobody for good.', worksWith: 'sleet', together: 'Sleet hits the same enemies twice when Eddy sends them back.' },
+  splice: { name: 'Splice', family: 'Crypto', job: 'Repairs agents nearby.', ability: 'Restart', aim: 'Bring one agent back, whole and stronger.', overclock: 'Repairs faster',
+    goodAgainst: ['bomb', 'controller'], weak: 'Hardly does any damage, and can’t repair a locked agent.', worksWith: 'lintel', together: 'Splice repairs what Lintel takes.' },
+  bollard: { name: 'Bollard', family: 'Firewall', job: 'Holds the strongest enemy that comes.', ability: 'Anchor', aim: 'Nothing near Bollard moves for 3 seconds.', overclock: 'Hits harder',
+    goodAgainst: ['ransomware', 'trojan', 'rootkit', 'controller'], weak: 'Holds only one. Swarms walk past.', worksWith: 'cinder', together: 'Cinder burns those that Bollard lets pass.' },
 };
 export const ENEMY_TEXT: Record<EnemyKind, { name: string; what: string; tip: string }> = {
   worm: { name: 'Worm', what: 'Copies itself if it lives for 8 seconds.', tip: 'Worms did the most damage. Put Tine near the entrance, and hit a group with Lance before they copy.' },
