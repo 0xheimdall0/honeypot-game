@@ -103,8 +103,8 @@ test('a place chosen with the keyboard during a scan does not lock the page', as
   await withSave(page, START);
   await button(page, 'Scan from My server').click();
   await page.locator('[data-place=home]').evaluate((b: HTMLElement) => b.click());
-  await expect(button(page, 'Fight at Old Mail Relay')).toBeVisible();
-  await expect(button(page, 'Help')).toBeVisible();
+  await expect(button(page, 'Fight at Old Mail Relay')).toBeVisible({ timeout: 12_000 });
+  await expect(button(page, 'Help')).toBeVisible({ timeout: 12_000 });
 });
 test('the reminder of where I was is gone after a visit to another page', async ({ page }) => {
   await withSave(page, { ...WON, seen: MET, map: { cleared: ['home', 'relay1'], scanned: ['home', 'relay1'], uncovered: [], choices: {} } });

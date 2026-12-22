@@ -6,8 +6,6 @@ import { graphOf } from '../sim/graph';
 import type { AgentId, BattleState, Order } from '../sim/types';
 
 const DRAG_PX = 8;
-/** While aiming, the target moves this much farther than the thumb, to reach the top of the screen. */
-const AIM_GAIN = 1.6;
 const SNAP = 55;
 const BACK_PX = 26;
 /** Dragged agents float above the finger, so the finger doesn't hide them. */
@@ -17,12 +15,13 @@ export interface InputView {
   toField(x: number, y: number): [number, number];
   readonly scale: number;
 }
+type Pointer = { id: number; x: number; y: number; from: 'dock' | 'field'; agent: AgentId | null; moved: boolean; aim: [number, number] };
 
 /** Turns touches into orders. One finger at a time. */
 export class Input {
   pointing: Pointing = null;
   selected: AgentId | null = null;
-  private pointer: { id: number; x: number; y: number; from: 'dock' | 'field'; agent: AgentId | null; moved: boolean; aim: [number, number] } | null = null;
+  private pointer: Pointer | null = null;
 
   constructor(private readonly state: BattleState, private readonly view: InputView, private readonly send: (order: Order) => void) {}
 
@@ -78,10 +77,8 @@ export class Input {
     const now = this.pointing;
     if (!now) return;
     if (now.mode === 'aim') {
-      if (p.from === 'dock') {
-        now.x = p.aim[0] + ((x - p.x) * AIM_GAIN) / this.view.scale;
-        now.y = p.aim[1] + ((y - p.y) * AIM_GAIN) / this.view.scale;
-      } else [now.x, now.y] = [fx, fy];
+      // The target is under the finger. Near the buttons there is nothing to aim at, so the suggestion stays.
+      [now.x, now.y] = p.from === 'dock' && fy > this.lowest ? p.aim : [fx, fy];
     } else {
       [now.x, now.y] = [fx, fy - (armed && !p.moved ? 0 : LIFT_PX / this.view.scale)];
       now.node = this.socketAt(now.x, now.y) ?? this.socketAt(fx, fy);
@@ -166,6 +163,10 @@ export class Input {
     return null;
   }
 
+  /** Everything worth aiming at is above the Core. */
+  private get lowest(): number {
+    return Math.max(...this.state.def.network.nodes.map((n) => n.y));
+  }
   private sockets() {
     return [...graphOf(this.state.def.network).nodes.values()].filter((n) => n.kind === 'socket' && !this.state.agents.some((a) => a.node === n.id));
   }

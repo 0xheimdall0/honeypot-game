@@ -155,7 +155,13 @@ test('mass recycling shows what goes, and leaves what is worn', async ({ page },
   await withSave(page, { ...RICH, seen: ['system.levels', 'system.modules'], modules: MANY, agents: { ...base.agents, tine: { ...base.agents.tine, modules: [5, null, null] } } });
   await page.getByRole('button', { name: 'Modules' }).click();
   await shot(page, info, 'modules');
+  await page.getByRole('button', { name: 'Filter' }).click();
   await page.getByRole('button', { name: 'Common', exact: true }).click();
+  await reachable(page, '.filter .choice button, .filter .foot button');
+  await shot(page, info, 'filter');
+  await page.getByRole('button', { name: 'Show 15 modules' }).click();
+  await expect(page.getByRole('button', { name: 'Filter: Common' })).toBeVisible();
+  await shot(page, info, 'filtered');
   await expect(page.getByText('15 modules')).toBeVisible();
   await page.getByRole('button', { name: 'Recycle 14 for 70 Scrap' }).click();
   await expect(page.getByText(/14 common.*1 stay/)).toBeVisible();
@@ -257,4 +263,11 @@ test('a damaged save is explained, not erased', async ({ page }, info) => {
   await expect(page.getByRole('heading', { name: 'Your save can’t be read' })).toBeVisible();
   await shot(page, info, 'damaged');
   expect(await page.evaluate(() => Object.values(localStorage).filter((v) => v === 'junk').length)).toBeGreaterThan(0);
+});
+test('one module needs no filter', async ({ page }, info) => {
+  await withSave(page, { ...RICH, seen: ['system.levels', 'system.modules'], modules: MANY.slice(3, 4) });
+  await page.getByRole('button', { name: 'Modules' }).click();
+  await expect(page.locator('.module')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Filter' })).toHaveCount(0);
+  await shot(page, info, 'one-module');
 });
