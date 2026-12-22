@@ -1,3 +1,5 @@
+import type { Loadout } from './loadout';
+
 export type AgentId = 'lintel' | 'tine' | 'murmur' | 'hasp' | 'vesper';
 export type EnemyKind = 'worm' | 'drone' | 'controller' | 'trojan' | 'ransomware' | 'traffic';
 
@@ -24,6 +26,10 @@ export interface BattleDef {
   network: NetworkDef;
   waves: WaveGroup[][];
   agents: AgentId[];
+  /** Times the integrity and damage of every enemy. */
+  tough?: number;
+  /** How far each agent has grown. Without it, everyone is new. */
+  loadouts?: Partial<Record<AgentId, Loadout>>;
 }
 
 export interface AgentState {
