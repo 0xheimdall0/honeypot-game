@@ -1,5 +1,5 @@
 import { BATTLE } from '../content/balance';
-import { zoneOf, type Challenge } from '../content/zones';
+import { enemiesOf, zoneOf, type Challenge } from '../content/zones';
 import { createBattle } from '../sim/battle';
 import { random } from '../sim/rng';
 import type { BattleDef, BattleState } from '../sim/types';
@@ -18,6 +18,7 @@ export const startBattle = (save: Save, zone: string): Result => edit(save, (s) 
   if (s.battle) return 'waiting';
   const seed = Math.floor(random(s) * 2147483647);
   s.battle = { zone, state: createBattle(battleFor(s, zone), seed) };
+  s.seen = [...new Set([...s.seen, ...enemiesOf(zoneOf(zone)).map((k) => `met.${k}`)])];
 });
 /** Stores the battle as it is now. */
 export const checkpoint = (save: Save, state: BattleState): Result => edit(save, (s) => {

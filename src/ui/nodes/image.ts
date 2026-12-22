@@ -14,6 +14,7 @@ export const imageBoard: Board = (id, say, done) => {
   let tiles = startImage(id);
   let picked: number | null = null;
   let from: number | null = null;
+  let finger = 0;
   const places = tiles.map((_, place) => {
     const button = el('button', { type: 'button' });
     button.dataset['tile'] = String(place);
@@ -57,16 +58,21 @@ export const imageBoard: Board = (id, say, done) => {
     if (from !== null) return;
     from = placeAt(e.clientX, e.clientY);
     if (from !== null && tiles[from] === from) from = null;
-    if (from !== null) board.setPointerCapture(e.pointerId);
+    if (from === null) return;
+    finger = e.pointerId;
+    board.setPointerCapture(finger);
   };
   board.onpointerup = (e) => {
+    if (e.pointerId !== finger) return;
     const [a, b] = [from, placeAt(e.clientX, e.clientY)];
     from = null;
     if (a === null || b === null) return;
     if (a === b) tap(a);
     else change(a, b);
   };
-  board.onpointercancel = () => (from = null);
+  board.onpointercancel = (e) => {
+    if (e.pointerId === finger) from = null;
+  };
   // Keyboards and screen readers send a click without a pointer.
   board.onclick = (e) => {
     const button = (e.target as HTMLElement).closest<HTMLElement>('[data-tile]');

@@ -121,7 +121,7 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
         continue;
       }
       e.mode = 'node';
-      e.age = 0; // a released worm gets its full time again
+      if (e.kind === 'worm') e.age = 0; // it gets its full time again
     }
     if (e.mode === 'node') {
       const cable = chooseCable(state, e, routes);

@@ -15,5 +15,7 @@ it('shows only enemies that were met, also in the battle that is open now', () =
   const started = startBattle(s, 'relay1');
   if (!started.ok) throw new Error(started.reason);
   expect(metEnemies(started.save)).toEqual(enemiesOf(zoneOf('relay1')));
+  // Lost or left: still known.
+  expect(metEnemies({ ...started.save, battle: null })).toEqual(enemiesOf(zoneOf('relay1')));
   expect(metEnemies({ ...s, zones: { relay3: { wins: 1, stars: [true, false, false], dry: 0 } } })).toContain('trojan');
 });

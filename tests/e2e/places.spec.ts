@@ -154,3 +154,43 @@ test('a decision is kept, and says what came of it', async ({ page }, info) => {
   await page.reload();
   expect((await save(page)).map.cleared).toContain('masks');
 });
+test('the voice may be found between the two stations', async ({ page }) => {
+  await enter(page, 'receiver');
+  await hold(page, 48.7);
+  await expect(page.locator('.caught .on')).toHaveCount(1, { timeout: 4000 });
+  await hold(page, 61.4);
+  await expect(page.getByText('A voice, between the stations.')).toBeVisible({ timeout: 4000 });
+  await hold(page, 73.9);
+  await expect(page.getByText(afterOf('receiver', undefined))).toBeVisible({ timeout: 4000 });
+  await page.waitForTimeout(300);
+  await expect(page.getByText(/Cycles, 45 Scrap/)).toBeVisible();
+  const button = await page.getByRole('button', { name: 'Continue' }).elementHandle();
+  await page.waitForTimeout(200);
+  expect(await button!.evaluate((b) => b.isConnected)).toBe(true); // not built again and again
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.locator('.home')).toBeVisible();
+});
+test('a second finger changes nothing in a picture or on the band', async ({ page }) => {
+  const send = (selector: string, type: string, id: number, x: number, y: number) => page.evaluate(([selector, type, id, x, y]) => {
+    const target = document.querySelector<HTMLElement>(selector)!;
+    target.setPointerCapture = () => undefined;
+    target.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, bubbles: true }));
+  }, [selector, type, id, x, y] as const);
+  await enter(page, 'sorting');
+  const shows = () => page.locator('[data-tile]').evaluateAll((all) => all.map((t) => (t as HTMLElement).dataset['shows']));
+  const before = await shows();
+  const [a, b] = [await center(page, '[data-tile="0"]'), await center(page, '[data-tile="5"]')];
+  await send('.picture', 'pointerdown', 1, ...a);
+  await send('.picture', 'pointerdown', 2, ...b);
+  await send('.picture', 'pointerup', 2, ...b);
+  expect(await shows()).toEqual(before);
+  await page.getByRole('button', { name: 'Map', exact: true }).click();
+  await enter(page, 'receiver');
+  const [x, y] = await center(page, '.dial-band');
+  await send('.dial-band', 'pointerdown', 1, x, y);
+  await send('.dial-band', 'pointerdown', 2, x + 100, y);
+  await send('.dial-band', 'pointermove', 2, x - 100, y);
+  await expect(page.locator('.number')).toHaveText('43.0');
+  await send('.dial-band', 'pointermove', 1, x - 17, y);
+  await expect(page.locator('.number')).toHaveText('44.0');
+});

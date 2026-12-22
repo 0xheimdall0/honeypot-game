@@ -62,6 +62,7 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
     const { camera } = map;
     if (fresh) {
       scanning = false;
+      if (placed) returning = false;
       if (focus) selected = focus;
     }
     if (selected && !isVisible(save, selected)) selected = null;
@@ -69,6 +70,7 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
     const look = (n: MapNode, travel: boolean): void => (travel ? camera.travel(n.x, n.y) : camera.lookAt(n.x, n.y));
 
     const choose = (id: string | null): void => {
+      if (scanning) return;
       selected = id;
       menu.refresh();
     };
@@ -86,7 +88,7 @@ export const homePage = (menu: Menu, focus?: string, then?: 'scan'): Screen => {
       return { n, button };
     });
     const touchEcho = (n: MapNode): void => {
-      if (!store.act((s) => uncover(s, n.id)).ok) return;
+      if (scanning || !store.act((s) => uncover(s, n.id)).ok) return;
       choose(n.id);
       menu.say(M.found);
     };

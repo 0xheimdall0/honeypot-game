@@ -162,6 +162,16 @@ describe('logic bomb', () => {
     expect(events.map((e) => e.type)).toEqual(['killed', 'blast']);
     expect([agent(s, 'murmur').hp, s.stats.blasts ?? 0]).toEqual([AGENTS.murmur.hp, 0]);
   });
+  it('keeps counting when Lintel lets it go', () => {
+    const s = battle(line(one('bomb')));
+    applyOrder(s, { type: 'deploy', agent: 'lintel', node: 'a' });
+    agent(s, 'lintel').nextShot = 99999;
+    runUntil(s, () => enemy(s).mode === 'held');
+    const age = enemy(s).age;
+    applyOrder(s, { type: 'reroute', agent: 'lintel', node: 'b' });
+    run(s, 2);
+    expect(enemy(s).age).toBeGreaterThan(age);
+  });
   it('sets off the next one, once each', () => {
     const s = battle(line(one('bomb', 4, 0.03)));
     run(s, 6);

@@ -43,7 +43,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input, onLeave:
   pause.onclick = () => loop.setPaused(!loop.paused);
   speed.onclick = () => loop.setSpeed(loop.speed === 1 ? 2 : 1);
   boost.onclick = () => {
-    if (input.selected) loop.queue({ type: 'overclock', agent: input.selected });
+    if (input.selected && !lesson) loop.queue({ type: 'overclock', agent: input.selected });
   };
 
   const dials = state.def.agents.map((id) => {
@@ -102,7 +102,7 @@ export function createHud(state: BattleState, loop: Loop, input: Input, onLeave:
       setText(speed, `${loop.speed}x`);
 
       const chosen = state.agents.find((a) => a.id === input.selected);
-      boost.classList.toggle('shown', !!chosen);
+      boost.classList.toggle('shown', !!chosen && !lesson);
       if (chosen) {
         const cost = BATTLE.overclockCost[chosen.overclock];
         setText(boost.children[0] as HTMLElement, cost === undefined ? T.maxed : T.overclock(cost));

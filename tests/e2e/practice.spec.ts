@@ -91,3 +91,15 @@ test('holding a button in battle tells what the agent does, and letting go does 
   expect(await page.evaluate(() => window.honeypot.input.pointing)).toBe(null);
   await deploy(page, 'vesper', 'f');
 });
+test('a practice offers no overclock, which could end it too early', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => window.honeypot.menu.practice('hasp'));
+  await obey(page);
+  await page.waitForFunction(() => window.honeypot.state.agents.length > 1);
+  await page.evaluate(() => (window.honeypot.input.selected = 'tine'));
+  await page.waitForTimeout(150);
+  await expect(page.locator('.boost')).toBeHidden();
+  await page.evaluate(() => document.querySelector<HTMLElement>('.boost')!.click());
+  await page.waitForTimeout(150);
+  expect(await page.evaluate(() => window.honeypot.state.agents.map((a) => a.overclock))).not.toContain(1);
+});

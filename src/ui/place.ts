@@ -33,7 +33,10 @@ export const placePage = (menu: Menu, id: string): Screen => () => {
   let secret: string | null = null;
 
   /** Saves at once, so nothing is lost if the app is closed here. The page stays, to show what came of it. */
+  let finished = false;
   const finish = (choice?: string): void => {
+    if (finished) return;
+    finished = true;
     if (!again && !store.act((s) => clear(s, id, choice)).ok) return menu.go(homePage(menu));
     view.classList.add('done');
     view.querySelector('.bar')!.replaceWith(bar());

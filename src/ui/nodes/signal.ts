@@ -25,13 +25,16 @@ export const signalBoard: Board = (id, say, done, menu) => {
     dial.ariaValueNow = frequency.toFixed(1);
   };
   const dial = el('div', { class: 'dial-band', tabIndex: 0, role: 'slider', ariaLabel: T.band, ariaValueMin: String(BAND.from), ariaValueMax: String(BAND.to) }, canvas);
-  let grab: { x: number; f: number } | null = null;
+  let grab: { finger: number; x: number; f: number } | null = null;
   dial.onpointerdown = (e) => {
-    grab = { x: e.clientX, f: frequency };
+    if (grab) return;
+    grab = { finger: e.pointerId, x: e.clientX, f: frequency };
     dial.setPointerCapture(e.pointerId);
   };
-  dial.onpointermove = (e) => grab && set(grab.f - (e.clientX - grab.x) / PX_PER_UNIT);
-  dial.onpointerup = dial.onpointercancel = () => (grab = null);
+  dial.onpointermove = (e) => grab?.finger === e.pointerId && set(grab.f - (e.clientX - grab.x) / PX_PER_UNIT);
+  dial.onpointerup = dial.onpointercancel = (e) => {
+    if (grab?.finger === e.pointerId) grab = null;
+  };
   dial.onkeydown = (e) => {
     const by = { ArrowLeft: -0.1, ArrowRight: 0.1, PageDown: -1, PageUp: 1 }[e.key];
     if (by) set(frequency + by);
@@ -97,6 +100,7 @@ export const signalBoard: Board = (id, say, done, menu) => {
     const seconds = Math.min(0.1, last ? (now - last) / 1000 : 0);
     last = now;
     if (!signal.done || !signal.secretFound) signal = tune(id, signal, frequency, seconds);
+    else signal.event = null;
     if (signal.event === 'secret') menu.found(SIGNALS[id]!.secret!.opens);
     if (signal.event === 'station') {
       [...dots.children].forEach((d, i) => d.classList.toggle('on', i < signal.caught));
