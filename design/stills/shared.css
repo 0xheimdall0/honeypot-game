@@ -1,5 +1,5 @@
-@font-face { font-family: Gemunu; src: url(../fonts/gemunu-libre-latin-wght-normal.woff2); font-weight: 200 800; }
-@font-face { font-family: Atkinson; src: url(../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2); font-weight: 200 800; }
+@font-face { font-family: Gemunu; src: url(../../public/fonts/gemunu-libre-latin-wght-normal.woff2); font-weight: 200 800; }
+@font-face { font-family: Atkinson; src: url(../../public/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2); font-weight: 200 800; }
 body { margin: 0; background: #03070b; }
 /* Set on svg, not text, so each text can override its size. */
 svg { display: block; width: 393px; height: 852px; font-family: Atkinson; font-size: 15px; }

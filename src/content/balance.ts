@@ -16,6 +16,8 @@ export const BATTLE = {
   rerouteWait: 8,
   rebootSeconds: 10,
   maxWorms: 60,
+  /** Each wave is this much tougher than the one before. */
+  hpPerWave: 0.085,
 };
 
 interface AgentNumbers {
@@ -27,9 +29,9 @@ interface AgentNumbers {
   recharge: number;
 }
 export const AGENTS: Record<AgentId, AgentNumbers> = {
-  lintel: { cost: 60, hp: 260, damage: 7, every: 0.7, range: 40, recharge: 20 },
+  lintel: { cost: 60, hp: 300, damage: 14, every: 0.7, range: 40, recharge: 20 },
   tine: { cost: 70, hp: 100, damage: 24, every: 0.8, range: 135, recharge: 14 },
-  murmur: { cost: 50, hp: 170, damage: 7, every: 0.6, range: 85, recharge: 22 },
+  murmur: { cost: 50, hp: 220, damage: 10, every: 0.6, range: 90, recharge: 22 },
   hasp: { cost: 60, hp: 120, damage: 6, every: 0.6, range: 95, recharge: 16 },
   vesper: { cost: 60, hp: 100, damage: 9, every: 0.5, range: 110, recharge: 18 },
 };

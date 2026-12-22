@@ -8,7 +8,7 @@ import type { AgentState, BattleEvent, BattleState, EnemyKind, EnemyState } from
 export function spawn(state: BattleState, kind: EnemyKind, entry: string): EnemyState {
   const { x, y } = graphOf(state.def.network).nodes.get(entry)!;
   const e: EnemyState = {
-    id: state.nextId++, kind, wave: state.wave, hp: ENEMIES[kind].hp, mode: 'node', from: entry, to: entry, cable: -1, pos: 0,
+    id: state.nextId++, kind, wave: state.wave, hp: ENEMIES[kind].hp * (1 + BATTLE.hpPerWave * state.wave), mode: 'node', from: entry, to: entry, cable: -1, pos: 0,
     x, y, lane: random(state) * 2 - 1, age: 0, revealed: false, markedUntil: 0, spent: false,
   };
   state.enemies.push(e);
@@ -71,17 +71,21 @@ export function stepEnemies(state: BattleState, routes: Routes, turned: boolean,
 
   for (const e of state.enemies) {
     e.age++;
-    if (e.kind === 'worm' && e.age > WORM.copyAfter * TICKS_PER_SECOND) {
+    if (e.kind === 'worm' && e.mode !== 'held' && e.age > WORM.copyAfter * TICKS_PER_SECOND) {
       e.age = 0;
       if (worms < BATTLE.maxWorms) {
         worms++;
         state.stats.wormCopies++;
-        copies.push({ ...e, id: state.nextId++, hp: ENEMIES.worm.hp * WORM.copyHp, pos: Math.max(0, e.pos - 8), mode: e.mode === 'held' ? 'node' : e.mode, lane: random(state) * 2 - 1, markedUntil: 0 });
+        copies.push({ ...e, id: state.nextId++, hp: ENEMIES.worm.hp * WORM.copyHp * (1 + BATTLE.hpPerWave * e.wave), pos: Math.max(0, e.pos - 8), lane: random(state) * 2 - 1, markedUntil: 0 });
         events.push({ type: 'copied', enemy: e.id, kind: e.kind, x: e.x, y: e.y });
       }
     }
 
-    if (e.mode === 'attached') continue;
+    if (e.mode === 'attached') {
+      const agent = state.agents.find((a) => a.lockedBy === e.id);
+      if (agent && e.age % TICKS_PER_SECOND === 0) hitAgent(state, agent, damageOf(state, e), events);
+      continue;
+    }
     if (e.mode === 'held') {
       const lintel = state.agents.find((a) => a.id === 'lintel' && a.node === e.from && isActive(a));
       if (lintel) {

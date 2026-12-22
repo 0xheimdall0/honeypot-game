@@ -84,6 +84,7 @@ describe('agents', () => {
   it('Lintel lets go when it moves', () => {
     const s = battle(line(one('worm')));
     applyOrder(s, deploy('lintel'));
+    agent(s, 'lintel').nextShot = 99999;
     runUntil(s, () => enemy(s).mode === 'held');
     applyOrder(s, { type: 'reroute', agent: 'lintel', node: 'b' });
     run(s, 2);

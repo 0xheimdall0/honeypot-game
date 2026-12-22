@@ -11,6 +11,13 @@ describe('enemies', () => {
     expect(s.enemies).toHaveLength(2);
     expect(s.stats.wormCopies).toBe(1);
   });
+  it('a worm held by Lintel does not copy itself', () => {
+    const s = battle(line(one('worm')));
+    applyOrder(s, { type: 'deploy', agent: 'lintel', node: 'a' });
+    agent(s, 'lintel').nextShot = 99999;
+    run(s, 600);
+    expect(s.enemies).toHaveLength(1);
+  });
   it('there are never more than 60 worms', () => {
     const s = battle(line(one('worm', 50, 0.03)));
     applyOrder(s, { type: 'deploy', agent: 'lintel', node: 'a' });
@@ -71,6 +78,15 @@ describe('enemies', () => {
     expect(agent(s, 'murmur').lockedBy).toBe(0);
     run(s, 30);
     expect(enemy(s)).toMatchObject({ mode: 'move', spent: true });
+  });
+  it('a locked agent slowly loses integrity, so a battle can never freeze', () => {
+    const s = battle(line(one('ransomware')));
+    applyOrder(s, { type: 'deploy', agent: 'hasp', node: 'a' });
+    applyOrder(s, { type: 'deploy', agent: 'murmur', node: 'b' });
+    run(s, 1);
+    enemy(s).hp = 99999;
+    runUntil(s, () => s.phase !== 'playing');
+    expect(s.core).toBe(17);
   });
   it('prefers routes through Murmur', () => {
     const through = (lure: boolean) => {
