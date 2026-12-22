@@ -17,6 +17,15 @@
       "category": "games",
       "versions": [
         {
+          "version": "0.1.0",
+          "buildVersion": "2",
+          "date": "2026-12-22",
+          "localizedDescription": "Honeypot 0.1.0 (build 2).",
+          "downloadURL": "https://github.com/0xheimdall0/honeypot-game/releases/download/v0.1.0/Honeypot.ipa",
+          "size": 777744,
+          "minOSVersion": "16.0"
+        },
+        {
           "version": "0.0.1",
           "buildVersion": "1",
           "date": "2026-12-22",
