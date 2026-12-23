@@ -123,6 +123,17 @@ export function squad(menu: Menu, chosen: AgentId | null, pick: (agent: AgentId)
     return button;
   }));
 }
+/** A few options, one of them chosen. */
+export const choice = <V>(name: string, options: [string, V][], value: V, pick: (v: V) => void): HTMLElement => {
+  const row = el('div', { class: 'choice' }, ...options.map(([label, v]) => {
+    const b = el('button', { type: 'button', class: v === value ? 'on' : '', textContent: label, onclick: () => pick(v) });
+    b.ariaPressed = String(v === value);
+    return b;
+  }));
+  row.setAttribute('role', 'group');
+  row.ariaLabel = name;
+  return el('div', { class: 'group' }, el('h2', { textContent: name }), row);
+};
 export const page = (name: string, ...parts: (Node | null | false)[]): HTMLElement => el('section', { class: `page ${name}` }, ...parts);
 
 /** Asks before something that can't be undone. */

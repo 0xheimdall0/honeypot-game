@@ -1,3 +1,4 @@
+import { sfx } from '../app/sound';
 import { Gestures } from '../app/pan';
 import { INTERCEPT } from '../content/balance';
 import { ENDLESS_TEXT, INTERCEPT_TEXT, MENU as T, NEWS_TEXT, SET_TEXT } from '../content/growth-text';
@@ -65,11 +66,13 @@ function lookAround(menu: Menu, id: string): void {
   const news = [...MAP.filter((n) => isVisible(save, n.id) && !isVisible(before, n.id)), ...echoes(save).filter((n) => !echoes(before).includes(n))].map((n) => n.id);
   selected = id;
   scanning = true;
+  sfx('scan');
   menu.refresh();
   menu.map.sweep(id, news, () => {
     scanning = false;
     selected = null;
     menu.refresh();
+    if (news.length) sfx('echo');
     if (!news.length) menu.say(M.nothing);
     else if (again) menu.say(M.found);
     const next = lead(save);
@@ -97,6 +100,7 @@ export const homePage = (menu: Menu, focus?: string | null, then?: 'scan'): Scre
 
     const choose = (id: string | null): void => {
       if (scanning) return;
+      if (id) sfx('tap');
       selected = id;
       menu.refresh();
     };
@@ -117,6 +121,7 @@ export const homePage = (menu: Menu, focus?: string | null, then?: 'scan'): Scre
     });
     const touchEcho = (n: MapNode): void => {
       if (scanning || !store.act((s) => uncover(s, n.id)).ok) return;
+      sfx('secret');
       choose(n.id);
       menu.say(M.found);
     };

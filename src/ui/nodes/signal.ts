@@ -1,3 +1,4 @@
+import { sfx } from '../../app/sound';
 import { BAND, SIGNALS } from '../../content/puzzles';
 import { PLACE_TEXT as T } from '../../content/story';
 import { clarity, startSignal, tune } from '../../economy/puzzles';
@@ -103,6 +104,7 @@ export const signalBoard: Board = (id, say, done, menu) => {
     else signal.event = null;
     if (signal.event === 'secret') menu.found(SIGNALS[id]!.secret!.opens);
     if (signal.event === 'station') {
+      sfx('station');
       [...dots.children].forEach((d, i) => d.classList.toggle('on', i < signal.caught));
       if (signal.done) done();
       else say(T.moved);

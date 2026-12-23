@@ -1,3 +1,4 @@
+import { sfx } from '../../app/sound';
 import { CIRCUITS } from '../../content/puzzles';
 import { PLACE_TEXT as T } from '../../content/story';
 import { isFixed, isLit, links, lit, startCircuit, turn, widthOf } from '../../economy/puzzles';
@@ -25,6 +26,7 @@ export const circuitBoard: Board = (id, say, done) => {
       if (ended) return;
       turns = turn(id, turns, i);
       spins[i]!++;
+      sfx('piece');
       draw();
     };
     return button;

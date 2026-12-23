@@ -1,3 +1,4 @@
+import { sfx } from '../app/sound';
 import { INTERCEPT as I } from '../content/balance';
 import { FAMILY_TEXT, INTERCEPT_TEXT as X, MENU as T, RARITY_TEXT } from '../content/growth-text';
 import { AGENT_TEXT } from '../content/text';
@@ -61,7 +62,11 @@ function draw(menu: Menu): void {
   const got = pool(save).length ? intercept(save) : exchange(save);
   if (!got) return menu.go(interceptPage(menu));
   menu.store.act(() => ({ ok: true, save: got.save }));
-  menu.go(foundPage(menu, 'got' in got ? got.got : { kind: 'module', module: got.module }));
+  // Tuning in, then what it was, as the picture locks.
+  sfx('tuning');
+  const what = 'got' in got ? got.got : { kind: 'module' as const, module: got.module };
+  sfx(what.kind === 'module' ? `find${what.module.rarity}` : what.kind === 'variant' ? 'find3' : 'find0', { after: 1.5 });
+  menu.go(foundPage(menu, what));
 }
 
 /** The draw for variants: its price, its real odds, and what was found so far. */

@@ -1,3 +1,4 @@
+import { heardAs, sfx } from '../app/sound';
 import { AGENT_TEXT } from '../content/text';
 import { MENU as T, RARITY_TEXT, REASON_TEXT, SET_TEXT, setTwo, SLOT_TEXT, STAT_TEXT, statValue } from '../content/growth-text';
 import { AGENT_IDS } from '../economy/agents';
@@ -10,7 +11,7 @@ import type { AgentId } from '../sim/types';
 import { el } from './dom';
 import { others } from './roster';
 import { homePage } from './map';
-import { action, confirm, holdButton, mainText, moduleName, page, plain, plug, topBar, trackLink, type Menu, type Screen } from './menu';
+import { action, choice, confirm, holdButton, mainText, moduleName, page, plain, plug, topBar, trackLink, type Menu, type Screen } from './menu';
 
 interface Filter {
   slot: Slot | null;
@@ -24,17 +25,6 @@ function gain(save: Save, agent: AgentId, m: Module): number {
 }
 /** With fewer modules than this, there is nothing to look for. */
 const FILTER_FROM = 7;
-const choice = <V>(name: string, options: [string, V][], value: V, pick: (v: V) => void): HTMLElement => {
-  const row = el('div', { class: 'choice' }, ...options.map(([label, v]) => {
-    const b = el('button', { type: 'button', class: v === value ? 'on' : '', textContent: label, onclick: () => pick(v) });
-    b.ariaPressed = String(v === value);
-    return b;
-  }));
-  row.setAttribute('role', 'group');
-  row.ariaLabel = name;
-  return el('div', { class: 'group' }, el('h2', { textContent: name }), row);
-};
-
 export function moduleList(menu: Menu, from?: { agent: AgentId; slot: Slot; back: Screen }): Screen {
   const filter: Filter = { slot: from?.slot ?? null, rarity: null, set: null };
   const found = (save: Save): Module[] => save.modules.filter((m) => (filter.slot === null || m.slot === filter.slot) && (filter.rarity === null || m.rarity === filter.rarity) && (filter.set === null || m.set === filter.set));
@@ -70,7 +60,7 @@ export function moduleList(menu: Menu, from?: { agent: AgentId; slot: Slot; back
       shown.length ? el('ul', { class: 'scroll' }, ...shown.map(row)) : el('p', { class: 'quiet empty', textContent: T.noModules }),
       from || !shown.length ? null : el('div', { class: 'foot' }, free.length
         ? action(T.recycleAll(free.length, scrap), () => menu.go(confirm(menu, T.recycleTitle(free.length), T.recycleText(scrap, shown.length - free.length, what), T.recycleAll(free.length, scrap), self, () => {
-          menu.act((s) => recycle(s, free.map((m) => m.id)));
+          if (menu.act((s) => recycle(s, free.map((m) => m.id)))) sfx('scrap');
           menu.go(self);
         })), true)
         : el('p', { class: 'quiet full', textContent: T.recycleNone })));
@@ -100,7 +90,7 @@ export function modulePage(menu: Menu, id: number, back: Screen, agent: AgentId 
       x ? el('ul', {}, line(x.main, mainValue(x), 'main'), ...x.extras.map((e, i) => line(e.stat, e.value, mine && choosing ? 'pick' : '', mine && choosing ? () => {
         choosing = false;
         const open = save.reroll?.module;
-        if (menu.act((s) => rerollStat(s, id, i))) return;
+        if (menu.act((s) => rerollStat(s, id, i))) return sfx('piece');
         if (open === undefined) return menu.refresh();
         menu.go(modulePage(menu, open, self, null));
         menu.say(REASON_TEXT.waiting);
@@ -112,16 +102,16 @@ export function modulePage(menu: Menu, id: number, back: Screen, agent: AgentId 
         el('div', { class: 'versus' }, ...([['old', m.extras[waiting.index]!, T.keepOld], ['new', waiting.offer, T.keepNew]] as const).map(([which, e, label]) =>
           el('div', {}, el('p', { textContent: `${STAT_TEXT[e.stat].name} ${statValue(e.stat, e.value)}` }), action(label, () => menu.act((s) => keepStat(s, which)), which === 'old')))))
       : el('div', { class: 'foot' },
-        by === who ? action(T.takeOff, () => menu.act((s) => equip(s, who, null, m.slot)), true) : action(T.equip(AGENT_TEXT[who].name), () => menu.act((s) => equip(s.seen.includes('system.modules') ? s : { ...s, seen: [...s.seen, 'system.modules'] }, who, id, m.slot))),
+        by === who ? action(T.takeOff, () => menu.act((s) => equip(s, who, null, m.slot)) && sfx('plug'), true) : action(T.equip(AGENT_TEXT[who].name), () => menu.act((s) => equip(s.seen.includes('system.modules') ? s : { ...s, seen: [...s.seen, 'system.modules'] }, who, id, m.slot)) && sfx('plug')),
         cost === null ? el('p', { class: 'quiet full', textContent: T.plusMax }) : (() => {
-          const b = holdButton(T.plus(cost), () => menu.act((s) => upgradeModule(s, id)));
+          const b = holdButton(T.plus(cost), () => menu.act((s) => upgradeModule(s, id)) && heardAs('plus'));
           b.classList.add('second');
           return b;
         })(),
         el('div', { class: 'links' },
           plain(m.locked ? T.unlock : T.lock, () => menu.act((s) => setLocked(s, id, !m.locked))),
           whyKeep(save, id) === null && plain(T.recycle(recycleValue(m)), () => menu.go(confirm(menu, T.recycleTitle(1), T.recycleText(recycleValue(m), 0), T.recycle(recycleValue(m)), self, () => {
-            menu.act((s) => recycle(s, [id]));
+            if (menu.act((s) => recycle(s, [id]))) sfx('scrap');
             menu.go(back);
           })))),
         others(menu, who, (a) => { who = a; menu.go(self); }, [T.back, self]));

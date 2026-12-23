@@ -1,3 +1,4 @@
+import { sfx } from '../../app/sound';
 import { IMAGES } from '../../content/puzzles';
 import { PLACE_TEXT as T } from '../../content/story';
 import { isWhole, startImage, swap } from '../../economy/puzzles';
@@ -37,6 +38,7 @@ export const imageBoard: Board = (id, say, done) => {
   });
   const change = (a: number, b: number): void => {
     tiles = swap(tiles, a, b);
+    sfx('piece');
     picked = null;
     draw();
     if (isWhole(tiles)) {

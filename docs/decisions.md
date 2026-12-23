@@ -127,3 +127,13 @@
 ## After 0.7.0
 
 - Fixed: a double tap in a puzzle could zoom the whole app in. Capacitor only stops pinching, so the page itself now forbids zooming, on every screen. The iPhone's own Zoom in Accessibility still works.
+
+## Sound, added after 0.7.1
+
+- Asked for: calm background music and sound effects, like in Nightfab and The Tyrant's Sky. As there, the app makes every sound itself (`src/content/sound.ts`), so there are no files and no licenses.
+- **Music:** eight slow chords with far pings, never exactly the same twice. A battle adds a quiet pattern, and danger adds a low pulse: threats near the Core, a boss, a hurt Core, a crowd. Hidden enemies don't change it, so it gives nothing away.
+- **Effects:** one voice for each family, in the same scale as the music. Shots are very quiet and can't pile up. Hits on agents are silent.
+- Two volumes in Settings: Off, Quiet, Normal, Loud. Both start at Normal. They belong to the phone, not to the save.
+- Sound starts with the first touch, stops in the background, follows the silent switch and lets the player's own music go on.
+- `node tests/bots/listen.mjs` writes the sound into files and measures it. The first version had music 10 dB louder than most effects.
+- Vibration, also in the spec, wasn't asked for and isn't included.
