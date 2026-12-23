@@ -1,3 +1,4 @@
+import { sfx } from '../app/sound';
 import { SIGNALS } from '../content/puzzles';
 import { MENU as G, number } from '../content/growth-text';
 import { afterOf, LAST, lineOf, MAP_TEXT as M, PLACE_TEXT as T, PLACES } from '../content/story';
@@ -39,6 +40,7 @@ export const placePage = (menu: Menu, id: string): Screen => () => {
     if (finished) return;
     finished = true;
     if (!again && !store.act((s) => clear(s, id, choice)).ok) return menu.go(homePage(menu));
+    sfx('solved');
     view.classList.add('done');
     view.querySelector('.bar')!.replaceWith(bar());
     line.textContent = afterOf(id, choice ?? store.save.map.choices[id]);
@@ -53,6 +55,7 @@ export const placePage = (menu: Menu, id: string): Screen => () => {
   };
   const found = (hidden: string): void => {
     if (!store.act((s) => uncover(s, hidden)).ok) return;
+    sfx('secret');
     secret = hidden;
     menu.say(T.voice);
     if (again) foot.replaceChildren(help, action(M.go, () => menu.go(homePage(menu, hidden))));

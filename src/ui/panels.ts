@@ -1,3 +1,4 @@
+import { sfx } from '../app/sound';
 import { ENEMY_TEXT, UI_TEXT as T } from '../content/text';
 import { CHALLENGE_TEXT, MENU, SLOT_TEXT } from '../content/growth-text';
 import { zoneOf } from '../content/zones';
@@ -25,6 +26,7 @@ export function lootList(loot: Loot, extra: string[] = []): HTMLElement {
     ...extra.map((t) => el('span', { textContent: t })),
   ];
   const m = loot.module;
+  if (m) sfx(`find${m.rarity}`, { after: 0.55 });
   const box = el('div', { class: 'loot' },
     items.length ? el('p', { class: 'quiet', textContent: loot.won ? MENU.loot : MENU.half }) : null,
     el('p', { class: 'drops' }, ...items),

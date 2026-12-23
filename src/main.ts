@@ -1,7 +1,9 @@
 import './style.css';
 import { Input } from './app/input';
 import { createLoop, type Loop } from './app/loop';
+import { cueOf, danger } from './app/cues';
 import { newSeed, testing } from './app/seed';
+import { mood, sfx, startSound } from './app/sound';
 import { deviceStorage } from './app/storage';
 import { openStore } from './app/store';
 import { AGENT_TEXT, REFUSAL_TEXT, UI_TEXT } from './content/text';
@@ -46,6 +48,15 @@ interface Running {
 }
 let running: Running | null = null;
 
+/** Shows and plays what just happened. */
+function react(field: Field, state: BattleState, events: BattleEvent[]): void {
+  field.react(events);
+  for (const e of events) {
+    const cue = cueOf(e, state);
+    if (cue) sfx(cue.sound, { x: cue.x });
+  }
+}
+
 /** The pages between battles. The field rests while one is open. */
 function createMenu(field: Field, map: Menu['map'], store: Menu['store'], play: () => void, practice: (agent: AgentId) => void, resumeRun: () => void): Menu {
   let current: Screen = () => el('p');
@@ -61,6 +72,7 @@ function createMenu(field: Field, map: Menu['map'], store: Menu['store'], play: 
     go(screen) {
       endHold();
       running = null;
+      mood('map');
       notice.textContent = '';
       field.app.ticker.stop();
       field.hide();
@@ -88,7 +100,10 @@ function createMenu(field: Field, map: Menu['map'], store: Menu['store'], play: 
     act(change) {
       const done = store.act(change);
       menu.refresh();
-      if (!done.ok) menu.say(refusal(done));
+      if (!done.ok) {
+        menu.say(refusal(done));
+        sfx('no');
+      }
       return done.ok;
     },
     fight(zone) {
@@ -110,6 +125,7 @@ function run(field: Field, menu: Menu, battle: Running): void {
   menu.map.hide();
   ui.replaceChildren(root);
   field.show(battle.state);
+  mood('battle');
   field.app.ticker.start();
   const part = (selector: string): number => root.querySelector(selector)!.getBoundingClientRect().height;
   field.setRoom(part('header'), part('.row') + part('.dock'));
@@ -122,11 +138,14 @@ function playPractice(field: Field, menu: Menu, id: AgentId): void {
   endHold();
   const lesson = createPractice(PRACTICE[id]);
   const { state } = lesson;
-  const loop = createLoop(state, (events) => field.react(events));
+  const loop = createLoop(state, (events) => react(field, state, events));
   const input = new Input(state, field, (order) => {
     const events = lesson.give(order);
-    if (events) field.react(events);
-    else if (lesson.step.ask) hud.say(lesson.step.ask.again);
+    if (events) react(field, state, events);
+    else if (lesson.step.ask) {
+      hud.say(lesson.step.ask.again);
+      sfx('no');
+    }
   });
   const leave = (finished: boolean): void => {
     const learned = [`practice.${id}`, ...(finished ? ['battle.deploy', 'battle.ability'] : [])];
@@ -154,7 +173,7 @@ function fightOn(field: Field, menu: Menu, state: BattleState, onEvent: (e: Batt
   const { store } = menu;
   recall(store.save.seen);
   const loop = createLoop(state, (events) => {
-    field.react(events);
+    react(field, state, events);
     const learned = learn(state, events);
     if (learned.length) store.act((s) => ({ ok: true, save: { ...s, seen: [...new Set([...s.seen, ...learned])] } }));
     for (const e of events) {
@@ -224,7 +243,7 @@ function playStored(field: Field, menu: Menu): void {
 
 async function main(): Promise<void> {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const [field, store] = await Promise.all([createField(host, reduced), openStore(deviceStorage, newSeed())]);
+  const [field, store] = await Promise.all([createField(host, reduced), openStore(deviceStorage, newSeed()), startSound(deviceStorage)]);
   const map = createMapView(field.app, reduced);
   const menu: Menu = createMenu(field, map, store, () => playStored(field, menu), (agent) => playPractice(field, menu, agent), () => playRun(field, menu));
   const welcome = (): void => {
@@ -236,6 +255,7 @@ async function main(): Promise<void> {
   if (testing) Object.assign(window, { honeypot: { store, menu, home: homePage(menu) } });
   menu.go(store.problem ? problemPage(menu) : homePage(menu));
 
+  let frames = 0;
   let pressed: { agent: AgentId | null; ms: number } = { agent: null, ms: 0 };
   field.app.ticker.add(() => {
     const ms = field.app.ticker.elapsedMS;
@@ -250,6 +270,8 @@ async function main(): Promise<void> {
     const blend = loop.advance(ms);
     field.draw(blend, ms, input.pointing, input.selected);
     hud.update(running.words ? running.words() : hint(state));
+    if (state.phase !== 'playing') mood('map');
+    else if (++frames % 15 === 0) mood('battle', loop.paused ? 0 : danger(state));
   });
 
   const stop = (): void => {

@@ -1,3 +1,4 @@
+import { heardAs, sfx } from '../app/sound';
 import { AGENTS, GROWTH } from '../content/balance';
 import { AGENT_TEXT } from '../content/text';
 import { VARIANTS } from '../content/variants';
@@ -69,7 +70,7 @@ export const agentPage = (menu: Menu, id: AgentId): Screen => {
       need === null ? el('span', { class: 'quiet', textContent: T.rankMax })
         : have >= need ? el('button', { class: 'key', type: 'button', textContent: T.rankUp(need), onclick: () => {
           grown = id;
-          if (menu.act((s) => rankUp(seen(s, 'system.ranks'), id))) menu.say(own.rank + 1 === 3 ? better : own.rank + 1 === 5 ? RANK_TEXT[id].passive : `${T.rankWhat(own.rank + 1)}.`);
+          if (menu.act((s) => rankUp(seen(s, 'system.ranks'), id))) sfx('rank'), menu.say(own.rank + 1 === 3 ? better : own.rank + 1 === 5 ? RANK_TEXT[id].passive : `${T.rankWhat(own.rank + 1)}.`);
         } })
           : isOpen(save, 'track') ? trackLink(menu, { kind: 'rank', agent: id }, T.progress(have, need))
             : el('span', { class: 'quiet', textContent: T.progress(have, need) }));
@@ -99,14 +100,14 @@ export const agentPage = (menu: Menu, id: AgentId): Screen => {
       el('div', { class: 'links' },
         open.modules && plain(T.auto, () => {
           const before = JSON.stringify(own.modules);
-          if (menu.act((s) => autoEquip(seen(s, 'system.modules'), id))) menu.say(JSON.stringify(menu.store.save.agents[id].modules) === before ? T.autoSame : T.autoDone);
+          if (menu.act((s) => autoEquip(seen(s, 'system.modules'), id))) sfx('plug'), menu.say(JSON.stringify(menu.store.save.agents[id].modules) === before ? T.autoSame : T.autoDone);
         }),
         open.modules && plain(T.builds, () => menu.go(buildsPage(menu, id))),
         plain(T.about, () => menu.go(lessonPage(menu, id, [words.name, self]))),
         plain(T.reset, () => (own.spentCycles + own.spentFragments === 0 ? menu.say(T.resetNothing)
           : menu.go(confirm(menu, T.resetTitle(words.name), T.resetText(own.spentCycles, own.spentFragments, own.joined.level), T.reset, self, () => { menu.act((s) => resetAgent(s, id)); menu.go(self); }))))),
       el('div', { class: 'foot' },
-        cost === null ? el('p', { class: 'quiet full', textContent: T.levelMax }) : holdButton(T.levelUp(cost), () => menu.act((s) => levelUp(seen(s, 'system.levels'), id))),
+        cost === null ? el('p', { class: 'quiet full', textContent: T.levelMax }) : holdButton(T.levelUp(cost), () => menu.act((s) => levelUp(seen(s, 'system.levels'), id)) && heardAs('level')),
         others(menu, id, (a) => menu.go(agentPage(menu, a)), [words.name, self])));
     view.style.setProperty('--family', FAMILY[id]);
     view.style.setProperty('--on-family', VOID);
